@@ -234,7 +234,7 @@
 - `system_menu` 是**全局表**，没有 `tenant_id`。新菜单插入后，所有租户共享定义。
 - 能否看见由 `system_tenant_package.menu_ids` 决定：套餐未包含的菜单，该套餐下租户的 `TENANT_ADMIN` 看不到。
 - **改套餐会重写该套餐下所有租户的 `TENANT_ADMIN` 角色菜单**（`TenantPackageServiceImpl.java:63-65`）。因此种子脚本只插菜单，套餐勾选由运营在管理端操作或单独脚本，避免误伤存量租户。
-- 教育角色（`edu_principal` 等）是**租户内角色**，需在每个租户创建/或由开通流程复制；首发做法：种子 SQL 只建 `system_menu`，角色由管理端「角色管理」手工建，或由 `EduTenantInitService` 开通时创建（见 D-13 与 `design/07-tenant-provisioning.md`）。
+- 教育角色（`edu_principal` 等）是**租户内角色**，由开通初始化创建：管理端调用 `API-123 POST /edu/tenant/init`，`EduTenantInitService` 按 `(tenant_id, code)` 幂等插入 5 个角色并授权，漏调由 `eduTenantInitRepairJob` 每日补偿；种子 SQL 只建 `system_menu`，不建角色（见 D-13 与 `design/07-tenant-provisioning.md` §2.1）。
 
 ## 6. 权限实现检查项
 
