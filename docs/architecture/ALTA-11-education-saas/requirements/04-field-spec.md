@@ -346,7 +346,7 @@
 
 ## 17. 教育字典 `edu_dict_type` / `edu_dict_data`（审查整改第 9 条）
 
-> 教育域字典**不再写全局 `system_dict_*`**（A 校字典项会污染 B 校），改为租户级表，见 D12。
+> 教育域字典**不再写全局 `system_dict_*`**（A 校字典项会污染 B 校），改为租户级表，见 D-12。
 
 `edu_dict_type`：
 

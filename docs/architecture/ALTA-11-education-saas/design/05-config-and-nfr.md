@@ -27,6 +27,8 @@ yudao:
     reconcile-batch-size: 500
     # 课时账户并发重试次数
     account-retry-times: 3
+    # 租户套餐到期宽限（天），0 = 到期即只读
+    tenant-expire-grace-days: 7
     # 单号前缀
     order-no-prefix: DD
     payment-no-prefix: SK
@@ -46,10 +48,10 @@ yudao:
 | `account.gift.deduct-last` | 赠课最后扣 | bool | `true` | true/false |
 | `order.allow-partial-pay` | 允许部分收款 | bool | `true` | true/false |
 | `order.auto-create-account` | 收满自动建账户 | bool | `true` | true/false |
-| `refund.need-approve` | 退费需审批 | bool | `false` | true/false |
+| `refund.need-approve` | 退费需审批（D-15） | bool | `false` | true/false；`true` 时退费单 `0 待确认`，需 `edu:refund:confirm` 才写负流水 |
 | `refund.max-days` | 可退费天数（0=不限） | int | `0` | 0-3650 |
 | `class.default-capacity` | 班级默认容量 | int | `20` | 1-500 |
-| `lesson.conflict.mode` | 冲突处理 | enum | `teacher_hard` | `teacher_hard`（老师硬拦截/教室警告）/ `all_hard` / `all_warn` |
+| `lesson.conflict.mode` | 冲突处理（D-09） | enum | `all_warn` | `all_warn`（老师/教室均只警告）/ `teacher_hard`（老师硬拦截、教室警告）/ `all_hard`（均硬拦截） |
 | `student.recycle.days` | 未跟进回收天数（覆盖平台值） | int | `15` | 0-365 |
 | `student.pool.enabled` | 启用公有池 | bool | `true` | true/false |
 | `trial.remind.hours` | 试听提前提醒（小时） | int | `2` | 0-72 |

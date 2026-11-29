@@ -27,7 +27,7 @@ INSERT INTO `edu_tenant_config` (`config_key`,`value`,`remark`,`creator`,`create
 ('refund.need-approve','false','退费是否需要审批','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
 ('refund.max-days','0','可退费天数，0=不限','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
 ('class.default-capacity','20','班级默认容量','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
-('lesson.conflict.mode','teacher_hard','排课冲突处理：teacher_hard/all_hard/all_warn','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
+('lesson.conflict.mode','all_warn','排课冲突处理：all_warn/all_hard/teacher_hard（D-09 默认只警告）','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
 ('student.recycle.days','15','未跟进回收天数，0=关闭','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
 ('student.pool.enabled','true','是否启用公有池','admin',NOW(),'admin',NOW(),b'0',@tenant_id),
 ('trial.remind.hours','2','试听提前提醒小时数','admin',NOW(),'admin',NOW(),b'0',@tenant_id),

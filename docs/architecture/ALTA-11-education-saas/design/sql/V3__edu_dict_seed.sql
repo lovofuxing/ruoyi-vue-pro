@@ -2,7 +2,7 @@
 -- 教育模块字典种子 V3（租户模板）
 -- 目标表：edu_dict_type / edu_dict_data（均带 tenant_id，租户级）
 -- 背景：审查整改 —— 原设计写全局 system_dict_* 会导致 A 校字典项
---       出现在 B 校下拉，违背机构级隔离。D12 已定用租户表。
+--       出现在 B 校下拉，违背机构级隔离。D-12 已定用租户表。
 -- 可重复执行：(tenant_id, type) / (tenant_id, dict_type, value) 唯一键
 -- 用法：
 --   1) SET @tenant_id = <新租户编号>; 再整体执行；

@@ -28,34 +28,34 @@ erDiagram
 
 ## 2. 表清单（22 张）
 
-| # | 表 | 说明 | 租户 | 预估量级 |
-|---|---|---|---|---|
-| 1 | `edu_student` | 学员/线索 | 是 | 1 万/租户 |
-| 2 | `edu_student_guardian` | 监护人 | 是 | 2 万 |
-| 3 | `edu_follow_up` | 跟进记录 | 是 | 20 万 |
-| 4 | `edu_trial` | 试听 | 是 | 5 万 |
-| 5 | `edu_teacher` | 老师 | 是 | 200 |
-| 6 | `edu_course` | 课程 | 是 | 100 |
-| 7 | `edu_class` | 班级 | 是 | 2000 |
-| 8 | `edu_class_student` | 班级学员 | 是 | 20 万 |
-| 9 | `edu_lesson` | 课次 | 是 | 20 万 |
-| 10 | `edu_attendance` | 点名 | 是 | 500 万 |
-| 11 | `edu_student_course` | 课时账户 | 是 | 5 万 |
-| 12 | `edu_lesson_consume` | 课消流水 | 是 | 500 万 |
-| 13 | `edu_order` | 订单 | 是 | 20 万 |
-| 14 | `edu_order_item` | 订单明细 | 是 | 50 万 |
-| 15 | `edu_payment` | 收款 | 是 | 30 万 |
-| 16 | `edu_refund` | 退费 | 是 | 2 万 |
-| 17 | `edu_reconcile_batch` | 对账批次 | 是 | 2000 |
-| 18 | `edu_reconcile_snapshot` | 对账快照 | 是 | 50 万 |
-| 19 | `edu_tenant_config` | 教育配置 | 是 | 20 |
-| 20 | `edu_import_log` | 导入日志 | 是 | 1 万 |
-| 21 | `edu_dict_type` | 教育字典类型（租户级，替代全局 `system_dict_type`） | 是 | 10 |
-| 22 | `edu_dict_data` | 教育字典数据（租户级，替代全局 `system_dict_data`） | 是 | 100 |
+| 编号 | 表 | 说明 | 租户 | 预估量级 | 字段规格 |
+|---|---|---|---|---|---|
+| TBL-01 | `edu_student` | 学员/线索 | 是 | 1 万/租户 | `design/10-table-spec.md` TBL-01 |
+| TBL-02 | `edu_student_guardian` | 监护人 | 是 | 2 万 | `design/10-table-spec.md` TBL-02 |
+| TBL-03 | `edu_follow_up` | 跟进记录 | 是 | 20 万 | `design/10-table-spec.md` TBL-03 |
+| TBL-04 | `edu_trial` | 试听 | 是 | 5 万 | `design/10-table-spec.md` TBL-04 |
+| TBL-05 | `edu_teacher` | 老师 | 是 | 200 | `design/10-table-spec.md` TBL-05 |
+| TBL-06 | `edu_course` | 课程 | 是 | 100 | `design/10-table-spec.md` TBL-06 |
+| TBL-07 | `edu_class` | 班级 | 是 | 2000 | `design/10-table-spec.md` TBL-07 |
+| TBL-08 | `edu_class_student` | 班级学员 | 是 | 20 万 | `design/10-table-spec.md` TBL-08 |
+| TBL-09 | `edu_lesson` | 课次 | 是 | 20 万 | `design/10-table-spec.md` TBL-09 |
+| TBL-10 | `edu_attendance` | 点名 | 是 | 500 万 | `design/10-table-spec.md` TBL-10 |
+| TBL-11 | `edu_student_course` | 课时账户 | 是 | 5 万 | `design/10-table-spec.md` TBL-11 |
+| TBL-12 | `edu_lesson_consume` | 课消流水 | 是 | 500 万 | `design/10-table-spec.md` TBL-12 |
+| TBL-13 | `edu_order` | 订单 | 是 | 20 万 | `design/10-table-spec.md` TBL-13 |
+| TBL-14 | `edu_order_item` | 订单明细 | 是 | 50 万 | `design/10-table-spec.md` TBL-14 |
+| TBL-15 | `edu_payment` | 收款 | 是 | 30 万 | `design/10-table-spec.md` TBL-15 |
+| TBL-16 | `edu_refund` | 退费 | 是 | 2 万 | `design/10-table-spec.md` TBL-16 |
+| TBL-17 | `edu_reconcile_batch` | 对账批次 | 是 | 2000 | `design/10-table-spec.md` TBL-17 |
+| TBL-18 | `edu_reconcile_snapshot` | 对账快照 | 是 | 50 万 | `design/10-table-spec.md` TBL-18 |
+| TBL-19 | `edu_tenant_config` | 教育配置 | 是 | 20 | `design/10-table-spec.md` TBL-19 |
+| TBL-20 | `edu_import_log` | 导入日志 | 是 | 1 万 | `design/10-table-spec.md` TBL-20 |
+| TBL-21 | `edu_dict_type` | 教育字典类型（租户级，替代全局 `system_dict_type`） | 是 | 10 | `design/10-table-spec.md` TBL-21 |
+| TBL-22 | `edu_dict_data` | 教育字典数据（租户级，替代全局 `system_dict_data`） | 是 | 100 | `design/10-table-spec.md` TBL-22 |
 
-**全部 22 张表都带 `tenant_id`，全部 DO 继承 `TenantBaseDO`。** 没有全局表。
+**全部 22 张表都带 `tenant_id`，全部 DO 继承 `TenantBaseDO`。** 没有全局表，也没有校区字段（一校区 = 一租户）。逐字段规格（字段名/类型/可空/默认值/索引）见 `design/10-table-spec.md`。
 
-> 整改说明（审查意见第 9 条）：原设计把教育字典写在全局 `system_dict_*`，A 校新增的字典项会出现在 B 校下拉。现改为租户表 `edu_dict_type` / `edu_dict_data`，见 D12。
+> 整改说明（审查意见第 9 条）：原设计把教育字典写在全局 `system_dict_*`，A 校新增的字典项会出现在 B 校下拉。现改为租户表 `edu_dict_type` / `edu_dict_data`，见 D-12。
 
 ## 3. 索引策略
 
@@ -139,4 +139,4 @@ UNIQUE KEY `uk_tenant_active_attendance_type` (`tenant_id`, `active_attendance_i
 - 其余表合计 < 1GB
 - 单租户年增约 1.5GB（点名 + 流水为主）
 
-50 个租户同库 ≈ 75GB/年。超过 10 个租户或单表破千万时，触发 D2 的「分库」评估；当前设计已把大表（点名、流水）设计为只追加 + 时间索引，便于按 `occurred_time` 归档。
+50 个租户同库 ≈ 75GB/年。超过 10 个租户或单表破千万时，触发 D-02 的「分库」评估；当前设计已把大表（点名、流水）设计为只追加 + 时间索引，便于按 `occurred_time` 归档。

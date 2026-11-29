@@ -1,6 +1,6 @@
-# 07 · 租户开通初始化（D13 落地）
+# 07 · 租户开通初始化（D-13 落地）
 
-> 审查意见第 10 条：原设计把「教育角色从哪来」「默认配置怎么来」推给 D2，而 D2 讲的是跨校区，导致新租户开通后没有可执行约定。
+> 审查意见第 10 条：原设计把「教育角色从哪来」「默认配置怎么来」推给 D-02，而 D-02 讲的是跨校区，导致新租户开通后没有可执行约定。
 > 本文把开通流程写成**可执行契约**。
 
 ## 1. 问题
@@ -108,3 +108,24 @@ done
 | C | 定时任务扫描「无 edu 角色的租户」自动补 | 无需人工；但有延迟、易与手工操作打架 |
 
 当前按 A 设计；若 A 被否，退 B（接口已具备，见 `design/03-api-contract.md` §2.17）。
+
+## 6. 附录 · 租户开通初始化清单（本轮只登记，不实现）
+
+**状态：P1 实现，本轮设计不动手。** 本清单是 `EduTenantInitService` 的实现验收依据，实现子票按此逐行落库；本轮只登记数量与幂等键，不写代码、不执行 SQL。
+
+| # | 项 | 目标表 | 数量 | 幂等键 |
+|---|---|---|---|---|
+| 1 | 预置角色 | `system_role` | 5 个（`edu_principal` / `edu_consultant` / `edu_academic` / `edu_teacher` / `edu_finance`） | `(tenant_id, code)` |
+| 2 | 角色-菜单授权 | `system_role_menu` | 按 `design/04-permissions-and-menu.md` §3 矩阵 | `(role_id, menu_id)` |
+| 3 | 租户配置 | `edu_tenant_config` | 17 项默认值（`design/05-config-and-nfr.md` §3） | `(tenant_id, config_key)` |
+| 4 | 字典类型 | `edu_dict_type` | 8 个 | `(tenant_id, type)` |
+| 5 | 字典项 | `edu_dict_data` | 54 条 | `(tenant_id, dict_type, value)` |
+| 6 | 菜单 | `system_menu` | 1 目录 + 21 菜单（16 可见 + 5 隐藏）+ 51 按钮 = 73 行（`design/sql/V2__edu_menu_seed.sql`） | 主键 `id` |
+| 7 | 管理员账号 | — | 由框架 `TenantServiceImpl` 开通流程创建，不重复做 | `(tenant_id, username)` |
+
+初始化规则：
+
+1. **已存在不覆盖**：租户改过的配置值、字典 `label`/`sort`、角色权限一律保留，只补缺失项。
+2. **整体事务**：任一步失败全部回滚，不留半套角色或半套菜单；重试从第 1 步重新执行，结果仍幂等。
+3. **执行上下文**：初始化必须 `TenantUtils.execute(tenantId, ...)` 内执行，否则 `TenantLineInnerInterceptor` 会写入调用方（平台）租户。
+4. **可观测**：返回 `roleCreated / roleSkipped / menuGranted / configCreated / dictTypeCreated / dictItemCreated` 六个计数，任一次调用都可核对（验收 P1/P2）。

@@ -27,12 +27,14 @@ Jonny 于 2026-11-29 裁定：
 | 6 | [requirements/06-acceptance-matrix.md](requirements/06-acceptance-matrix.md) | 立项卡成功指标如何被验证 |
 | 7 | [design/01-architecture.md](design/01-architecture.md) | 新模块怎么落进 yudao、分层与依赖 |
 | 8 | [design/02-data-model.md](design/02-data-model.md) | 表、关系、索引、多租户判定、迁移策略 |
-| 9 | [design/03-api-contract.md](design/03-api-contract.md) | 接口路径、入参、出参、错误码 |
+| 9 | [design/03-api-contract.md](design/03-api-contract.md) | 接口 `API-001` – `API-124`：路径、方法、入参、出参、错误码、权限点 |
 | 10 | [design/04-permissions-and-menu.md](design/04-permissions-and-menu.md) | 权限点、角色矩阵、菜单种子 |
 | 11 | [design/05-config-and-nfr.md](design/05-config-and-nfr.md) | 配置项默认值、非功能数字 |
-| 12 | [design/06-boundaries-and-decisions.md](design/06-boundaries-and-decisions.md) | 禁止改动区、决策登记表（D1–D18，各含两方案与取舍） |
-| 13 | [design/07-tenant-provisioning.md](design/07-tenant-provisioning.md) | 新租户开通时角色/授权/配置/字典怎么自动就位（D13 落地） |
+| 12 | [design/06-boundaries-and-decisions.md](design/06-boundaries-and-decisions.md) | 禁止改动区、决策登记表（`D-01` – `D-18`，每条写明选了哪个、不选哪个、理由） |
+| 13 | [design/07-tenant-provisioning.md](design/07-tenant-provisioning.md) | 新租户开通时角色/授权/配置/字典怎么自动就位（D-13 落地） |
 | 14 | [design/08-nfr-verification.md](design/08-nfr-verification.md) | 非功能指标怎么测：压测环境、数据构造、命令、可用性与备份演练 |
+| 15 | [design/10-table-spec.md](design/10-table-spec.md) | 22 张表逐字段规格（`TBL-01` – `TBL-22`）：字段名/类型/可空/默认值/索引 |
+| 16 | [design/11-risks.md](design/11-risks.md) | 12 条风险（`RISK-01` – `RISK-12`）：触发条件、影响、缓解动作、验证方式 |
 
 设计稿 SQL（`design/sql/`，均未在任何数据库执行）：
 
@@ -52,7 +54,7 @@ Jonny 于 2026-11-29 裁定：
 | 机构/校区 | `system_tenant.id` | `TenantLineInnerInterceptor` 自动追加 `tenant_id = ?` | 一套代码服务多个校区，数据物理同库、逻辑隔离 |
 | 教育业务数据 | 22 张表均带 `tenant_id`，DO 继承 `TenantBaseDO` | 同上，**禁止手写 `tenant_id` 条件** | 定时任务/异步线程用 `TenantUtils.execute(tenantId, ...)` 传上下文 |
 | 平台级数据 | `system_tenant` / `system_menu` / `system_tenant_package` | 不隔离 | 菜单全局共享，按套餐 `menu_ids` 裁剪 |
-| 跨校区 | 跨租户 | 首发不做 | 学员转校、集团合并报表都属跨租户，需另立设计（见 D2） |
+| 跨校区 | 跨租户 | 首发不做 | 学员转校、集团合并报表都属跨租户，需另立设计（见 D-02） |
 
 推论：
 
@@ -60,13 +62,25 @@ Jonny 于 2026-11-29 裁定：
 - 同一手机号在不同租户可以是不同学员，唯一索引因此一律是 `(tenant_id, 业务键)`。
 - 缓存键必须带租户前缀 `edu:tenant:{tenantId}:`，否则 A 校数据会串到 B 校。
 
+## 2.2 产物编号规范
+
+| 前缀 | 含义 | 编号范围 | 唯一定义处 | 必写内容 |
+|---|---|---|---|---|
+| `API-` | 接口 | `API-001` – `API-124` | `design/03-api-contract.md` §2 | 路径 / 方法 / 入参 / 出参 / 错误码 / 权限点 |
+| `TBL-` | 数据表 | `TBL-01` – `TBL-22` | `design/10-table-spec.md` | 字段名 / 类型 / 可空 / 默认值 / 索引 / 多租户与校区字段 |
+| `PERM-` | 权限点 | `PERM-001` – `PERM-067` | `design/04-permissions-and-menu.md` §2.1 | 权限码 / 名称 / 类型 / 菜单 id |
+| `D-` | 设计决策 | `D-01` – `D-18` | `design/06-boundaries-and-decisions.md` §4 | 选了哪个 / 不选哪个 / 理由 |
+| `RISK-` | 风险 | `RISK-01` – `RISK-12` | `design/11-risks.md` | 触发条件 / 影响 / 缓解动作 / 验证方式 |
+
+规则：编号连续、不跳号；新增或删除必须整段重排并在版本表留痕；子票、审查意见、验收报告引用这些产物时只写编号，不写标题。
+
 ## 3. 一页纸结论
 
 - **首发主链路**：招生线索 → 报名收费 → 排课点名 → 课消对账，退费在首发内。
 - **首发不做**：家长端、微官网、营销活动、工资、跨校转课、在线商城、支付通道直连、储值卡、人脸考勤。
 - **租户**：一个校区 = 一个租户；平台运营方管开通、套餐、到期与功能开关；租户内不做校区维度。
 - **技术落点**：新增独立模块 `yudao-module-edu`（单模块扁平结构），全部业务表继承 `TenantBaseDO`，接口统一 `/admin-api/edu/**` + `@PreAuthorize`。
-- **本期产出**：22 张表、124 个接口、48 个错误码、67 个权限点（73 条菜单行）、6 个状态机、26 项配置（9 平台级 + 17 租户级）、18 组决策（D1-D18，含已定与待定）。
+- **本期产出**：22 张表（`TBL-01` – `TBL-22`）、124 个接口（`API-001` – `API-124`）、55 个错误码、67 个权限点（`PERM-001` – `PERM-067`，73 条菜单行）、6 个状态机、28 项配置（11 平台级含 3 个单号前缀 + 17 租户级）、18 条设计决策（`D-01` – `D-18`，全部已定）、12 条风险（`RISK-01` – `RISK-12`）。
 
 ## 4. 与参考系统的关系
 
@@ -86,4 +100,5 @@ Jonny 于 2026-11-29 裁定：
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.1 | 2026-11-29 | 首版设计稿：范围、模块、功能、字段、流程、数据模型、接口、权限、配置、NFR、禁改区、待决策 |
-| v0.2 | 2026-11-29 | 按设计评审 11 条意见整改：决策编号重排 D1–D18；学员状态与公有池口径统一；课消唯一索引改「有效行部分唯一」+ 生成列；试听过期改落库；补导入日志字段与租户级字典表（表数 20→22）；补 `force` 参数与试听转化/点名改状态/订单编辑完整契约；新增 `07-tenant-provisioning.md`、`08-nfr-verification.md`；补「机构与校区口径」专章 |
+| v0.3 | 2026-11-29 | 按 Jonny 2026-11-29 验收裁决回填：`D-01` / `D-05` / `D-09` / `D-15` / `D-18` 由「待决策」改「已定」并写明裁决；`lesson.conflict.mode` 默认改 `all_warn`；退费审批改配置项驱动；套餐到期改「只读 + 宽限 7 天」；【教育设置】扩为 9 组 17 项全可配；新增租户开通初始化清单（只登记不实现）；全套产物按 `API-` / `TBL-` / `PERM-` / `D-` / `RISK-` 统一编号，新增 `10-table-spec.md`、`11-risks.md`；错误码 48→55，平台配置 9→11 |
+| v0.2 | 2026-11-29 | 按设计评审 11 条意见整改：决策编号重排 D-01–D-18；学员状态与公有池口径统一；课消唯一索引改「有效行部分唯一」+ 生成列；试听过期改落库；补导入日志字段与租户级字典表（表数 20→22）；补 `force` 参数与试听转化/点名改状态/订单编辑完整契约；新增 `07-tenant-provisioning.md`、`08-nfr-verification.md`；补「机构与校区口径」专章 |

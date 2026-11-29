@@ -88,7 +88,7 @@ controller → service → dal(mapper) → MySQL
 | 持久层 | MyBatis-Plus（框架既有） | 与 yudao 一致，`BaseMapperX` 提供分页/`LambdaQueryWrapperX` |
 | 多租户 | `TenantLineInnerInterceptor` 自动注入 | 零侵入，DO 继承 `TenantBaseDO` 即生效 |
 | 权限 | `@PreAuthorize("@ss.hasPermission('...')")` | 框架既有 RBAC |
-| 数据权限 | 首发**不用** `@DataPermission` | 教育场景按「跟进人」而非部门过滤，见 D3 |
+| 数据权限 | 首发**不用** `@DataPermission` | 教育场景按「跟进人」而非部门过滤，见 D-03 |
 | 参数校验 | Jakarta Validation + `@Valid` | 框架既有全局异常处理 |
 | 对象转换 | MapStruct | 框架既有 |
 | 幂等 | Redis SETNX + 库表唯一索引双保险 | 订单/收款/点名均需 |
@@ -108,7 +108,7 @@ controller → service → dal(mapper) → MySQL
 | 退费 | `RefundServiceImpl#createRefund` | 单事务：退费单 + 负流水 + 账户 + 订单状态 |
 | 对账 | `ReconcileServiceImpl#generate` | 分批提交（每 500 账户一事务），避免长事务 |
 
-并发控制：课时账户用**乐观锁**（`version` 字段 + `update ... where version = ?`），失败重试 3 次后报「操作过于频繁」；同一账户高频点名场景可升级为悲观锁（D11 再评）。
+并发控制：课时账户用**乐观锁**（`version` 字段 + `update ... where version = ?`），失败重试 3 次后报「操作过于频繁」；同一账户高频点名场景可升级为悲观锁（D-11 再评）。
 
 ## 6. 缓存设计
 
@@ -125,7 +125,7 @@ controller → service → dal(mapper) → MySQL
 
 - 学员编号：`S + yyyyMMdd + 4 位序列`（Redis `INCR`，按 `tenantId + 日期` 分键，TTL 2 天）。
 - 订单/收款/退费号：`前缀 + yyyyMMddHHmmss + 4 位随机`，前缀 `DD`/`SK`/`TK`；唯一索引兜底，冲突重试 3 次。
-- 详见 D8（是否改为纯序列）。
+- 详见 D-08（是否改为纯序列）。
 
 ## 8. 与框架的集成点
 
@@ -134,7 +134,7 @@ controller → service → dal(mapper) → MySQL
 | 启动装配 | 根 `pom.xml` 加 `<module>yudao-module-edu</module>`；`yudao-server/pom.xml` 加依赖 |
 | 错误码 | 新建 `edu/enums/ErrorCodeConstants.java`，段 `1_003_*` |
 | 权限 | 权限点写入 `system_menu.permission`，由种子 SQL 插入 |
-| 租户开通 | 首发**不改** `TenantServiceImpl`；教育初始化走 `EduTenantInitService`（见 D13 与 `design/07-tenant-provisioning.md`） |
+| 租户开通 | 首发**不改** `TenantServiceImpl`；教育初始化走 `EduTenantInitService`（见 D-13 与 `design/07-tenant-provisioning.md`） |
 | 操作日志 | 复用 `@LogRecord`/infra 的 API 日志；关键写操作加 `@ApiAccessLog` |
 | 文件 | 头像/附件走 `infra_file`，前端直传 + 回传 URL |
 
@@ -142,7 +142,7 @@ controller → service → dal(mapper) → MySQL
 
 - 单体，与 system/infra 同一进程；不引入新中间件。
 - 数据库仍是单库单 schema，租户靠 `tenant_id` 列隔离（与 yudao 一致，不做分库）。
-- 新增表约 20 张，全部 InnoDB / utf8mb4。
+- 新增表 22 张（`TBL-01` – `TBL-22`），全部 InnoDB / utf8mb4。
 
 ## 9.1 机构（tenant）与校区（campus）
 
@@ -156,12 +156,12 @@ controller → service → dal(mapper) → MySQL
 | 缓存 | 键前缀 `edu:tenant:{tenantId}:`；`@Cacheable` 的 key 必须显式带租户 |
 | 异步/定时 | `TenantUtils.execute(tenantId, () -> ...)`；`@TenantJob` 逐租户触发；**禁止**在 Job 里用无上下文的 Mapper |
 | 开通 | `EduTenantInitService#init(tenantId)` 幂等补齐角色/授权/配置/字典，见 `07-tenant-provisioning.md` |
-| 跨校区 | 首发不做。转校 = 退费 + 重新报名；集团报表需另立跨租户查询设计（D2） |
+| 跨校区 | 首发不做。转校 = 退费 + 重新报名；集团报表需另立跨租户查询设计（D-02） |
 
 **为什么不做租户内校区**：多一层维度会让每条 SQL、每个唯一索引、每个统计口径都多一个过滤条件，而首发客户（单体培训机构）没有这个诉求。真要支持连锁，也应升级为「集团租户 + 多校区」的独立设计，而不是在现有表上加 `campus_id`。
 
 ## 10. 演进预留
 
-- 若未来要「跨校区」：不新建租户内校区表，而是引入 `tenant_group`（总部组），详见 D2 方案 B。
+- 若未来要「跨校区」：不新建租户内校区表，而是引入 `tenant_group`（总部组），详见 D-02 方案 B。
 - 若未来要独立部署到多实例：点名幂等依赖唯一索引而非 JVM 锁，已满足。
 - 若数据量超过单表千万：课消流水按月归档（预留 `occurred_time` 索引）。

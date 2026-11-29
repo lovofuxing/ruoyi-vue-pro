@@ -30,6 +30,14 @@
 | `1_003_011_xxx` | 对账 |
 | `1_003_012_xxx` | 配置/导入导出 |
 
+## 0.1 编号规则与 VO 命名（`API-` 规范）
+
+- 接口编号 `API-001` – `API-124`，按本文档出现顺序连续编号，不跳号；子票、验收用例、审查意见一律引用本编号。
+- 请求体统一命名 `Edu<实体>SaveReqVO`（新增/修改）、`Edu<实体>PageReqVO`（分页查询）、`Edu<实体><动作>ReqVO`（动作类）；响应体 `Edu<实体>RespVO`、`Edu<实体>SimpleRespVO`（下拉）、`PageResult<Edu<实体>RespVO>`。
+- 路径参数与查询参数在「入参」列直接写类型（`id: Long`、`period: String`）；写 `—` 表示无入参。
+- 「错误码」列只列该接口**主动抛出**的业务错误码，`@Valid` 校验失败统一 `EDU_PARAM_ERROR`（1_003_000_000）；未列出的系统级错误（401/403/500）不重复登记。
+- 所有接口前缀 `/admin-api`，租户由请求头 `tenant-id` 决定，接口内不出现 `tenantId` 参数。
+
 ## 1. 错误码清单
 
 | 常量 | 码 | 消息 |
@@ -82,29 +90,36 @@
 | `IMPORT_ROW_ERROR` | 1_003_012_001 | 第 {} 行：{} |
 | `EXPORT_ROWS_EXCEED` | 1_003_012_002 | 导出数据超过 2000 行，请缩小范围 |
 | `DICT_ITEM_REFERENCED` | 1_003_012_003 | 字典项已被业务数据引用，不能删除，请改为停用 |
+| `DICT_TYPE_NOT_EXISTS` | 1_003_012_004 | 字典类型不存在 |
+| `DICT_TYPE_DUPLICATE` | 1_003_012_005 | 字典类型已存在 |
+| `DICT_VALUE_DUPLICATE` | 1_003_012_006 | 同一字典类型下该值已存在 |
+| `TENANT_EXPIRED_READONLY` | 1_003_000_005 | 套餐已到期，当前为只读状态 |
+| `TEACHER_NOT_EXISTS` | 1_003_013_000 | 老师不存在 |
+| `TEACHER_REFERENCED` | 1_003_013_001 | 老师已有排课，不能删除 |
+| `REFUND_NOT_EXISTS` | 1_003_009_004 | 退费单不存在 |
 
 ## 2. 接口总表
 
 ### 2.1 学员 `/edu/student`
 
-| 方法 | 路径 | 权限 | 说明 |
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|
-| POST | `/create` | `edu:student:create` | 新建学员 |
-| PUT | `/update` | `edu:student:update` | 修改 |
-| DELETE | `/delete?id=` | `edu:student:delete` | 删除（校验账户） |
-| DELETE | `/delete-list?ids=` | `edu:student:delete` | 批量删除 |
-| GET | `/get?id=` | `edu:student:query` | 详情 |
-| GET | `/page` | `edu:student:query` | 分页 |
-| GET | `/simple-list` | `edu:student:query` | 下拉（id+name+studentNo） |
-| PUT | `/assign` | `edu:student:assign` | 分配跟进人 |
-| PUT | `/transfer-pool` | `edu:student:assign` | 移入公有池 |
-| PUT | `/claim` | `edu:student:claim` | 领取 |
-| GET | `/pool-page` | `edu:student:pool:query` | 公有池分页 |
-| PUT | `/update-status` | `edu:student:status` | 标记流失/结课（受状态机约束） |
-| GET | `/check-mobile?mobile=` | `edu:student:query` | 查重 |
-| GET | `/export` | `edu:student:export` | 导出 |
-| GET | `/get-import-template` | `edu:student:import` | 模板 |
-| POST | `/import` | `edu:student:import` | 导入 |
+| API-001 | POST | `/create` | `edu:student:create` | EduStudentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；STUDENT_NO_DUPLICATE / STUDENT_MOBILE_DUPLICATE | 新建学员 |
+| API-002 | PUT | `/update` | `edu:student:update` | EduStudentSaveReqVO | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 修改 |
+| API-003 | DELETE | `/delete?id=` | `edu:student:delete` | id: Long | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 删除（校验账户） |
+| API-004 | DELETE | `/delete-list?ids=` | `edu:student:delete` | ids: Long[] | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 批量删除 |
+| API-005 | GET | `/get?id=` | `edu:student:query` | id: Long | EduStudentRespVO | `STUDENT_NOT_EXISTS` 1_003_001_000 | 详情 |
+| API-006 | GET | `/page` | `edu:student:query` | EduStudentPageReqVO | PageResult<EduStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 分页 |
+| API-007 | GET | `/simple-list` | `edu:student:query` | EduStudentSimpleReqVO（可空） | List<EduStudentSimpleRespVO> | — | 下拉（id+name+studentNo） |
+| API-008 | PUT | `/assign` | `edu:student:assign` | id: Long（或请求体） | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000；`EDU_PARAM_ERROR` 1_003_000_000 | 分配跟进人 |
+| API-009 | PUT | `/transfer-pool` | `edu:student:assign` | id: Long（或请求体） | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000；`EDU_PARAM_ERROR` 1_003_000_000 | 移入公有池 |
+| API-010 | PUT | `/claim` | `edu:student:claim` | id: Long（或请求体） | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000；`EDU_PARAM_ERROR` 1_003_000_000 | 领取 |
+| API-011 | GET | `/pool-page` | `edu:student:pool:query` | EduStudentPageReqVO | PageResult<EduStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 公有池分页 |
+| API-012 | PUT | `/update-status` | `edu:student:status` | id: Long（或请求体） | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000；`EDU_PARAM_ERROR` 1_003_000_000 | 标记流失/结课（受状态机约束） |
+| API-013 | GET | `/check-mobile?mobile=` | `edu:student:query` | mobile: String | Boolean | — | 查重 |
+| API-014 | GET | `/export` | `edu:student:export` | EduStudentPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 导出 |
+| API-015 | GET | `/get-import-template` | `edu:student:import` | — | void（Excel 流） | — | 模板 |
+| API-016 | POST | `/import` | `edu:student:import` | MultipartFile file | EduStudentImportRespVO | `IMPORT_ROW_ERROR` 1_003_012_001 | 导入 |
 
 `POST /create` 请求：
 
@@ -148,24 +163,24 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| GET | `/list?studentId=` | `edu:student:query` |
-| POST | `/create` | `edu:student:update` |
-| PUT | `/update` | `edu:student:update` |
-| DELETE | `/delete?id=` | `edu:student:update` |
-| PUT | `/set-primary?id=` | `edu:student:update` |
+| API-017 | GET | `/list?studentId=` | `edu:student:query` | studentId: Long | List<EduStudentGuardianRespVO> | — | — |
+| API-018 | POST | `/create` | `edu:student:update` | EduStudentGuardianSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-019 | PUT | `/update` | `edu:student:update` | EduStudentGuardianSaveReqVO | Boolean | `GUARDIAN_NOT_EXISTS` 1_003_001_010 | — |
+| API-020 | DELETE | `/delete?id=` | `edu:student:update` | id: Long | Boolean | `GUARDIAN_NOT_EXISTS` 1_003_001_010 | — |
+| API-021 | PUT | `/set-primary?id=` | `edu:student:update` | id: Long | Boolean | `GUARDIAN_NOT_EXISTS` 1_003_001_010；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 ### 2.3 跟进 `/edu/follow-up`
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:follow-up:create` |
-| PUT | `/update` | `edu:follow-up:update` |
-| DELETE | `/delete?id=` | `edu:follow-up:delete` |
-| GET | `/get?id=` | `edu:follow-up:query` |
-| GET | `/page` | `edu:follow-up:query` |
-| GET | `/timeline?studentId=` | `edu:follow-up:query` |
-| PUT | `/finish?id=` | `edu:follow-up:update` |
-| GET | `/todo-page` | `edu:follow-up:query` |
+| API-022 | POST | `/create` | `edu:follow-up:create` | EduFollowUpSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-023 | PUT | `/update` | `edu:follow-up:update` | EduFollowUpSaveReqVO | Boolean | `FOLLOW_UP_NOT_EXISTS` 1_003_002_000 | — |
+| API-024 | DELETE | `/delete?id=` | `edu:follow-up:delete` | id: Long | Boolean | `FOLLOW_UP_NOT_EXISTS` 1_003_002_000 | — |
+| API-025 | GET | `/get?id=` | `edu:follow-up:query` | id: Long | EduFollowUpRespVO | `FOLLOW_UP_NOT_EXISTS` 1_003_002_000 | — |
+| API-026 | GET | `/page` | `edu:follow-up:query` | EduFollowUpPageReqVO | PageResult<EduFollowUpRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-027 | GET | `/timeline?studentId=` | `edu:follow-up:query` | studentId: Long | List<EduFollowUpRespVO> | — | — |
+| API-028 | PUT | `/finish?id=` | `edu:follow-up:update` | id: Long | Boolean | `FOLLOW_UP_NOT_EXISTS` 1_003_002_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-029 | GET | `/todo-page` | `edu:follow-up:query` | EduFollowUpPageReqVO | PageResult<EduFollowUpRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 `POST /create` 请求：`{ studentId, type, stage, content, plannedTime, courseId, nextRemark, images: [] }`；响应 `Long`。
 
@@ -173,13 +188,13 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:trial:create` |
-| PUT | `/update` | `edu:trial:update` |
-| DELETE | `/delete?id=` | `edu:trial:delete` |
-| GET | `/page` | `edu:trial:query` |
-| PUT | `/finish?id=` | `edu:trial:update` |
-| PUT | `/cancel?id=` | `edu:trial:update` |
-| POST | `/convert` | `edu:trial:update` |
+| API-030 | POST | `/create` | `edu:trial:create` | EduTrialSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-031 | PUT | `/update` | `edu:trial:update` | EduTrialSaveReqVO | Boolean | `TRIAL_NOT_EXISTS` 1_003_003_000 | — |
+| API-032 | DELETE | `/delete?id=` | `edu:trial:delete` | id: Long | Boolean | `TRIAL_NOT_EXISTS` 1_003_003_000 | — |
+| API-033 | GET | `/page` | `edu:trial:query` | EduTrialPageReqVO | PageResult<EduTrialRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-034 | PUT | `/finish?id=` | `edu:trial:update` | id: Long | Boolean | `TRIAL_NOT_EXISTS` 1_003_003_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-035 | PUT | `/cancel?id=` | `edu:trial:update` | id: Long | Boolean | `TRIAL_NOT_EXISTS` 1_003_003_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-036 | POST | `/convert` | `edu:trial:update` | id: Long（或请求体） | Boolean | `TRIAL_NOT_EXISTS` 1_003_003_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 `POST /convert` 请求：
 
@@ -199,39 +214,39 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:teacher:create` |
-| PUT | `/update` | `edu:teacher:update` |
-| DELETE | `/delete?id=` | `edu:teacher:delete` |
-| GET | `/get?id=` | `edu:teacher:query` |
-| GET | `/page` | `edu:teacher:query` |
-| GET | `/simple-list` | `edu:teacher:query` |
+| API-037 | POST | `/create` | `edu:teacher:create` | EduTeacherSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；TEACHER_REFERENCED（删除时） | — |
+| API-038 | PUT | `/update` | `edu:teacher:update` | EduTeacherSaveReqVO | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000 | — |
+| API-039 | DELETE | `/delete?id=` | `edu:teacher:delete` | id: Long | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000；TEACHER_REFERENCED（删除时） | — |
+| API-040 | GET | `/get?id=` | `edu:teacher:query` | id: Long | EduTeacherRespVO | `TEACHER_NOT_EXISTS` 1_003_013_000 | — |
+| API-041 | GET | `/page` | `edu:teacher:query` | EduTeacherPageReqVO | PageResult<EduTeacherRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-042 | GET | `/simple-list` | `edu:teacher:query` | EduTeacherSimpleReqVO（可空） | List<EduTeacherSimpleRespVO> | — | — |
 
 ### 2.6 课程 `/edu/course`
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:course:create` |
-| PUT | `/update` | `edu:course:update` |
-| DELETE | `/delete?id=` | `edu:course:delete` |
-| GET | `/get?id=` | `edu:course:query` |
-| GET | `/page` | `edu:course:query` |
-| GET | `/simple-list` | `edu:course:query` |
-| PUT | `/update-status` | `edu:course:update` |
+| API-043 | POST | `/create` | `edu:course:create` | EduCourseSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；COURSE_CODE_DUPLICATE | — |
+| API-044 | PUT | `/update` | `edu:course:update` | EduCourseSaveReqVO | Boolean | `COURSE_NOT_EXISTS` 1_003_004_000 | — |
+| API-045 | DELETE | `/delete?id=` | `edu:course:delete` | id: Long | Boolean | `COURSE_NOT_EXISTS` 1_003_004_000 | — |
+| API-046 | GET | `/get?id=` | `edu:course:query` | id: Long | EduCourseRespVO | `COURSE_NOT_EXISTS` 1_003_004_000 | — |
+| API-047 | GET | `/page` | `edu:course:query` | EduCoursePageReqVO | PageResult<EduCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-048 | GET | `/simple-list` | `edu:course:query` | EduCourseSimpleReqVO（可空） | List<EduCourseSimpleRespVO> | — | — |
+| API-049 | PUT | `/update-status` | `edu:course:update` | id: Long（或请求体） | Boolean | `COURSE_NOT_EXISTS` 1_003_004_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 ### 2.7 班级 `/edu/class`
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:class:create` |
-| PUT | `/update` | `edu:class:update` |
-| DELETE | `/delete?id=` | `edu:class:delete` |
-| GET | `/get?id=` | `edu:class:query` |
-| GET | `/page` | `edu:class:query` |
-| GET | `/simple-list` | `edu:class:query` |
-| GET | `/student-page?classId=` | `edu:class:query` |
-| POST | `/add-student` | `edu:class:update` |
-| PUT | `/remove-student` | `edu:class:update` |
-| POST | `/add-students` | `edu:class:update` |
+| API-050 | POST | `/create` | `edu:class:create` | EduClassSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-051 | PUT | `/update` | `edu:class:update` | EduClassSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000 | — |
+| API-052 | DELETE | `/delete?id=` | `edu:class:delete` | id: Long | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000 | — |
+| API-053 | GET | `/get?id=` | `edu:class:query` | id: Long | EduClassRespVO | `CLASS_NOT_EXISTS` 1_003_005_000 | — |
+| API-054 | GET | `/page` | `edu:class:query` | EduClassPageReqVO | PageResult<EduClassRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-055 | GET | `/simple-list` | `edu:class:query` | EduClassSimpleReqVO（可空） | List<EduClassSimpleRespVO> | — | — |
+| API-056 | GET | `/student-page?classId=` | `edu:class:query` | EduClassStudentPageReqVO | PageResult<EduClassStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-057 | POST | `/add-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-058 | PUT | `/remove-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-059 | POST | `/add-students` | `edu:class:update` | EduClassStudentBatchReqVO | EduClassStudentBatchRespVO | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 `POST /add-student` 请求 `{ classId, studentId, joinDate }`；错误 `1_003_005_001` 已在班、`1_003_005_002` 满员。
 
@@ -239,16 +254,16 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:lesson:create` |
-| PUT | `/update` | `edu:lesson:update` |
-| DELETE | `/delete?id=` | `edu:lesson:delete` |
-| GET | `/get?id=` | `edu:lesson:query` |
-| GET | `/page` | `edu:lesson:query` |
-| GET | `/calendar` | `edu:lesson:query` |
-| POST | `/batch-create` | `edu:lesson:create` |
-| PUT | `/cancel?id=` | `edu:lesson:update` |
-| PUT | `/reschedule` | `edu:lesson:update` |
-| POST | `/check-conflict` | `edu:lesson:query` |
+| API-060 | POST | `/create` | `edu:lesson:create` | EduLessonSaveReqVO | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-061 | PUT | `/update` | `edu:lesson:update` | EduLessonSaveReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | — |
+| API-062 | DELETE | `/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 | — |
+| API-063 | GET | `/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | — |
+| API-064 | GET | `/page` | `edu:lesson:query` | EduLessonPageReqVO | PageResult<EduLessonRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-065 | GET | `/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO | List<EduLessonCalendarRespVO> | — | — |
+| API-066 | POST | `/batch-create` | `edu:lesson:create` | EduLessonBatchCreateReqVO | EduLessonBatchCreateRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-067 | PUT | `/cancel?id=` | `edu:lesson:update` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-068 | PUT | `/reschedule` | `edu:lesson:update` | id: Long（或请求体） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-069 | POST | `/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 `POST /batch-create` 请求：
 
@@ -278,13 +293,13 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| GET | `/list-by-lesson?lessonId=` | `edu:attendance:query` |
-| POST | `/check` | `edu:attendance:check` | 单个点名 |
-| POST | `/batch-check` | `edu:attendance:check` | 批量点名 |
-| PUT | `/update-status` | `edu:attendance:update` | 改状态（含冲正） |
-| PUT | `/revoke` | `edu:attendance:revoke` | 撤销 |
-| GET | `/page` | `edu:attendance:query` | 点名记录 |
-| GET | `/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
+| API-070 | GET | `/list-by-lesson?lessonId=` | `edu:attendance:query` | lessonId: Long | List<EduAttendanceRespVO> | — | — |
+| API-071 | POST | `/check` | `edu:attendance:check` | EduAttendanceCheckReqVO | EduAttendanceCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 单个点名 |
+| API-072 | POST | `/batch-check` | `edu:attendance:check` | EduAttendanceBatchCheckReqVO | EduAttendanceBatchCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 批量点名 |
+| API-073 | PUT | `/update-status` | `edu:attendance:update` | id: Long（或请求体） | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 改状态（含冲正） |
+| API-074 | PUT | `/revoke` | `edu:attendance:revoke` | id: Long（或请求体） | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 撤销 |
+| API-075 | GET | `/page` | `edu:attendance:query` | EduAttendancePageReqVO | PageResult<EduAttendanceRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 点名记录 |
+| API-076 | GET | `/student-page?studentId=` | `edu:attendance:query` | EduAttendancePageReqVO | PageResult<EduAttendanceRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 学员上课记录 |
 
 `POST /batch-check` 请求：
 
@@ -329,13 +344,13 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| GET | `/list-by-student?studentId=` | `edu:account:query` |
-| GET | `/get?id=` | `edu:account:query` |
-| GET | `/page` | `edu:account:query` |
-| GET | `/consume-page` | `edu:account:query` | 流水分页 |
-| POST | `/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
-| PUT | `/freeze?id=` | `edu:account:freeze` |
-| PUT | `/unfreeze?id=` | `edu:account:freeze` |
+| API-077 | GET | `/list-by-student?studentId=` | `edu:account:query` | studentId: Long | List<EduStudentCourseRespVO> | — | — |
+| API-078 | GET | `/get?id=` | `edu:account:query` | id: Long | EduStudentCourseRespVO | `ACCOUNT_NOT_EXISTS` 1_003_010_000 | — |
+| API-079 | GET | `/page` | `edu:account:query` | EduStudentCoursePageReqVO | PageResult<EduStudentCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-080 | GET | `/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
+| API-081 | POST | `/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
+| API-082 | PUT | `/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-083 | PUT | `/unfreeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
 
 `POST /adjust` 请求：`{ studentCourseId, lessons, remark }`（`lessons` 有符号，`remark` 必填）；响应 `Long`（流水 ID）。
 规则：只追加 `type=3` 流水并重算缓存，不改历史流水。
@@ -344,14 +359,14 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:order:create` |
-| PUT | `/update` | `edu:order:update` | 仅待收款/部分收款可改 |
-| DELETE | `/delete?id=` | `edu:order:delete` | 仅待收款未收款 |
-| GET | `/get?id=` | `edu:order:query` |
-| GET | `/page` | `edu:order:query` |
-| PUT | `/cancel?id=` | `edu:order:update` |
-| GET | `/export` | `edu:order:export` |
-| POST | `/calculate` | `edu:order:query` | 试算应收 |
+| API-084 | POST | `/create` | `edu:order:create` | EduOrderSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-085 | PUT | `/update` | `edu:order:update` | EduOrderSaveReqVO | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款/部分收款可改 |
+| API-086 | DELETE | `/delete?id=` | `edu:order:delete` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款未收款 |
+| API-087 | GET | `/get?id=` | `edu:order:query` | id: Long | EduOrderRespVO | `ORDER_NOT_EXISTS` 1_003_008_000 | — |
+| API-088 | GET | `/page` | `edu:order:query` | EduOrderPageReqVO | PageResult<EduOrderRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-089 | PUT | `/cancel?id=` | `edu:order:update` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-090 | GET | `/export` | `edu:order:export` | EduOrderPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | — |
+| API-091 | POST | `/calculate` | `edu:order:query` | EduOrderCalculateReqVO | EduOrderCalculateRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | 试算应收 |
 
 `POST /create` 请求：
 
@@ -407,10 +422,10 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:payment:create` |
-| GET | `/page` | `edu:payment:query` |
-| GET | `/list-by-order?orderId=` | `edu:payment:query` |
-| GET | `/get?id=` | `edu:payment:query` |
+| API-092 | POST | `/create` | `edu:payment:create` | EduPaymentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-093 | GET | `/page` | `edu:payment:query` | EduPaymentPageReqVO | PageResult<EduPaymentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-094 | GET | `/list-by-order?orderId=` | `edu:payment:query` | orderId: Long | List<EduPaymentRespVO> | — | — |
+| API-095 | GET | `/get?id=` | `edu:payment:query` | id: Long | EduPaymentRespVO | `PAYMENT_NOT_EXISTS` 1_003_009_000 | — |
 
 `POST /create` 请求：`{ orderId, amount, method, paidTime, transactionNo, remark, clientToken }`；响应 `{ id, paymentNo, orderStatus, paidAmount }`。
 错误：`1_003_009_001` 超过应收。
@@ -419,12 +434,12 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/create` | `edu:refund:create` |
-| POST | `/preview` | `edu:refund:query` | 试算可退金额 |
-| PUT | `/confirm?id=` | `edu:refund:confirm` |
-| PUT | `/cancel?id=` | `edu:refund:cancel` |
-| GET | `/page` | `edu:refund:query` |
-| GET | `/get?id=` | `edu:refund:query` |
+| API-096 | POST | `/create` | `edu:refund:create` | EduRefundSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-097 | POST | `/preview` | `edu:refund:query` | EduRefundPreviewReqVO | EduRefundPreviewRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`REFUND_LESSON_EXCEED` 1_003_009_003；`EDU_PARAM_ERROR` 1_003_000_000 | 试算可退金额 |
+| API-098 | PUT | `/confirm?id=` | `edu:refund:confirm` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-099 | PUT | `/cancel?id=` | `edu:refund:cancel` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-100 | GET | `/page` | `edu:refund:query` | EduRefundPageReqVO | PageResult<EduRefundRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-101 | GET | `/get?id=` | `edu:refund:query` | id: Long | EduRefundRespVO | `REFUND_NOT_EXISTS` 1_003_009_004 | — |
 
 `POST /preview` 请求 `{ orderId, orderItemId }`；响应 `{ remainingLessons, giftRemaining, refundableLessons, unitPrice, refundableAmount, paidAmount, refundedAmount }`。
 `POST /create` 请求 `{ orderId, orderItemId, paymentId, amount, reason, refundTime, clientToken }`。
@@ -434,13 +449,13 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| POST | `/generate` | `edu:reconcile:generate` |
-| GET | `/page` | `edu:reconcile:query` |
-| GET | `/get?period=` | `edu:reconcile:query` |
-| GET | `/snapshot-page?period=` | `edu:reconcile:query` |
-| PUT | `/confirm?period=` | `edu:reconcile:confirm` |
-| PUT | `/lock?period=` | `edu:reconcile:lock` |
-| GET | `/export?period=` | `edu:reconcile:export` |
+| API-102 | POST | `/generate` | `edu:reconcile:generate` | period: String | EduReconcileBatchRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 生成批次（按月，幂等：已有同 period 批次直接返回） |
+| API-103 | GET | `/page` | `edu:reconcile:query` | EduReconcileBatchPageReqVO | PageResult<EduReconcileBatchRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-104 | GET | `/get?period=` | `edu:reconcile:query` | period: String | EduReconcileBatchRespVO | `RECONCILE_NOT_EXISTS` 1_003_011_000 | — |
+| API-105 | GET | `/snapshot-page?period=` | `edu:reconcile:query` | period: String | PageResult<EduReconcileSnapshotRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-106 | PUT | `/confirm?period=` | `edu:reconcile:confirm` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-107 | PUT | `/lock?period=` | `edu:reconcile:lock` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-108 | GET | `/export?period=` | `edu:reconcile:export` | EduReconcileBatchPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | — |
 
 `POST /generate` 请求 `{ period: "2026-03" }`；响应 `{ period, accountCount, diffCount, balanceLessons }`。
 错误：`1_003_011_001` 已锁定、`1_003_011_002` 有差异不能确认。
@@ -449,37 +464,37 @@
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
-| GET | `/edu/config/list` | `edu:config:query` |
-| PUT | `/edu/config/update` | `edu:config:update` |
-| GET | `/edu/stat/overview` | `edu:stat:query` |
-| GET | `/edu/stat/student-trend` | `edu:stat:query` |
-| GET | `/edu/stat/lesson-consume` | `edu:stat:query` |
-| GET | `/edu/stat/order-amount` | `edu:stat:query` |
+| API-109 | GET | `/edu/config/list` | `edu:config:query` | — | List<EduConfigRespVO> | — | — |
+| API-110 | PUT | `/edu/config/update` | `edu:config:update` | EduConfigSaveReqVO（批量，`List` 内嵌） | Boolean | `CONFIG_NOT_EXISTS` 1_003_012_000；`EDU_PARAM_ERROR` 1_003_000_000 | — |
+| API-111 | GET | `/edu/stat/overview` | `edu:stat:query` | EduStatOverviewReqVO | EduStatOverviewRespVO | — | — |
+| API-112 | GET | `/edu/stat/student-trend` | `edu:stat:query` | EduStatTrendReqVO | List<EduStatStudentTrendRespVO> | — | — |
+| API-113 | GET | `/edu/stat/lesson-consume` | `edu:stat:query` | EduStatTrendReqVO | List<EduStatLessonConsumeRespVO> | — | — |
+| API-114 | GET | `/edu/stat/order-amount` | `edu:stat:query` | EduStatTrendReqVO | List<EduStatOrderAmountRespVO> | — | — |
 
 `GET /edu/stat/overview` 响应 `{ studentTotal, studentNewThisMonth, classActive, lessonToday, lessonPendingCheck, orderAmountThisMonth, refundAmountThisMonth, followUpOverdue }`。
 
 ### 2.16 教育字典 `/edu/dict`
 
-| 方法 | 路径 | 权限 | 说明 |
-|---|---|---|---|
-| GET | `/edu/dict/type/list` | `edu:dict:query` | 字典类型列表 |
-| POST | `/edu/dict/type/create` | `edu:dict:update` | 新增类型 |
-| PUT | `/edu/dict/type/update` | `edu:dict:update` | 修改类型 |
-| DELETE | `/edu/dict/type/delete?id=` | `edu:dict:update` | 删除（有字典项时拒绝） |
-| GET | `/edu/dict/data/list?dictType=` | `edu:dict:query` | 按类型取字典项（前端下拉用） |
-| POST | `/edu/dict/data/create` | `edu:dict:update` | 新增项 |
-| PUT | `/edu/dict/data/update` | `edu:dict:update` | 修改项 |
-| DELETE | `/edu/dict/data/delete?id=` | `edu:dict:update` | 删除（被引用时只能停用） |
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
+|---|---|---|---|---|---|---|---|
+| API-115 | GET | `/edu/dict/type/list` | `edu:dict:query` | — | List<EduDictTypeRespVO> | — | 字典类型列表 |
+| API-116 | POST | `/edu/dict/type/create` | `edu:dict:update` | EduDictTypeSaveReqVO | Long | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 新增类型 |
+| API-117 | PUT | `/edu/dict/type/update` | `edu:dict:update` | EduDictTypeSaveReqVO | Boolean | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 修改类型 |
+| API-118 | DELETE | `/edu/dict/type/delete?id=` | `edu:dict:update` | id: Long | Boolean | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 删除（有字典项时拒绝） |
+| API-119 | GET | `/edu/dict/data/list?dictType=` | `edu:dict:query` | dictType: String | List<EduDictDataRespVO> | — | 按类型取字典项（前端下拉用） |
+| API-120 | POST | `/edu/dict/data/create` | `edu:dict:update` | EduDictDataSaveReqVO | Long | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 新增项 |
+| API-121 | PUT | `/edu/dict/data/update` | `edu:dict:update` | EduDictDataSaveReqVO | Boolean | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 修改项 |
+| API-122 | DELETE | `/edu/dict/data/delete?id=` | `edu:dict:update` | id: Long | Boolean | `DICTTYPE_NOT_EXISTS` 1_003_012_004；`EDU_PARAM_ERROR` 1_003_000_000 | 删除（被引用时只能停用） |
 
 `GET /edu/dict/data/list` 响应：`[{ value, label, colorType, cssClass, sort, status }]`，只返回 `status=0` 的项（管理页传 `includeDisabled=true` 才返回停用项）。
 错误：`1_003_012_000` 类型不存在、`1_003_012_003` 字典项被引用不能删除。
 
 ### 2.17 租户开通初始化 `/edu/tenant`
 
-| 方法 | 路径 | 权限 | 说明 |
-|---|---|---|---|
-| POST | `/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
-| GET | `/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
+|---|---|---|---|---|---|---|---|
+| API-123 | POST | `/edu/tenant/init` | `edu:config:update` | — | EduTenantInitRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 幂等初始化当前租户（角色/授权/配置/字典） |
+| API-124 | GET | `/edu/tenant/init-status` | `edu:config:query` | — | EduTenantInitStatusRespVO | — | 查询初始化状态 |
 
 `POST /edu/tenant/init` 请求体为空（租户由 `tenant-id` 头决定）；响应：
 
@@ -505,6 +520,8 @@
 `OrderRespVO`：`id, orderNo, studentId, studentName, type, source, status, totalAmount, discountAmount, receivableAmount, paidAmount, refundAmount, salespersonId, salespersonName, dealTime, remark, internalRemark（需 edu:order:internal）, attachments（需 edu:order:attachment）, items[], payments[], createTime`
 
 `AccountRespVO`：`id, studentId, studentName, courseId, courseName, purchasedLessons, giftLessons, consumedLessons, refundedLessons, expiredLessons, remainingLessons, validFrom, validTo, deductMode, unitPrice, status, createTime`（`unitPrice` 需 `edu:account:query` + `edu:order:internal`）
+
+`EduLessonSaveRespVO`（`API-060` / `API-061` / `API-066` / `API-068` 的出参）：`id, conflictWarnings[]`。`conflictWarnings` 元素为 `{type: teacher|classroom, lessonId, conflictDate, startTime, endTime, teacherId|classroom, name}`；`lesson.conflict.mode=all_warn`（默认）时数组非空但保存成功，`all_hard` / `teacher_hard` 命中时改为抛 `LESSON_TEACHER_CONFLICT` 1_003_006_001（D-09）。
 
 ## 4. 接口层校验清单
 

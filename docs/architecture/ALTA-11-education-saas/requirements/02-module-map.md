@@ -129,7 +129,7 @@
 | 功能点 | 入口 | 操作 | 结果 | 关联页面 |
 |---|---|---|---|---|
 | 周课表 | 菜单 | 打开 | 按周/按老师/按教室查看课次 | — |
-| 新增课次 | 课表「新增」 | 选班级/日期/时段/老师/教室 | 生成课次；冲突时提示（见 D9） | — |
+| 新增课次 | 课表「新增」 | 选班级/日期/时段/老师/教室 | 生成课次；冲突时提示（见 D-09） | — |
 | 按周批量排课 | 课表「批量」 | 选周模板 + 起止周 | 批量生成课次，跳过冲突 | — |
 | 调课 | 课次「调课」 | 改时间/老师/教室 | 原课次置「已调课」，生成新时间 | 点名 |
 | 取消课次 | 课次「取消」 | 确认 | 状态「已取消」；已点名需先撤销 | — |
@@ -179,7 +179,7 @@
 |---|---|---|---|---|
 | 退费列表 | 菜单 | 打开 | 退费单号/学员/订单/金额/原因/时间/经办人/状态 | — |
 | 发起退费 | 列表「退费」 | 选订单/收款，填金额与原因 | 生成退费；按未消课时冲减账户 | 课消记录 |
-| 撤销退费 | 行内（仅当日/未确认） | 确认 | 反向恢复（见 D10） | — |
+| 撤销退费 | 行内（仅当日/未确认） | 确认 | 反向恢复（见 D-10） | — |
 
 ### 3.13 课消对账 `edu/reconcile/index` + `reconcile/detail`
 
@@ -201,13 +201,37 @@
 
 ### 3.15 教育设置 `edu/config/index`
 
-| 功能点 | 入口 | 操作 | 结果 | 关联页面 |
+页面按「机构设置 → 系统设置」两组渲染，共 **9 个配置组、全部 17 项租户配置**，逐项可改、保存即生效（`edu:config:query` 查看 / `edu:config:update` 修改）。配置键与默认值的唯一来源是 `design/05-config-and-nfr.md` §3。
+
+**机构设置**
+
+| 配置组 | 键名 | 默认值 | 取值范围 | 影响面 |
 |---|---|---|---|---|
-| 编号规则 | 设置 | 改前缀/长度 | 影响新学员/订单/收款单号 | — |
-| 扣课规则 | 设置 | 改精度/顺序/缺勤请假是否扣 | 影响后续点名 | — |
-| 线索回收 | 设置 | 开关/N 天/去向 | 定时任务按规则回收 | — |
-| 退费规则 | 设置 | 可退窗口/是否需审批 | 影响退费校验 | — |
-| 导出上限 | 设置 | 100–5000 | 影响导出 | — |
+| 编号规则 | `student.no.rule` | `S{yyyyMMdd}{seq4}` | 含 `{yyyyMMdd}`、`{seq4}` 占位，长度 ≤ 32 | 仅影响新建学员的 `student_no`；存量编号不变 |
+| 扣课与账户 | `attendance.absent.deduct` | `true` | true / false | 缺勤点名是否写 `type=1` 负流水 |
+| 扣课与账户 | `attendance.leave.deduct` | `false` | true / false | 请假是否写 `type=1` 负流水 |
+| 扣课与账户 | `attendance.makeup.deduct` | `false` | true / false | 补课是否写 `type=1` 负流水 |
+| 扣课与账户 | `attendance.allow-negative` | `true` | true / false | 关闭后余额不足时点名返回 `1_003_008_002`（否则扣成负数，见 D-06） |
+| 扣课与账户 | `account.deduct.order` | `expire_first` | `expire_first` / `purchase_first` / `gift_first` | 后续扣课的批次选择顺序（D-04） |
+| 扣课与账户 | `account.gift.deduct-last` | `true` | true / false | 赠课是否排到最后扣 |
+| 线索与公有池 | `student.pool.enabled` | `true` | true / false | 关闭后不执行线索回收，公有池页面空 |
+| 线索与公有池 | `student.recycle.days` | `15` | 0–365（0 = 不回收） | `eduStudentRecycleJob` 每日 03:00 回收 N 天未跟进线索 |
+| 排课与冲突 | `lesson.conflict.mode` | `all_warn` | `all_warn` / `teacher_hard` / `all_hard` | 保存课次时老师/教室冲突是警告还是拦截（D-09） |
+| 班级容量 | `class.default-capacity` | `20` | 1–500 | 新建班级的默认容量，满员加人返回 `1_003_005_002` |
+| 订单与收款 | `order.allow-partial-pay` | `true` | true / false | 关闭后收款金额必须等于应收 |
+| 订单与收款 | `order.auto-create-account` | `true` | true / false | 收满后是否自动建课时账户（D-06 配套） |
+| 退费 | `refund.need-approve` | `false` | true / false | 开启后退费单走 `0 待确认 → 1 已退款`，需 `edu:refund:confirm`（D-15，不新增权限点） |
+| 退费 | `refund.max-days` | `0` | 0–3650（0 = 不限） | 付款超过 N 天的订单拒绝退费 |
+| 试听提醒 | `trial.remind.hours` | `2` | 0–72（0 = 不提醒） | 试听开始前 N 小时站内提醒跟进人 |
+| 工作台展示 | `dashboard.show-finance` | `true` | true / false | 关闭后工作台对非财务角色隐藏金额卡片 |
+
+**系统设置（只读展示，平台级、需运维改 `application.yaml`）**
+
+| 配置组 | 键名 | 默认值 | 取值范围 | 影响面 |
+|---|---|---|---|---|
+| 导出限制 | `yudao.edu.export-max-rows` | `2000` | 100–5000 | 单次导出上限；页面只读展示，租户不可改 |
+
+保存规则：类型与范围校验不通过返回 `1_003_011_002`；保存成功后清缓存 `edu:tenant:{tenantId}:config`，下一次请求即生效，不需要重启。
 
 ## 4. 模块间业务串联（业务实体视角）
 
