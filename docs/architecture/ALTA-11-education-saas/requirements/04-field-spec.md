@@ -28,7 +28,7 @@
 | id_card | varchar(32) | 否 | 用户 | — | ✓ | ✓ | 身份证，脱敏；⑤ 导出默认脱敏 |
 | source | varchar(50) | 否 | 字典 | ✓ | ✓ | ✓ | 来源渠道 `edu_student_source` |
 | intention_level | varchar(20) | 否 | 字典 | ✓ | ✓ | ✓ | 意向级别 `edu_intention_level` |
-| status | tinyint | 是 | 系统 | ✓ | ✓ | — | 生命周期，见 05 §2.1 |
+| status | tinyint | 是 | 系统 | ✓ | ✓ | — | 生命周期，见 05 §9.1 |
 | track_user_id | bigint | 否 | 用户 | ✓ | ✓ | ✓ | 跟进人（系统用户） |
 | learning_manager_id | bigint | 否 | 用户 | — | ✓ | ✓ | 学管师 |
 | first_track_time | datetime | 否 | 系统 | — | ✓ | — | 首次跟进时间 |
@@ -326,9 +326,55 @@
 | value | varchar(500) | 是 | 值（字符串，按类型解析） |
 | remark | varchar(500) | 否 | 说明 |
 
-## 16. 字典键（全局 `system_dict_type` / `system_dict_data`）
+## 16. 导入日志 `edu_import_log`（审查整改第 6 条补充）
 
-| 字典类型 | 用途 | 示例项 |
+> 原字段清单漏了这张表，导致「导入」验收无法引用统一字段口径。补章节如下。
+
+| 字段 | 类型 | 必填 | 来源 | 列表 | 详情 | 说明 |
+|---|---|---|---|---|---|---|
+| biz_type | varchar(50) | 是 | 系统 | ✓ | ✓ | `student` / `order` / `account` |
+| file_name | varchar(255) | 否 | 上传 | ✓ | ✓ | 原始文件名 |
+| file_url | varchar(512) | 否 | 系统 | — | ✓ | `infra_file` 地址，保留 30 天 |
+| total_rows | int | 是 | 系统 | ✓ | ✓ | 总行数 |
+| success_rows | int | 是 | 系统 | ✓ | ✓ | 成功行数 |
+| fail_rows | int | 是 | 系统 | ✓ | ✓ | 失败行数 |
+| fail_detail | text | 否 | 系统 | — | ✓ | 失败明细 JSON `[{row, field, reason}]`，最多 500 条 |
+| status | tinyint | 是 | 系统 | ✓ | ✓ | 0 处理中 / 1 成功 / 2 部分失败 / 3 失败 |
+| operator_id | bigint | 否 | 系统 | ✓ | ✓ | 操作人 |
+
+页面口径：列表显示业务类型、文件名、总/成功/失败行数、状态、操作人、时间；详情才有 `file_url` 与失败明细；④ 失败明细里的手机号/身份证按 §19 脱敏；⑤ 导出含失败明细。
+
+## 17. 教育字典 `edu_dict_type` / `edu_dict_data`（审查整改第 9 条）
+
+> 教育域字典**不再写全局 `system_dict_*`**（A 校字典项会污染 B 校），改为租户级表，见 D12。
+
+`edu_dict_type`：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| name | varchar(100) | 是 | 字典名称 |
+| type | varchar(100) | 是 | 字典类型，租户内唯一 |
+| status | tinyint | 是 | 0 启用 / 1 停用 |
+| remark | varchar(500) | 否 | 备注 |
+
+`edu_dict_data`：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| sort | int | 是 | 排序 |
+| label | varchar(100) | 是 | 显示标签 |
+| value | varchar(100) | 是 | 键值，`(dict_type, value)` 租户内唯一 |
+| dict_type | varchar(100) | 是 | 所属字典类型 |
+| status | tinyint | 是 | 0 启用 / 1 停用 |
+| color_type | varchar(100) | 否 | 前端标签颜色 |
+| css_class | varchar(100) | 否 | 前端样式 |
+| remark | varchar(500) | 否 | 备注 |
+
+规则：开通时由 `EduTenantInitService` 复制 8 个类型 + 54 条默认项；租户可增删改自己的项，**不影响其他租户**；字典项被业务数据引用（如某学员 `source=地推`）时**禁止删除**，只能停用。
+
+## 18. 字典键清单（8 个类型）
+
+| 字典类型 | 用途 | 默认项 |
 |---|---|---|
 | `edu_student_source` | 学员来源 | 地推、转介绍、线上、到访、其他 |
 | `edu_intention_level` | 意向级别 | A/B/C/D |
@@ -336,12 +382,12 @@
 | `edu_follow_type` | 跟进方式 | 电话、微信、到访、短信、上门、其他 |
 | `edu_follow_stage` | 跟进阶段 | 建立联系、承诺到访、预约试听、完成试听、完成缴费 |
 | `edu_grade` | 就读年级 | 幼儿园、一年级…高三、成人 |
-| `edu_subject` | 科目 | 语文、数学、英语、美术、书法、音乐、体育、其他 |
-| `edu_pay_method` | 收款方式 | 现金、微信、支付宝、POS、银行转账、其他 |
+| `edu_subject` | 科目 | 语文、数学、英语、物理、化学、美术、书法、音乐、体育、其他 |
+| `edu_pay_method` | 收款方式 | 1 现金、2 微信、3 支付宝、4 POS、5 银行转账、6 其他 |
 
-> 字典是**全局共享**（yudao 现状），由平台维护；租户自定义选项 P1 再评估（D10）。新增字典项属于数据变更，不改代码。
+> 新增字典项属于**数据变更，不改代码**；平台级枚举（系统状态等）仍用 `system_dict_*`，两者不混用。
 
-## 17. 字段级权限（④ 类字段汇总）
+## 19. 字段级权限（④ 类字段汇总）
 
 | 字段 | 需要的权限 | 无权限时 |
 |---|---|---|
@@ -351,3 +397,4 @@
 | 订单附件 | `edu:order:attachment` | 不返回附件列表 |
 | 公有池手机号 | `edu:student:pool:query` | 显示 `-` |
 | 老师手机号 | `edu:teacher:sensitive` | 脱敏 |
+| 导入失败明细中的手机号/身份证 | 同 `edu:student:sensitive` | 脱敏后返回 |

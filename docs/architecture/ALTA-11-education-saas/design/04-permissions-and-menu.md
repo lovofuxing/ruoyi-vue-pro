@@ -66,6 +66,8 @@
 | `edu:reconcile:generate` | ✓ | — | ✓ | — | ✓ |
 | `edu:reconcile:confirm/lock` | ✓ | — | — | — | ✓ |
 | `edu:config:query` | ✓ | — | ✓ | — | — |
+| `edu:dict:query` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `edu:dict:update` | ✓ | — | — | — | — |
 | `edu:config:update` | ✓ | — | — | — | — |
 | `edu:config:expire` | ✓ | — | — | — | — |
 | `edu:stat:query` | ✓ | ✓（仅自己业绩） | ✓ | — | ✓ |
@@ -80,6 +82,8 @@
 |---|---|---|---|---|---|---|---|
 | 30100 | 0 | 教育管理 | 1 目录 | `/edu` | — | — | ✓ |
 | 30101 | 30100 | 工作台 | 2 菜单 | `dashboard` | `edu/dashboard/index` | `edu:stat:query` | ✓ |
+| 30113 | 30100 | 数据字典 | 2 菜单 | `dict` | `edu/dict/index` | `edu:dict:query` | ✓ |
+| 30114 | 30113 | 字典维护 | 3 按钮 | — | — | `edu:dict:update` | — |
 | 30102 | 30100 | 学员管理 | 2 菜单 | `student` | `edu/student/index` | `edu:student:query` | ✓ |
 | 30103 | 30102 | 学员新增 | 3 按钮 | — | — | `edu:student:create` | — |
 | 30104 | 30102 | 学员编辑 | 3 按钮 | — | — | `edu:student:update` | — |
@@ -154,7 +158,7 @@
 - `system_menu` 是**全局表**，没有 `tenant_id`。新菜单插入后，所有租户共享定义。
 - 能否看见由 `system_tenant_package.menu_ids` 决定：套餐未包含的菜单，该套餐下租户的 `TENANT_ADMIN` 看不到。
 - **改套餐会重写该套餐下所有租户的 `TENANT_ADMIN` 角色菜单**（`TenantPackageServiceImpl.java:63-65`）。因此种子脚本只插菜单，套餐勾选由运营在管理端操作或单独脚本，避免误伤存量租户。
-- 教育角色（`edu_principal` 等）是**租户内角色**，需在每个租户创建/或由开通流程复制；首发做法：种子 SQL 只建 `system_menu`，角色由管理端「角色管理」手工建，或在 D2 的开通初始化里做。
+- 教育角色（`edu_principal` 等）是**租户内角色**，需在每个租户创建/或由开通流程复制；首发做法：种子 SQL 只建 `system_menu`，角色由管理端「角色管理」手工建，或由 `EduTenantInitService` 开通时创建（见 D13 与 `design/07-tenant-provisioning.md`）。
 
 ## 6. 权限实现检查项
 

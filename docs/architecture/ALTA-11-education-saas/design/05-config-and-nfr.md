@@ -140,3 +140,8 @@ tenantService.getTenantList().forEach(tenant ->
 | 对账 diff_count > 0 | 告警 |
 | 慢 SQL（>1s） | 记录并周报 |
 | 定时任务失败 | 单次即告警 |
+
+## 6. 这些数字怎么证明
+
+本文只给目标值。压测环境、数据构造脚本、测量命令、并发正确性与备份恢复演练方法见
+[`08-nfr-verification.md`](08-nfr-verification.md)。**未按该文验证过的数字，不得写进验收报告。**

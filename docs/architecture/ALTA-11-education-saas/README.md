@@ -30,16 +30,35 @@ Jonny 于 2026-11-29 裁定：
 | 9 | [design/03-api-contract.md](design/03-api-contract.md) | 接口路径、入参、出参、错误码 |
 | 10 | [design/04-permissions-and-menu.md](design/04-permissions-and-menu.md) | 权限点、角色矩阵、菜单种子 |
 | 11 | [design/05-config-and-nfr.md](design/05-config-and-nfr.md) | 配置项默认值、非功能数字 |
-| 12 | [design/06-boundaries-and-decisions.md](design/06-boundaries-and-decisions.md) | 禁止改动区、待决策选型（两方案） |
+| 12 | [design/06-boundaries-and-decisions.md](design/06-boundaries-and-decisions.md) | 禁止改动区、决策登记表（D1–D18，各含两方案与取舍） |
+| 13 | [design/07-tenant-provisioning.md](design/07-tenant-provisioning.md) | 新租户开通时角色/授权/配置/字典怎么自动就位（D13 落地） |
+| 14 | [design/08-nfr-verification.md](design/08-nfr-verification.md) | 非功能指标怎么测：压测环境、数据构造、命令、可用性与备份演练 |
 
 设计稿 SQL（`design/sql/`，均未在任何数据库执行）：
 
 | 脚本 | 内容 | 幂等方式 |
 |---|---|---|
-| [V1__edu_schema.sql](design/sql/V1__edu_schema.sql) | 20 张业务表 | `CREATE TABLE IF NOT EXISTS` + 索引内联 |
-| [V2__edu_menu_seed.sql](design/sql/V2__edu_menu_seed.sql) | 1 目录 + 20 菜单 + 50 按钮权限 | `ON DUPLICATE KEY UPDATE`（主键 id） |
-| [V3__edu_dict_seed.sql](design/sql/V3__edu_dict_seed.sql) | 8 个字典类型 + 54 条字典项 | 同上 |
+| [V1__edu_schema.sql](design/sql/V1__edu_schema.sql) | 22 张业务表（含租户级字典 2 张） | `CREATE TABLE IF NOT EXISTS` + 索引内联 |
+| [V2__edu_menu_seed.sql](design/sql/V2__edu_menu_seed.sql) | 1 目录 + 21 菜单（16 可见 + 5 隐藏）+ 51 按钮权限 = 73 行 | `ON DUPLICATE KEY UPDATE`（主键 id） |
+| [V3__edu_dict_seed.sql](design/sql/V3__edu_dict_seed.sql) | 8 个字典类型 + 54 条字典项（**租户模板**，写 `edu_dict_*`） | `(tenant_id, type)` / `(tenant_id, dict_type, value)` 唯一键 |
 | [V4__edu_config_seed.sql](design/sql/V4__edu_config_seed.sql) | 17 项租户默认配置（模板） | `(tenant_id, config_key)` 唯一键 |
+
+## 2.1 机构（tenant）与校区（campus）口径
+
+**一个校区 = 一个租户。系统里没有 `campus` 表，也没有 `campus_id` 字段。**
+
+| 概念 | 落库 | 查询过滤 | 说明 |
+|---|---|---|---|
+| 机构/校区 | `system_tenant.id` | `TenantLineInnerInterceptor` 自动追加 `tenant_id = ?` | 一套代码服务多个校区，数据物理同库、逻辑隔离 |
+| 教育业务数据 | 22 张表均带 `tenant_id`，DO 继承 `TenantBaseDO` | 同上，**禁止手写 `tenant_id` 条件** | 定时任务/异步线程用 `TenantUtils.execute(tenantId, ...)` 传上下文 |
+| 平台级数据 | `system_tenant` / `system_menu` / `system_tenant_package` | 不隔离 | 菜单全局共享，按套餐 `menu_ids` 裁剪 |
+| 跨校区 | 跨租户 | 首发不做 | 学员转校、集团合并报表都属跨租户，需另立设计（见 D2） |
+
+推论：
+
+- 「总部看多个校区」不是本产品的首发能力；连锁客户按「每家校区一个租户 + 各自登录」交付。
+- 同一手机号在不同租户可以是不同学员，唯一索引因此一律是 `(tenant_id, 业务键)`。
+- 缓存键必须带租户前缀 `edu:tenant:{tenantId}:`，否则 A 校数据会串到 B 校。
 
 ## 3. 一页纸结论
 
@@ -47,7 +66,7 @@ Jonny 于 2026-11-29 裁定：
 - **首发不做**：家长端、微官网、营销活动、工资、跨校转课、在线商城、支付通道直连、储值卡、人脸考勤。
 - **租户**：一个校区 = 一个租户；平台运营方管开通、套餐、到期与功能开关；租户内不做校区维度。
 - **技术落点**：新增独立模块 `yudao-module-edu`（单模块扁平结构），全部业务表继承 `TenantBaseDO`，接口统一 `/admin-api/edu/**` + `@PreAuthorize`。
-- **本期产出**：20 张表、114 个接口、65 个权限点（71 条菜单行）、6 个状态机、26 项配置（9 平台级 + 17 租户级）、13 组待决策选型（D1-D13）。
+- **本期产出**：22 张表、124 个接口、48 个错误码、67 个权限点（73 条菜单行）、6 个状态机、26 项配置（9 平台级 + 17 租户级）、18 组决策（D1-D18，含已定与待定）。
 
 ## 4. 与参考系统的关系
 
@@ -67,3 +86,4 @@ Jonny 于 2026-11-29 裁定：
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v0.1 | 2026-11-29 | 首版设计稿：范围、模块、功能、字段、流程、数据模型、接口、权限、配置、NFR、禁改区、待决策 |
+| v0.2 | 2026-11-29 | 按设计评审 11 条意见整改：决策编号重排 D1–D18；学员状态与公有池口径统一；课消唯一索引改「有效行部分唯一」+ 生成列；试听过期改落库；补导入日志字段与租户级字典表（表数 20→22）；补 `force` 参数与试听转化/点名改状态/订单编辑完整契约；新增 `07-tenant-provisioning.md`、`08-nfr-verification.md`；补「机构与校区口径」专章 |

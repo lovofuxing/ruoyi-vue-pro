@@ -333,6 +333,7 @@ CREATE TABLE IF NOT EXISTS `edu_lesson_consume` (
   `remark`            varchar(500)          DEFAULT NULL COMMENT '备注',
   `revoke_of_id`      bigint                DEFAULT NULL COMMENT '被撤销的原流水编号',
   `status`            tinyint      NOT NULL DEFAULT 1 COMMENT '状态：1有效 2已撤销',
+  `active_attendance_id` bigint GENERATED ALWAYS AS (if(`status` = 1, `attendance_id`, NULL)) STORED COMMENT '有效行点名ID：仅 status=1 时等于 attendance_id，用于部分唯一',
   `creator`           varchar(64)           DEFAULT '' COMMENT '创建者',
   `create_time`       datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updater`           varchar(64)           DEFAULT '' COMMENT '更新者',
@@ -340,7 +341,7 @@ CREATE TABLE IF NOT EXISTS `edu_lesson_consume` (
   `deleted`           bit(1)       NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id`         bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_attendance_type` (`tenant_id`, `attendance_id`, `type`),
+  UNIQUE KEY `uk_tenant_active_attendance_type` (`tenant_id`, `active_attendance_id`, `type`),
   KEY `idx_tenant_account_time` (`tenant_id`, `student_course_id`, `occurred_time`),
   KEY `idx_tenant_student_time` (`tenant_id`, `student_id`, `occurred_time`),
   KEY `idx_tenant_type_time` (`tenant_id`, `type`, `occurred_time`)
@@ -560,9 +561,54 @@ CREATE TABLE IF NOT EXISTS `edu_import_log` (
   KEY `idx_tenant_biz_time` (`tenant_id`, `biz_type`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教育-导入日志';
 
+-- -------------------------------------------------------------
+-- 21. 教育字典类型（租户级，替代全局 system_dict_type）
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `edu_dict_type` (
+  `id`          bigint       NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `name`        varchar(100) NOT NULL COMMENT '字典名称',
+  `type`        varchar(100) NOT NULL COMMENT '字典类型',
+  `status`      tinyint      NOT NULL DEFAULT 0 COMMENT '状态：0启用 1停用',
+  `remark`      varchar(500)          DEFAULT NULL COMMENT '备注',
+  `creator`     varchar(64)           DEFAULT '' COMMENT '创建者',
+  `create_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater`     varchar(64)           DEFAULT '' COMMENT '更新者',
+  `update_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted`     bit(1)       NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id`   bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_type` (`tenant_id`, `type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教育-字典类型（租户级）';
+
+-- -------------------------------------------------------------
+-- 22. 教育字典数据（租户级，替代全局 system_dict_data）
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `edu_dict_data` (
+  `id`          bigint       NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `sort`        int          NOT NULL DEFAULT 0 COMMENT '排序',
+  `label`       varchar(100) NOT NULL COMMENT '字典标签',
+  `value`       varchar(100) NOT NULL COMMENT '字典键值',
+  `dict_type`   varchar(100) NOT NULL COMMENT '字典类型',
+  `status`      tinyint      NOT NULL DEFAULT 0 COMMENT '状态：0启用 1停用',
+  `color_type`  varchar(100)          DEFAULT '' COMMENT '颜色类型',
+  `css_class`   varchar(100)          DEFAULT '' COMMENT 'CSS 样式',
+  `remark`      varchar(500)          DEFAULT NULL COMMENT '备注',
+  `creator`     varchar(64)           DEFAULT '' COMMENT '创建者',
+  `create_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater`     varchar(64)           DEFAULT '' COMMENT '更新者',
+  `update_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted`     bit(1)       NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id`   bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_type_value` (`tenant_id`, `dict_type`, `value`),
+  KEY `idx_tenant_type` (`tenant_id`, `dict_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教育-字典数据（租户级）';
+
 -- =============================================================
 -- 开发环境回滚（生产禁止直接执行）
 -- =============================================================
+-- DROP TABLE IF EXISTS `edu_dict_data`;
+-- DROP TABLE IF EXISTS `edu_dict_type`;
 -- DROP TABLE IF EXISTS `edu_import_log`;
 -- DROP TABLE IF EXISTS `edu_tenant_config`;
 -- DROP TABLE IF EXISTS `edu_reconcile_snapshot`;

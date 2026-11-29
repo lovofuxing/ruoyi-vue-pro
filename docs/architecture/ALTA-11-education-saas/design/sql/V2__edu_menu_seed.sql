@@ -24,6 +24,7 @@ ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`path`=VALUES(`path`),`icon`=VALUE
 INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES
 (30101,'工作台','edu:stat:query',2,1,30100,'dashboard','ep:data-line','edu/dashboard/index','EduDashboard',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30102,'学员管理','edu:student:query',2,2,30100,'student','ep:user','edu/student/index','EduStudent',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
+(30113,'数据字典','edu:dict:query',2,16,30100,'dict','ep:book','edu/dict/index','EduDict',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30120,'跟进记录','edu:follow-up:query',2,3,30100,'follow-up','ep:chat-dot-round','edu/follow-up/index','EduFollowUp',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30130,'试听管理','edu:trial:query',2,4,30100,'trial','ep:headset','edu/trial/index','EduTrial',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30140,'老师管理','edu:teacher:query',2,5,30100,'teacher','ep:avatar','edu/teacher/index','EduTeacher',0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
@@ -55,6 +56,7 @@ INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`p
 (30111,'领取学员','edu:student:claim',3,9,30102,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30112,'修改学员状态','edu:student:status',3,10,30102,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 -- 跟进
+(30114,'字典维护','edu:dict:update',3,1,30113,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30121,'跟进新增','edu:follow-up:create',3,1,30120,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30122,'跟进编辑','edu:follow-up:update',3,2,30120,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
 (30123,'跟进删除','edu:follow-up:delete',3,3,30120,'','','',NULL,0,b'1',b'1',b'1','admin',NOW(),'admin',NOW(),b'0'),
@@ -123,7 +125,7 @@ INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`p
 ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=b'0',`deleted`=b'0';
 
 -- =============================================================
--- 校验：执行后应为 1 个目录 + 20 个菜单（15 可见 + 5 隐藏）+ 50 个按钮
+-- 校验：执行后应为 1 个目录 + 21 个菜单（16 可见 + 5 隐藏）+ 51 个按钮
 -- =============================================================
 -- SELECT type, COUNT(*) FROM system_menu WHERE id BETWEEN 30100 AND 30299 AND deleted = b'0' GROUP BY type;
--- 期望：type=1 -> 1；type=2 -> 20；type=3 -> 50
+-- 期望：type=1 -> 1；type=2 -> 21；type=3 -> 51

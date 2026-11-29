@@ -26,7 +26,7 @@ erDiagram
 
 （渲染省略了 `edu_reconcile_*` 与 `edu_tenant_config`，二者无外键关系。）
 
-## 2. 表清单（20 张）
+## 2. 表清单（22 张）
 
 | # | 表 | 说明 | 租户 | 预估量级 |
 |---|---|---|---|---|
@@ -50,8 +50,12 @@ erDiagram
 | 18 | `edu_reconcile_snapshot` | 对账快照 | 是 | 50 万 |
 | 19 | `edu_tenant_config` | 教育配置 | 是 | 20 |
 | 20 | `edu_import_log` | 导入日志 | 是 | 1 万 |
+| 21 | `edu_dict_type` | 教育字典类型（租户级，替代全局 `system_dict_type`） | 是 | 10 |
+| 22 | `edu_dict_data` | 教育字典数据（租户级，替代全局 `system_dict_data`） | 是 | 100 |
 
-**全部 20 张表都带 `tenant_id`，全部 DO 继承 `TenantBaseDO`。** 没有全局表。
+**全部 22 张表都带 `tenant_id`，全部 DO 继承 `TenantBaseDO`。** 没有全局表。
+
+> 整改说明（审查意见第 9 条）：原设计把教育字典写在全局 `system_dict_*`，A 校新增的字典项会出现在 B 校下拉。现改为租户表 `edu_dict_type` / `edu_dict_data`，见 D12。
 
 ## 3. 索引策略
 
@@ -78,7 +82,7 @@ erDiagram
 | `edu_lesson` | `idx_tenant_class_date(tenant_id, class_id, lesson_date)`, `idx_tenant_teacher_date(tenant_id, teacher_id, lesson_date)` | 课表 + 冲突检测 |
 | `edu_attendance` | `uk_tenant_lesson_student(tenant_id, lesson_id, student_id)`, `idx_tenant_student_date(tenant_id, student_id, lesson_id)` | 防重 + 学员课表 |
 | `edu_student_course` | `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_valid_to(tenant_id, valid_to, status)` | 详情 + 过期任务 |
-| `edu_lesson_consume` | `uk_tenant_attendance_type(tenant_id, attendance_id, type)`, `idx_tenant_account_time(tenant_id, student_course_id, occurred_time)`, `idx_tenant_student_time(tenant_id, student_id, occurred_time)` | **防重复扣课** + 流水查询 |
+| `edu_lesson_consume` | `uk_tenant_active_attendance_type(tenant_id, active_attendance_id, type)`, `idx_tenant_account_time(tenant_id, student_course_id, occurred_time)`, `idx_tenant_student_time(tenant_id, student_id, occurred_time)` | **防重复扣课（仅对 `status=1` 的有效行生效）** + 流水查询 |
 | `edu_order` | `uk_tenant_order_no(tenant_id, order_no)`, `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_status_time(tenant_id, status, deal_time)` | 列表 |
 | `edu_order_item` | `idx_tenant_order(tenant_id, order_id)` | 明细 |
 | `edu_payment` | `uk_tenant_payment_no(tenant_id, payment_no)`, `idx_tenant_order(tenant_id, order_id)`, `idx_tenant_paid_time(tenant_id, paid_time)` | 收款列表 |
@@ -86,15 +90,28 @@ erDiagram
 | `edu_reconcile_batch` | `uk_tenant_period(tenant_id, period)` | 月度唯一 |
 | `edu_reconcile_snapshot` | `uk_tenant_period_account(tenant_id, period, student_course_id)` | 快照幂等 |
 | `edu_tenant_config` | `uk_tenant_key(tenant_id, config_key)` | 配置读取 |
+| `edu_dict_type` | `uk_tenant_type(tenant_id, type)` | 租户内字典类型唯一 |
+| `edu_dict_data` | `uk_tenant_type_value(tenant_id, dict_type, value)`, `idx_tenant_type(tenant_id, dict_type)` | 租户内字典项唯一 + 按类型取 |
 
-关键设计点：`edu_lesson_consume` 的 `uk_tenant_attendance_type(tenant_id, attendance_id, type)` —— MySQL 唯一索引允许多个 NULL，因此非点名来源（购买、调整、退费、过期）的 `attendance_id` 为 NULL 时不受限制，而同一 `attendance_id` 的 `type=1` 只能有一条，**从数据库层面杜绝重复扣课**。
+关键设计点（**审查整改第 4 条**）：`edu_lesson_consume` 不能直接对 `(tenant_id, attendance_id, type)` 建唯一索引——那样「请假改出勤需要补扣」时插不进第二条 `type=1`，只能去改历史流水，违背「流水只追加」原则。
+
+改用**生成列 + 部分唯一**：
+
+```sql
+`active_attendance_id` bigint GENERATED ALWAYS AS (if(`status` = 1, `attendance_id`, NULL)) STORED,
+UNIQUE KEY `uk_tenant_active_attendance_type` (`tenant_id`, `active_attendance_id`, `type`)
+```
+
+- 只有 `status=1 有效` 的行参与唯一约束；一旦撤销（`status=2`），该行的键变成 NULL，而 MySQL 唯一索引允许多个 NULL → 可以合法追加新的 `type=1` 补扣流水。
+- 非点名来源（购买/调整/退费/过期）的 `attendance_id` 为 NULL，天然不受限。
+- 结论：**同一 `attendance_id` 在任一时刻最多只有一条有效的同类型流水**——既不阻碍冲正，也杜绝重复扣课。
 
 ## 4. 迁移脚本
 
 - 位置：`sql/mysql/edu/`
-  - `V1__edu_schema.sql` — 20 张表
+  - `V1__edu_schema.sql` — 22 张表
   - `V2__edu_menu_seed.sql` — 菜单与权限点
-  - `V3__edu_dict_seed.sql` — 8 个字典类型与字典项
+  - `V3__edu_dict_seed.sql` — 8 个字典类型与 54 条字典项（租户模板）
   - `V4__edu_config_seed.sql` — 默认配置（可选，按租户初始化）
 - 无 Flyway/Liquibase，手工执行；每个脚本必须**可重复执行**：
   - 建表用 `CREATE TABLE IF NOT EXISTS`

@@ -81,6 +81,7 @@
 | `CONFIG_KEY_NOT_EXISTS` | 1_003_012_000 | 配置项不存在 |
 | `IMPORT_ROW_ERROR` | 1_003_012_001 | 第 {} 行：{} |
 | `EXPORT_ROWS_EXCEED` | 1_003_012_002 | 导出数据超过 2000 行，请缩小范围 |
+| `DICT_ITEM_REFERENCED` | 1_003_012_003 | 字典项已被业务数据引用，不能删除，请改为停用 |
 
 ## 2. 接口总表
 
@@ -129,8 +130,16 @@
 }
 ```
 
+查询参数（**审查整改第 7 条**，原文档只在文字里提到 `force`，未进契约）：
+
+| 参数 | 类型 | 必填 | 默认 | 说明 |
+|---|---|---|---|---|
+| `force` | boolean | 否 | `false` | 手机号疑似重复时是否强制保存。`false` 且命中重复 → 返回 `1_003_001_002`；`true` → 跳过查重直接保存 |
+
 响应：`CommonResult<Long>`（学员 ID）。
-错误：`1_003_001_002` 重复手机号（**警告级**：前端二次确认后带 `force=true` 再提交）、`1_003_001_001` 编号冲突。
+错误：`1_003_001_002` 重复手机号（**警告级**：前端弹「该手机号已有学员，是否继续」→ 确认后带 `force=true` 重新提交）、`1_003_001_001` 编号冲突。
+
+前端协议（写死，避免两端各自实现）：首次提交 `force` 省略 → 收到 code `1_003_001_002` → 弹确认框 → 用户点「继续」→ 原 payload 加 `"force": true` 重提；点「取消」→ 不重提。
 
 `GET /page` 查询参数：`name`、`mobile`、`status`（可多值）、`source`（可多值）、`intentionLevel`（可多值）、`trackUserId`、`createTime`（区间数组）、`nextTrackTime`（区间）、`pageNo`、`pageSize`。
 响应 `PageResult<StudentRespVO>`：`id, studentNo, name, gender, mobile（脱敏）, avatar, source, intentionLevel, status, trackUserId, trackUserName, nextTrackTime, createTime`。
@@ -172,7 +181,19 @@
 | PUT | `/cancel?id=` | `edu:trial:update` |
 | POST | `/convert` | `edu:trial:update` |
 
-`POST /convert` 请求 `{ trialId, orderId }`：标记已转化并回写学员报名时间。
+`POST /convert` 请求：
+
+```json
+{ "trialId": 7001, "orderId": 8001 }
+```
+
+响应：
+
+```json
+{ "trialId": 7001, "converted": true, "studentId": 5001, "enrollTime": "2026-03-01 10:00:00" }
+```
+
+规则/错误：`trialId` 必须属于当前租户且 `status=1 已体验`，否则 `1_003_003_001`；`orderId` 必须属于同一学员，否则 `1_003_008_000`；重复调用幂等（`converted` 已为 1 时直接返回成功）。
 
 ### 2.5 老师 `/edu/teacher`
 
@@ -281,6 +302,29 @@
 响应：`{ lessonId, checkedCount, consumeCount, skippedCount }`。
 错误：`1_003_010_003` 重复扣课（幂等命中时返回成功，不报错；仅并发冲突时报）。
 
+`PUT /update-status` 请求：
+
+```json
+{ "id": 9001, "status": 3, "remark": "家长临时请假" }
+```
+
+响应：
+
+```json
+{ "id": 9001, "status": 3, "consumeStatus": 2, "revertedLessons": 1.0, "accountRemaining": 39.0 }
+```
+
+规则：
+
+| 从 → 到 | 课消动作 | `consumeStatus` |
+|---|---|---|
+| 出勤(1) → 请假(3) | 撤销原流水（`status=2`）+ 追加 `type=2, lessons=+1` | 2 已撤销 |
+| 出勤(1) → 缺勤(2) | 不冲正（都扣课），只改状态 | 1 保持 |
+| 请假(3) → 出勤(1) | 追加 `type=1, lessons=-1` 补扣 | 1 已扣 |
+| 任意 → 未点名(0) | 等价 `revoke`，需 `edu:attendance:revoke` | 2 已撤销 |
+
+错误：`1_003_007_000` 记录不存在、`1_003_007_002` 状态不允许、`1_003_010_002` 账户冻结、`1_003_010_001` 余额不足（仅 `allow-negative=false` 时）。
+
 ### 2.10 课时账户 `/edu/student-course`
 
 | 方法 | 路径 | 权限 |
@@ -301,7 +345,7 @@
 | 方法 | 路径 | 权限 |
 |---|---|---|
 | POST | `/create` | `edu:order:create` |
-| PUT | `/update` | `edu:order:update` | 仅待收款可改 |
+| PUT | `/update` | `edu:order:update` | 仅待收款/部分收款可改 |
 | DELETE | `/delete?id=` | `edu:order:delete` | 仅待收款未收款 |
 | GET | `/get?id=` | `edu:order:query` |
 | GET | `/page` | `edu:order:query` |
@@ -332,6 +376,32 @@
 
 响应：`{ id, orderNo, receivableAmount }`。
 错误：`1_003_004_002` 课程停用、`1_003_008_002` 金额不一致。
+
+`PUT /update` 请求（**整单覆盖**，语义同 create 但不可改 `studentId`）：
+
+```json
+{
+  "id": 8001,
+  "type": 1,
+  "salespersonId": 2001,
+  "dealTime": "2026-03-01 10:00:00",
+  "discountAmount": 300.00,
+  "remark": "改折扣",
+  "internalRemark": "",
+  "attachments": [],
+  "items": [
+    { "id": 8101, "itemType": 1, "refId": 101, "unitPrice": 200.00, "quantity": 40, "giftQuantity": 2, "discountAmount": 0 },
+    { "itemType": 3, "name": "教材费", "unitPrice": 100.00, "quantity": 1, "giftQuantity": 0, "discountAmount": 0 }
+  ]
+}
+```
+
+规则：
+
+- 只有 `status IN (0 待收款, 1 部分收款)` 可改，否则 `1_003_008_001`。
+- `items[].id` 存在=更新，缺省=新增；未出现的原明细=删除（仅当该明细未生成课时账户，否则 `1_003_008_001`）。
+- 新应收不得低于已收（`paid_amount`），否则 `1_003_009_001`。
+- 响应：`{ id, orderNo, receivableAmount, paidAmount, status }`。
 
 ### 2.12 收款 `/edu/payment`
 
@@ -387,6 +457,46 @@
 | GET | `/edu/stat/order-amount` | `edu:stat:query` |
 
 `GET /edu/stat/overview` 响应 `{ studentTotal, studentNewThisMonth, classActive, lessonToday, lessonPendingCheck, orderAmountThisMonth, refundAmountThisMonth, followUpOverdue }`。
+
+### 2.16 教育字典 `/edu/dict`
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/edu/dict/type/list` | `edu:dict:query` | 字典类型列表 |
+| POST | `/edu/dict/type/create` | `edu:dict:update` | 新增类型 |
+| PUT | `/edu/dict/type/update` | `edu:dict:update` | 修改类型 |
+| DELETE | `/edu/dict/type/delete?id=` | `edu:dict:update` | 删除（有字典项时拒绝） |
+| GET | `/edu/dict/data/list?dictType=` | `edu:dict:query` | 按类型取字典项（前端下拉用） |
+| POST | `/edu/dict/data/create` | `edu:dict:update` | 新增项 |
+| PUT | `/edu/dict/data/update` | `edu:dict:update` | 修改项 |
+| DELETE | `/edu/dict/data/delete?id=` | `edu:dict:update` | 删除（被引用时只能停用） |
+
+`GET /edu/dict/data/list` 响应：`[{ value, label, colorType, cssClass, sort, status }]`，只返回 `status=0` 的项（管理页传 `includeDisabled=true` 才返回停用项）。
+错误：`1_003_012_000` 类型不存在、`1_003_012_003` 字典项被引用不能删除。
+
+### 2.17 租户开通初始化 `/edu/tenant`
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| POST | `/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
+| GET | `/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
+
+`POST /edu/tenant/init` 请求体为空（租户由 `tenant-id` 头决定）；响应：
+
+```json
+{
+  "tenantId": 1,
+  "roleCreated": 5,
+  "roleSkipped": 0,
+  "configCreated": 17,
+  "configSkipped": 0,
+  "dictTypeCreated": 8,
+  "dictItemCreated": 54,
+  "initialized": true
+}
+```
+
+规则：重复执行返回 `roleSkipped/configSkipped` 等于已存在数量，`created` 为 0；**不会覆盖租户已改过的配置值**。详见 `design/07-tenant-provisioning.md`。
 
 ## 3. 响应 VO 关键字段
 
