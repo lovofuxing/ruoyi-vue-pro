@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""PR 契约检查：票号锚点 + 六节正文 + 目标分支 + 非 Draft。
+退出码 0=通过，1=不合规。仅用标准库。
+"""
+import os
+import re
+import sys
+
+BODY = os.environ.get("PR_BODY") or ""
+DRAFT = (os.environ.get("PR_DRAFT") or "").strip().lower() == "true"
+BASE_REF = (os.environ.get("BASE_REF") or "").strip()
+ALLOWED_BASE = (os.environ.get("ALLOWED_BASE") or "").strip()
+
+REQUIRED = ["Summary", "Why", "Approach", "How I Tested", "Rollback Plan", "Out of Scope"]
+errors = []
+
+
+def clean(text: str) -> str:
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"^##\s+.*$", "", text, flags=re.M)
+    return text.strip()
+
+
+if DRAFT:
+    errors.append("禁开 Draft：请 `gh pr ready <N>` 后再推")
+
+if ALLOWED_BASE and BASE_REF != ALLOWED_BASE:
+    errors.append(f"目标分支必须是 `{ALLOWED_BASE}`，当前是 `{BASE_REF}`")
+
+if not re.search(r"^Originating Multica issue:.*\(mention://issue/[0-9a-fA-F-]{36}\)", BODY, re.M):
+    errors.append("缺少票号锚点行：`Originating Multica issue: [ALTA-N](mention://issue/<36位uuid>)`")
+
+if not re.search(r"^Original author:.*\(mention://agent/[0-9a-fA-F-]{36}\)", BODY, re.M):
+    errors.append("缺少原作者行：`Original author: [@名字](mention://agent/<36位uuid>)`")
+
+found = []
+for name in REQUIRED:
+    m = re.search(rf"^##\s+{re.escape(name)}\s*$", BODY, re.M)
+    if not m:
+        errors.append(f"缺少小节：`## {name}`")
+    else:
+        found.append((name, m.start()))
+
+if len(found) == len(REQUIRED) and [n for n, _ in found] != REQUIRED:
+    errors.append("六节顺序不对，应为：" + " → ".join(REQUIRED))
+
+sections = {}
+for i, (name, pos) in enumerate(found):
+    end = found[i + 1][1] if i + 1 < len(found) else len(BODY)
+    sections[name] = BODY[pos:end]
+
+for name, _ in found:
+    if len(clean(sections[name])) < 4:
+        errors.append(f"小节为空或过短：`## {name}`（不适用请写 N/A + 理由）")
+
+how = sections.get("How I Tested")
+if how is not None:
+    c = clean(how)
+    evidence = (
+        re.search(r"`[^`\n]+`", c)
+        or re.search(r"!\[[^\]]*\]\(", c)
+        or re.search(r"https?://", c)
+        or re.search(r"^\s*(\$|>|➜)", c, re.M)
+    )
+    if not evidence:
+        errors.append("`## How I Tested` 缺证据：需含命令（反引号）、截图或链接，不能只写「已测试」")
+
+if errors:
+    print(f"::error::PR 契约不通过，共 {len(errors)} 项")
+    for e in errors:
+        print(f"::error::{e}")
+    print("\n### PR 契约不通过\n")
+    for e in errors:
+        print(f"- {e}")
+    sys.exit(1)
+
+print("PR 契约通过：锚点 + 六节 + 分支 + 非 Draft 全部合规")
