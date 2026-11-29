@@ -10,7 +10,7 @@
 - 外键一律存 `bigint` ID，不建数据库外键；展示名由接口组装或前端字典翻译。
 - 金额 `decimal(12,2)`；课时 `decimal(8,1)`。
 - 状态/类型用 `tinyint` + 枚举类；来源/关系/阶段等可变选项用字典 `varchar`，字典键见 §10。
-- 敏感字段（身份证、手机号、家庭住址）默认脱敏；导出是否脱敏由配置 `edu.export.mask-sensitive` 控制。
+- 敏感字段（身份证、手机号、家庭住址）默认脱敏；导出是否脱敏由平台配置 `yudao.edu.export-mask-sensitive` 控制（默认 `true`，租户不可改）。
 
 ## 1. 学员 `edu_student`
 
@@ -46,7 +46,7 @@
 - ③ 表单可填但列表不展示：生日、学校、年级、地址、身份证、备注、学管师。
 - ④ 有权限才显示：手机号与身份证完整值（`edu:student:sensitive`）；公有池列表的手机号（`edu:student:pool:query`）。
 - ⑤ 页面不显示但存在：`tenant_id`、`creator/updater`、`deleted`；导出含 `student_no、name、gender、mobile、source、status、track_user、create_time`。
-- ⑥ 取值来源：`source`/`intention_level`/`grade` 来自全局字典；`track_user_id` 关联 `system_users`；`status` 枚举。
+- ⑥ 取值来源：`source`/`intention_level`/`grade` 来自**租户级教育字典** `edu_dict_data`（`dict_type` 分别为 `edu_student_source` / `edu_intention_level` / `edu_grade`，见 D-12；不读全局 `system_dict_*`）；`track_user_id` 关联 `system_users`；`status` 枚举。
 
 筛选字段：姓名（模糊）、手机号（精确/后四位）、状态（多选）、来源（多选）、意向级别（多选）、跟进人（多选）、创建时间（区间）、下次跟进时间（区间）、是否在读（开关）。
 

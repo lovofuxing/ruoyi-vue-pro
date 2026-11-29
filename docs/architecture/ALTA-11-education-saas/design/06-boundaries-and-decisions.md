@@ -3,7 +3,7 @@
 ## 1. 本设计的范围声明
 
 - 本票只产出**设计**，不含任何 Java 代码、SQL 执行、前端页面。
-- 交付物：`docs/architecture/ALTA-11-education-saas/**` 16 篇文档 + 4 个待评审的 SQL 脚本（只写在仓库里，**未在任何数据库执行**）。
+- 交付物：`docs/architecture/ALTA-11-education-saas/**` 17 篇文档 + 4 个待评审的 SQL 脚本（只写在仓库里，**未在任何数据库执行**）。
 - 坐标系：一校区 = 一租户；不做租户内多校区。
 
 ## 2. 禁止改动区（实现阶段红线）
@@ -280,7 +280,7 @@ Redis 已是强依赖（yudao 本身要 Redis），不新增风险；订单号�
 
 **结论：选 A，不选 B。** 理由：交付物对客户可见，到期就锁死会引发数据所有权争议；宽限期让续费有缓冲，同时用只读施压。
 
-落地：平台级配置 `tenant.expire.grace-days`（默认 `7`）；第 8 天起 `TenantExpireFilter` 对 `POST/PUT/DELETE` 返回 `1_003_000_005 TENANT_EXPIRED_READONLY`（错误码清单已登记）；导出接口（`GET`）不受限。
+落地：平台级配置 `yudao.edu.tenant-expire-grace-days`（默认 `7`）；第 8 天起 `TenantExpireFilter` 对 `POST/PUT/DELETE` 返回 `1_003_000_005 TENANT_EXPIRED_READONLY`（错误码清单已登记）；导出接口（`GET`）不受限。
 
 ## 5. 与既有系统的冲突点（需评审确认）
 

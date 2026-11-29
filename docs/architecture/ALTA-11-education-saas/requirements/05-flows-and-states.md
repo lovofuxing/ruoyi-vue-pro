@@ -156,7 +156,7 @@ flowchart LR
   F --> C
 ```
 
-自动回收由定时任务执行，`edu.student.recycle-days` 配置（默认 15，0 关闭）。
+自动回收由定时任务 `eduStudentRecycleJob` 执行，读租户配置 `student.recycle.days`（默认 15，0 关闭；无租户配置时回退平台默认 `yudao.edu.student-recycle-days`）。
 
 ## 9. 状态机（6 个）
 

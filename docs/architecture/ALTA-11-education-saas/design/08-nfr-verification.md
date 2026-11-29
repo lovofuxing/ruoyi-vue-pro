@@ -16,20 +16,21 @@
 
 **环境声明写进压测报告**，否则数字不可比。
 
-## 2. 数据构造（目标量 = 单机构一年）
+## 2. 数据构造（目标量 = 单机构一年，与 `05-config-and-nfr.md` §4.3 完全一致）
 
 | 表 | 目标行数 | 构造方式 |
 |---|---|---|
-| `edu_student` | 5,000 | 存储过程批量插，姓名 `学员{i}`，手机号 `1390000{i}`（唯一） |
-| `edu_student_course` | 12,000 | 每学员 1–4 个账户 |
-| `edu_lesson_consume` | 2,000,000 | **最关键的一张**：直接 INSERT 生成，`after_lessons` 按 `before+lessons` 递推 |
-| `edu_attendance` | 400,000 | 每课次 10–30 条 |
-| `edu_lesson` | 30,000 | 一年课次 |
-| `edu_order` / `edu_payment` | 4,000 / 5,000 | 每学员 0.8 单 |
+| `edu_student` | 10,000 | 存储过程批量插，姓名 `学员{i}`，手机号 `1390000{i}`（唯一） |
+| `edu_student_course` | 24,000 | 每学员 1–4 个账户 |
+| `edu_lesson_consume` | 5,000,000 | **最关键的一张**：直接 INSERT 生成，`after_lessons` 按 `before+lessons` 递推 |
+| `edu_attendance` | 5,000,000 | 每课次 10–30 条 |
+| `edu_lesson` | 200,000 | 一年课次 |
+| `edu_order` / `edu_payment` | 8,000 / 10,000 | 每学员 0.8 单 |
 
 要求：
 
 - 单租户内构造（`tenant_id=1`），再复制 2 个租户（`tenant_id=2,3`）各灌 1/5 量，用于验证**多租户下索引是否仍走 `tenant_id` 前缀**。
+- 500 万流水 + 500 万点名的灌数在 2C4G 上约 30–60 分钟，属于一次性成本；灌完先执行 `ANALYZE TABLE`，再跑 §3 场景。
 - 生成脚本入库：`scripts/perf/seed.sql`，可重复执行（先 `TRUNCATE` 再灌）。
 - 构造后必须 `ANALYZE TABLE`，否则执行计划不准。
 
@@ -37,13 +38,13 @@
 
 | 场景 | 接口 | 并发 | 目标 P95 | 判定方式 |
 |---|---|---|---|---|
-| S1 学员列表 | `GET /edu/student/page?pageNo=1&pageSize=10` | 50 VU × 3min | ≤ 500ms | 首页 + 第 200 页各测一遍（深翻页是最容易超标的） |
-| S2 课消流水 | `GET /edu/lesson-consume/page?studentCourseId=` | 50 VU × 3min | ≤ 500ms | 单账户 200 万流水的最坏情况 |
-| S3 点名批量提交 | `POST /edu/attendance/batch-check`（30 条） | 20 VU × 3min | ≤ 1500ms | 事务 + 乐观锁重试 |
-| S4 收款登记 | `POST /edu/payment/create` | 20 VU × 3min | ≤ 800ms | 写 + 账户更新 |
+| S1 学员列表 | `GET /edu/student/page?pageNo=1&pageSize=10` | 50 VU × 3min | ≤ 200ms（上限 300ms） | 首页 + 第 200 页各测一遍（深翻页是最容易超标的） |
+| S2 课消流水 | `GET /edu/account/consume-page?studentCourseId=` | 50 VU × 3min | ≤ 200ms（上限 300ms） | 单账户 500 万流水的最坏情况 |
+| S3 点名批量提交 | `POST /edu/attendance/batch-check`（30 条） | 20 VU × 3min | ≤ 500ms（上限 1000ms） | 事务 + 乐观锁重试 |
+| S4 收款登记 | `POST /edu/payment/create` | 20 VU × 3min | ≤ 300ms（上限 500ms） | 写 + 账户更新 |
 | S5 混合 | S1:S2:S3:S4 = 5:3:1:1 | 50 VU × 10min | 各场景不超自身阈值 | 长稳测试，看内存与连接池 |
 
-**通过条件**：P95 达标 **且** 错误率 < 0.1% **且** 无慢 SQL（> 0.5s）**且** 10 分钟内存无持续增长。
+**通过条件**（阈值一律以 `05-config-and-nfr.md` §4.1 为准，本文不改指标）：P95 达标 **且** 错误率 < 0.1% **且** 无慢 SQL（> 0.5s）**且** 10 分钟内存无持续增长。
 
 ## 4. 测量命令
 
@@ -82,7 +83,7 @@ C1–C3 写成集成测试（H2 + Redis），C4 写成单测 + 手工验证，�
 | A2 | MySQL 断开 | 停 MySQL 30s 再启 | 应用不崩，恢复后自愈；期间返回 500 而非挂死 |
 | A3 | Redis 清空 | `FLUSHALL` | 功能正常（只变慢），说明缓存不是强依赖 |
 | A4 | 备份可恢复 | `mysqldump` 全量 → 导入空库 → 抽查 22 张表行数 | 行数一致，`edu_lesson_consume` 抽样 `after = before + lessons` 全部成立 |
-| A5 | RPO/RTO | 按 `05` 的 RPO ≤ 24h / RTO ≤ 4h 演练一次 | 记录实际耗时 |
+| A5 | RPO/RTO | 按 `05` 的 RPO ≤ 5 分钟 / RTO ≤ 1 小时演练一次 | 记录实际耗时 |
 
 A4 是**上线闸门必做项**：没有恢复演练，不许发布。
 

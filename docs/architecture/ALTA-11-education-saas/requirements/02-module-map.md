@@ -23,34 +23,33 @@
 > 路由前缀 `/edu`，组件路径相对 `apps/web-antd/src/views/`。菜单是**全局表**，靠租户套餐裁剪；新增菜单必须同步套餐，见 `design/04-permissions-and-menu.md`。
 
 ```
-教育管理 /edu                              （目录，仅平台/租户管理员可见）
-├── 工作台        dashboard                 edu/dashboard/index
-├── 招生
-│   ├── 学员管理   student                   edu/student/index
-│   ├── 线索跟进   follow-up                 edu/follow-up/index
-│   └── 试听记录   trial                     edu/trial/index
-├── 教务
-│   ├── 课程管理   course                    edu/course/index
-│   ├── 班级管理   class                     edu/class/index
-│   ├── 课表管理   schedule                  edu/schedule/index
-│   ├── 点名课消   attendance                edu/attendance/index
-│   └── 课消记录   lesson-consume            edu/lesson-consume/index
-├── 财务
-│   ├── 报名订单   order                     edu/order/index
-│   ├── 收款记录   payment                   edu/payment/index
-│   ├── 退费记录   refund                    edu/refund/index
-│   └── 课消对账   reconcile                 edu/reconcile/index
-└── 设置
-    ├── 老师管理   teacher                   edu/teacher/index
-    └── 教育设置   config                    edu/config/index
+教育管理 /edu                              （目录 30100，仅平台/租户管理员可见）
+├── 工作台        dashboard                 edu/dashboard/index        (30101)
+├── 学员管理      student                   edu/student/index          (30102)
+├── 跟进记录      follow-up                 edu/follow-up/index        (30120)
+├── 试听管理      trial                     edu/trial/index            (30130)
+├── 老师管理      teacher                   edu/teacher/index          (30140)
+├── 课程管理      course                    edu/course/index           (30150)
+├── 班级管理      class                     edu/class/index            (30160)
+├── 排课管理      lesson                    edu/lesson/index           (30170)
+├── 点名管理      attendance                edu/attendance/index       (30180)
+├── 课时账户      account                   edu/account/index          (30190)
+├── 订单管理      order                     edu/order/index            (30200)
+├── 收款管理      payment                   edu/payment/index          (30210)
+├── 退费管理      refund                    edu/refund/index           (30220)
+├── 课时对账      reconcile                 edu/reconcile/index        (30230)
+├── 教育配置      config                    edu/config/index           (30240)
+└── 数据字典      dict                      edu/dict/index             (30113)
 
-隐藏页（visible=false，hash 可直达，不进侧边栏）
-├── 学员详情       student/detail             edu/student/detail
-├── 报名开单       order/create               edu/order/create
-├── 订单详情       order/detail               edu/order/detail
-├── 课次点名       attendance/check           edu/attendance/check
-└── 对账详情       reconcile/detail           edu/reconcile/detail
+隐藏页（visible=0、parent_id=0，hash 可直达，不进侧边栏）
+├── 学员详情     /edu/student/detail/:id      edu/student/detail        (30290)
+├── 订单开单     /edu/order/create            edu/order/create          (30291)
+├── 订单详情     /edu/order/detail/:id        edu/order/detail          (30292)
+├── 点名页       /edu/attendance/check/:lessonId  edu/attendance/check  (30293)
+└── 对账详情     /edu/reconcile/detail/:period edu/reconcile/detail     (30294)
 ```
+
+> 本树与 `design/sql/V2__edu_menu_seed.sql` 逐行一致（16 个可见菜单 + 5 个隐藏路由 + 51 个按钮 = 73 行）；括号内是菜单 id。改菜单必须两处同改，`design/04-permissions-and-menu.md` §2.1 的 `PERM-001` – `PERM-067` 随之更新。
 
 与参考系统的结构差异（有意为之）：
 
@@ -124,7 +123,7 @@
 | 转班/退班 | 行内 | 选目标班/确认 | 原班置已转班，新班置在读 | — |
 | 结课/取消 | 行内 | 确认 | 状态变更；未消课时保留在账户 | — |
 
-### 3.7 课表管理 `edu/schedule/index`
+### 3.7 排课管理（课表）`edu/lesson/index`
 
 | 功能点 | 入口 | 操作 | 结果 | 关联页面 |
 |---|---|---|---|---|
@@ -134,21 +133,22 @@
 | 调课 | 课次「调课」 | 改时间/老师/教室 | 原课次置「已调课」，生成新时间 | 点名 |
 | 取消课次 | 课次「取消」 | 确认 | 状态「已取消」；已点名需先撤销 | — |
 
-### 3.8 点名课消 `edu/attendance/index` + `attendance/check`
+### 3.8 点名管理 `edu/attendance/index` + `attendance/check`
 
 | 功能点 | 入口 | 操作 | 结果 | 关联页面 |
 |---|---|---|---|---|
 | 待点名课次 | 菜单 | 打开 | 今日/历史课次列表，显示点名进度 | — |
-| 课次点名 | 行内「点名」 | 逐人点出勤/缺勤/请假/补课 | 保存点名；按规则自动扣课 | 课消记录 |
+| 课次点名 | 行内「点名」 | 逐人点出勤/缺勤/请假/补课 | 保存点名；按规则自动扣课 | 课时账户 |
 | 批量点名 | 点名页 | 全选出勤后改个别 | 一次提交；单课次 ≤ 200 人 | — |
-| 撤销扣课 | 课消记录行内 | 填原因确认 | 生成反向流水，账户余额回补 | — |
-| 手工调整 | 课消记录「调整」 | 选账户/增减课时/原因 | 生成调整流水；需权限 | — |
+| 撤销扣课 | 课时账户「课消流水」行内 | 填原因确认 | 生成反向流水，账户余额回补 | — |
+| 手工调整 | 课时账户「课消流水」行内「调整」 | 选账户/增减课时/原因 | 生成调整流水；需权限 | — |
 
-### 3.9 课消记录 `edu/lesson-consume/index`
+### 3.9 课时账户与课消流水 `edu/account/index`
 
 | 功能点 | 入口 | 操作 | 结果 | 关联页面 |
 |---|---|---|---|---|
-| 流水列表 | 菜单 | 打开 | 学员/课程/类型/课时数/变动前后/时间/操作人 | — |
+| 账户列表 | 菜单 | 打开 | 学员/课程/购买/赠送/已消耗/剩余/有效期/状态；点开进「课消流水」Tab | 学员详情 |
+| 课消流水 | 详情 Tab `GET /edu/account/consume-page` | 打开 | 学员/课程/类型/课时数/变动前后/时间/操作人 | — |
 | 按学员筛选 | 列表 | 选学员 | 显示该学员全部流水 | 学员详情 |
 | 撤销 | 行内 | 见上 | 原流水置已撤销 + 反向流水 | — |
 | 导出 | 列表 | 导出 | Excel ≤ 2000 行 | — |
@@ -178,7 +178,7 @@
 | 功能点 | 入口 | 操作 | 结果 | 关联页面 |
 |---|---|---|---|---|
 | 退费列表 | 菜单 | 打开 | 退费单号/学员/订单/金额/原因/时间/经办人/状态 | — |
-| 发起退费 | 列表「退费」 | 选订单/收款，填金额与原因 | 生成退费；按未消课时冲减账户 | 课消记录 |
+| 发起退费 | 列表「退费」 | 选订单/收款，填金额与原因 | 生成退费；按未消课时冲减账户 | 课时账户（课消流水） |
 | 撤销退费 | 行内（仅当日/未确认） | 确认 | 反向恢复（见 D-10） | — |
 
 ### 3.13 课消对账 `edu/reconcile/index` + `reconcile/detail`
@@ -211,7 +211,7 @@
 | 扣课与账户 | `attendance.absent.deduct` | `true` | true / false | 缺勤点名是否写 `type=1` 负流水 |
 | 扣课与账户 | `attendance.leave.deduct` | `false` | true / false | 请假是否写 `type=1` 负流水 |
 | 扣课与账户 | `attendance.makeup.deduct` | `false` | true / false | 补课是否写 `type=1` 负流水 |
-| 扣课与账户 | `attendance.allow-negative` | `true` | true / false | 关闭后余额不足时点名返回 `1_003_008_002`（否则扣成负数，见 D-06） |
+| 扣课与账户 | `attendance.allow-negative` | `true` | true / false | 关闭后余额不足时点名返回 `ACCOUNT_INSUFFICIENT` 1_003_010_001（否则扣成负数，见 D-06） |
 | 扣课与账户 | `account.deduct.order` | `expire_first` | `expire_first` / `purchase_first` / `gift_first` | 后续扣课的批次选择顺序（D-04） |
 | 扣课与账户 | `account.gift.deduct-last` | `true` | true / false | 赠课是否排到最后扣 |
 | 线索与公有池 | `student.pool.enabled` | `true` | true / false | 关闭后不执行线索回收，公有池页面空 |
@@ -231,7 +231,24 @@
 |---|---|---|---|---|
 | 导出限制 | `yudao.edu.export-max-rows` | `2000` | 100–5000 | 单次导出上限；页面只读展示，租户不可改 |
 
-保存规则：类型与范围校验不通过返回 `1_003_011_002`；保存成功后清缓存 `edu:tenant:{tenantId}:config`，下一次请求即生效，不需要重启。
+保存规则：类型与范围校验不通过返回 `EDU_PARAM_ERROR` 1_003_000_000；保存成功后清缓存 `edu:tenant:{tenantId}:config`，下一次请求即生效，不需要重启。
+
+### 3.16 数据字典 `edu/dict/index`
+
+> 教育域字典是**租户级**表（`edu_dict_type` / `edu_dict_data`，见 D-12），不读写全局 `system_dict_*`；开关、按钮权限与接口见 `design/04-permissions-and-menu.md` `PERM-003` / `PERM-027` 与 `design/03-api-contract.md` `API-115` – `API-122`。
+
+| 功能点 | 入口 | 操作 | 结果 | 关联页面 |
+|---|---|---|---|---|
+| 字典类型列表 | 菜单 | 打开 | 类型名/类型键/状态/备注；`API-115` | — |
+| 新增类型 | 列表「新增」 | 填名称、类型键、备注 | 租户内类型键唯一，重复返回 `DICT_TYPE_DUPLICATE` 1_003_012_005；`API-116` | — |
+| 编辑类型 | 行内「编辑」 | 改名称/备注 | `API-117` | — |
+| 删除类型 | 行内「删除」 | 确认 | 有字典项的类型不允许删除，返回 `DICT_ITEM_REFERENCED` 1_003_012_003；`API-118` | — |
+| 字典项列表 | 类型行「字典项」 | 打开 | 标签/键值/排序/状态/颜色；`API-119` | — |
+| 新增/编辑字典项 | 字典项「新增」/行内「编辑」 | 填标签、键值、排序、颜色 | 同类型下键值唯一，重复返回 `DICT_VALUE_DUPLICATE` 1_003_012_006；`API-120` / `API-121` | — |
+| 删除字典项 | 行内「删除」 | 确认 | 已被业务数据引用的项只能停用，不能删除；`API-122` | — |
+| 停用 | 行内状态开关 | 切换 | 停用后新建表单不再出现该选项，存量数据不变 | — |
+
+字典键清单（8 个类型、54 条项，开通时由 `EduTenantInitService` 复制）见 `requirements/04-field-spec.md` §18 与 `design/sql/V3__edu_dict_seed.sql`。
 
 ## 4. 模块间业务串联（业务实体视角）
 
