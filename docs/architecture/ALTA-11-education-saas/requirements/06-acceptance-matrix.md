@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A1 | `yudao-module-edu` 参与构建，`mvn -DskipTests clean package` 成功 | `mvn -DskipTests clean package -q` | 设计已定 |
 | A2 | 应用启动后 `edu` 相关 Bean 全部加载，无循环依赖 | `java -jar yudao-server/target/yudao-server.jar --spring.profiles.active=local` 启动日志无 ERROR | 设计已定 |
-| A3 | 建表脚本可重复执行 3 次不报错 | `mysql < edu_schema.sql` 连续三次 | 设计已定 |
+| A3 | 建表脚本可重复执行 3 次不报错 | `mysql < design/sql/V1__edu_schema.sql` 连续三次 | 设计已定 |
 | A4 | 任一 edu 表在租户 A 写入的数据，租户 B 查不到 | 集成测试：切租户查询返回 0 行 | 设计已定 |
 | A5 | 新 DO 全部继承 `TenantBaseDO`，无 `@TenantIgnore` 例外 | `grep -rL TenantBaseDO yudao-module-edu/**/dal/dataobject/**/*DO.java` 为空 | 设计已定 |
 
@@ -147,11 +147,11 @@
 
 | 编号 | 断言 | 证据 |
 |---|---|---|
-| S1 | 16 篇文档齐全且互相引用无死链（6 篇 PRD + 10 篇设计） | `docs/architecture/ALTA-11-education-saas` 目录树 |
+| S1 | 17 篇 Markdown 齐全且互相引用无死链（1 篇总览 `README.md` + 6 篇 PRD + 10 篇设计） | `find docs/architecture/ALTA-11-education-saas -name '*.md' \| wc -l` → 17 |
 | S2 | 每个实体有字段表，每个接口有路径/入参/出参/错误码 | 02/03/04 与 design/02/03 |
 | S3 | 18 条设计决策全部为 `D-01` – `D-18` 且每条写明选了哪个、不选哪个、理由 | design/06 |
 | S4 | 禁止改动区明确 | design/06 §5 |
-| S5 | 多租户字段与索引在每个建表语句中 | design/sql/edu_schema.sql |
+| S5 | 多租户字段与索引在每个建表语句中 | `design/sql/V1__edu_schema.sql`（22 张表，逐表在 `design/10-table-spec.md` 有 `TBL-` 条目） |
 | S6 | 非功能数字可测 | 本文 §3 |
 
 > 非功能项 N1–N6 的**测量方法**见 [`../design/08-nfr-verification.md`](../design/08-nfr-verification.md)：压测环境与数据量、k6 命令、慢 SQL 检查、并发正确性用例 C1–C4、备份恢复演练 A1–A5。验收时贴该文的输出摘要作为证据。

@@ -100,6 +100,7 @@ Jonny 于 2026-11-29 裁定：
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v0.7 | 2026-11-29 | 方案审查第四轮 3 项整改：`06-boundaries-and-decisions.md` D-10 的 `refund.max-days` 默认值由「0（不限）」改为「90 天（0 = 不限）」，与 A1 裁决及各文档对齐；`06-acceptance-matrix.md` S1 交付物口径改「17 篇 Markdown（1 总览 + 6 PRD + 10 设计）」并给出可执行证据；S5 证据路径 `edu_schema.sql` → `V1__edu_schema.sql`，A3 建表命令同步改正；`design/06` §1 交付物计数写明口径 |
 | v0.6 | 2026-11-29 | 方案审查第三轮 2 项整改：`03-api-contract.md` 编号规则上限改 `API-001`–`API-127`；`06-boundaries-and-decisions.md` §5 冲突点 4 与 `04-permissions-and-menu.md` 角色说明统一改「`API-123` 显式初始化 + 每日补偿」，删除「懒加载兜底 / 手工建角色」旧口径 |
 | v0.1 | 2026-11-29 | 首版设计稿：范围、模块、功能、字段、流程、数据模型、接口、权限、配置、NFR、禁改区、待决策 |
 | v0.5 | 2026-11-29 | 配置评审 A1–A6 与方案审查第二轮 7 项整改：`refund.max-days` 90、`trial.remind.hours` 24、`dashboard.show-finance` 改角色可见矩阵；扣课顺序写成三步判定链（`gift_first` 废弃）；新增「欠课时学员清单」`FR-01` 与「今日冲突课次」`FR-02`（`API-125`–`API-127`）；租户开通改为显式 `API-123` + 补偿任务，不发 `TenantCreatedEvent`；余额不足、对账失败、撤销/调整权限码纠正；验收矩阵补 J1–J3 |
