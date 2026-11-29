@@ -14,6 +14,12 @@ ALLOWED_BASE = (os.environ.get("ALLOWED_BASE") or "").strip()
 REQUIRED = ["Summary", "Why", "Approach", "How I Tested", "Rollback Plan", "Out of Scope"]
 errors = []
 
+# 路由头必须是读者可见的前两行：先去掉 HTML 注释，再看前两条非空行
+VISIBLE = re.sub(r"<!--.*?-->", "", BODY, flags=re.S)
+LINES = [ln.strip() for ln in VISIBLE.splitlines() if ln.strip()]
+ANCHOR_LINE = LINES[0] if LINES else ""
+AUTHOR_LINE = LINES[1] if len(LINES) > 1 else ""
+
 
 def clean(text: str) -> str:
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
@@ -27,11 +33,11 @@ if DRAFT:
 if ALLOWED_BASE and BASE_REF != ALLOWED_BASE:
     errors.append(f"目标分支必须是 `{ALLOWED_BASE}`，当前是 `{BASE_REF}`")
 
-if not re.search(r"^Originating Multica issue:.*\(mention://issue/[0-9a-fA-F-]{36}\)", BODY, re.M):
-    errors.append("缺少票号锚点行：`Originating Multica issue: [ALTA-N](mention://issue/<36位uuid>)`")
+if not re.search(r"^Originating Multica issue:.*\(mention://issue/[0-9a-fA-F-]{36}\)", ANCHOR_LINE):
+    errors.append("缺少票号锚点行（须为正文第一行）：`Originating Multica issue: [ALTA-N](mention://issue/<36位uuid>)`")
 
-if not re.search(r"^Original author:.*\(mention://agent/[0-9a-fA-F-]{36}\)", BODY, re.M):
-    errors.append("缺少原作者行：`Original author: [@名字](mention://agent/<36位uuid>)`")
+if not re.search(r"^Original author:.*\(mention://agent/[0-9a-fA-F-]{36}\)", AUTHOR_LINE):
+    errors.append("缺少原作者行（须为正文第二行）：`Original author: [@名字](mention://agent/<36位uuid>)`")
 
 found = []
 for name in REQUIRED:
@@ -41,12 +47,15 @@ for name in REQUIRED:
     else:
         found.append((name, m.start()))
 
-if len(found) == len(REQUIRED) and [n for n, _ in found] != REQUIRED:
+# found 按 REQUIRED 顺序追加，判乱序/切片必须改用标题在正文中的实际位置
+ordered = sorted(found, key=lambda item: item[1])
+
+if len(found) == len(REQUIRED) and [n for n, _ in ordered] != REQUIRED:
     errors.append("六节顺序不对，应为：" + " → ".join(REQUIRED))
 
 sections = {}
-for i, (name, pos) in enumerate(found):
-    end = found[i + 1][1] if i + 1 < len(found) else len(BODY)
+for i, (name, pos) in enumerate(ordered):
+    end = ordered[i + 1][1] if i + 1 < len(ordered) else len(BODY)
     sections[name] = BODY[pos:end]
 
 for name, _ in found:
