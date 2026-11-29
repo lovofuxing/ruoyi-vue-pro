@@ -295,6 +295,7 @@ CREATE TABLE IF NOT EXISTS `edu_student_course` (
   `refunded_lessons`  decimal(8,1)  NOT NULL DEFAULT 0.0 COMMENT '退费作废课时',
   `expired_lessons`   decimal(8,1)  NOT NULL DEFAULT 0.0 COMMENT '过期作废课时',
   `remaining_lessons` decimal(8,1)  NOT NULL DEFAULT 0.0 COMMENT '剩余课时',
+  `negative_since`    date                   DEFAULT NULL COMMENT '首次转负日期，余额回正时清空（FR-01 欠课时清单用）',
   `valid_from`        date                   DEFAULT NULL COMMENT '有效期起',
   `valid_to`          date                   DEFAULT NULL COMMENT '有效期止，空=永久',
   `deduct_mode`       tinyint       NOT NULL DEFAULT 1 COMMENT '扣课方式：1按课时 2按天',
@@ -310,7 +311,8 @@ CREATE TABLE IF NOT EXISTS `edu_student_course` (
   PRIMARY KEY (`id`),
   KEY `idx_tenant_student` (`tenant_id`, `student_id`),
   KEY `idx_tenant_order` (`tenant_id`, `order_id`),
-  KEY `idx_tenant_valid_to` (`tenant_id`, `valid_to`, `status`)
+  KEY `idx_tenant_valid_to` (`tenant_id`, `valid_to`, `status`),
+  KEY `idx_tenant_remaining` (`tenant_id`, `remaining_lessons`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='教育-学员课时账户';
 
 -- -------------------------------------------------------------

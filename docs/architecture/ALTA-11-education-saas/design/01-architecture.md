@@ -134,7 +134,7 @@ controller → service → dal(mapper) → MySQL
 | 启动装配 | 根 `pom.xml` 加 `<module>yudao-module-edu</module>`；`yudao-server/pom.xml` 加依赖 |
 | 错误码 | 新建 `edu/enums/ErrorCodeConstants.java`，段 `1_003_*` |
 | 权限 | 权限点写入 `system_menu.permission`，由种子 SQL 插入 |
-| 租户开通 | 首发**不改** `TenantServiceImpl`；教育初始化走 `EduTenantInitService`（见 D-13 与 `design/07-tenant-provisioning.md`） |
+| 租户开通 | 首发**不改** `TenantServiceImpl`、不新增 `TenantCreatedEvent`；教育初始化走显式接口 `API-123 POST /edu/tenant/init` + 每日补偿任务（见 D-13 与 `design/07-tenant-provisioning.md` §2.1） |
 | 操作日志 | 复用 `@LogRecord`/infra 的 API 日志；关键写操作加 `@ApiAccessLog` |
 | 文件 | 头像/附件走 `infra_file`，前端直传 + 回传 URL |
 

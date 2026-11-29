@@ -81,7 +81,7 @@ erDiagram
 | `edu_class_student` | `uk_tenant_class_student(tenant_id, class_id, student_id)`, `idx_tenant_student(tenant_id, student_id)` | 防重 + 反查 |
 | `edu_lesson` | `idx_tenant_class_date(tenant_id, class_id, lesson_date)`, `idx_tenant_teacher_date(tenant_id, teacher_id, lesson_date)` | 课表 + 冲突检测 |
 | `edu_attendance` | `uk_tenant_lesson_student(tenant_id, lesson_id, student_id)`, `idx_tenant_student_date(tenant_id, student_id, lesson_id)` | 防重 + 学员课表 |
-| `edu_student_course` | `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_valid_to(tenant_id, valid_to, status)` | 详情 + 过期任务 |
+| `edu_student_course` | `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_valid_to(tenant_id, valid_to, status)`, `idx_tenant_remaining(tenant_id, remaining_lessons)` | 详情 + 过期任务 + 欠课时清单（`FR-01`） |
 | `edu_lesson_consume` | `uk_tenant_active_attendance_type(tenant_id, active_attendance_id, type)`, `idx_tenant_account_time(tenant_id, student_course_id, occurred_time)`, `idx_tenant_student_time(tenant_id, student_id, occurred_time)` | **防重复扣课（仅对 `status=1` 的有效行生效）** + 流水查询 |
 | `edu_order` | `uk_tenant_order_no(tenant_id, order_no)`, `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_status_time(tenant_id, status, deal_time)` | 列表 |
 | `edu_order_item` | `idx_tenant_order(tenant_id, order_id)` | 明细 |

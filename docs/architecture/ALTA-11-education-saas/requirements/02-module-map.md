@@ -212,7 +212,7 @@
 | 扣课与账户 | `attendance.leave.deduct` | `false` | true / false | 请假是否写 `type=1` 负流水 |
 | 扣课与账户 | `attendance.makeup.deduct` | `false` | true / false | 补课是否写 `type=1` 负流水 |
 | 扣课与账户 | `attendance.allow-negative` | `true` | true / false | 关闭后余额不足时点名返回 `ACCOUNT_INSUFFICIENT` 1_003_010_001（否则扣成负数，见 D-06） |
-| 扣课与账户 | `account.deduct.order` | `expire_first` | `expire_first` / `purchase_first` / `gift_first` | 后续扣课的批次选择顺序（D-04） |
+| 扣课与账户 | `account.deduct.order` | `expire_first` | `expire_first` / `purchase_first` | 非赠课批次的排序依据（D-04）；与 `account.gift.deduct-last` 组成三步判定链，见 `03-functional-spec.md` §7.5 |
 | 扣课与账户 | `account.gift.deduct-last` | `true` | true / false | 赠课是否排到最后扣 |
 | 线索与公有池 | `student.pool.enabled` | `true` | true / false | 关闭后不执行线索回收，公有池页面空 |
 | 线索与公有池 | `student.recycle.days` | `15` | 0–365（0 = 不回收） | `eduStudentRecycleJob` 每日 03:00 回收 N 天未跟进线索 |
@@ -221,9 +221,9 @@
 | 订单与收款 | `order.allow-partial-pay` | `true` | true / false | 关闭后收款金额必须等于应收 |
 | 订单与收款 | `order.auto-create-account` | `true` | true / false | 收满后是否自动建课时账户（D-06 配套） |
 | 退费 | `refund.need-approve` | `false` | true / false | 开启后退费单走 `0 待确认 → 1 已退款`，需 `edu:refund:confirm`（D-15，不新增权限点） |
-| 退费 | `refund.max-days` | `0` | 0–3650（0 = 不限） | 付款超过 N 天的订单拒绝退费 |
-| 试听提醒 | `trial.remind.hours` | `2` | 0–72（0 = 不提醒） | 试听开始前 N 小时站内提醒跟进人 |
-| 工作台展示 | `dashboard.show-finance` | `true` | true / false | 关闭后工作台对非财务角色隐藏金额卡片 |
+| 退费 | `refund.max-days` | `90` | 0–3650（0 = 不限） | 付款超过 N 天的订单拒绝退费，超期走线下特批；退费基数按实收不按应收 |
+| 试听提醒 | `trial.remind.hours` | `24` | 0–72（0 = 不提醒） | 试听开始前 N 小时站内提醒跟进人（本轮无短信/微信，只能靠提前量） |
+| 工作台展示 | `dashboard.show-finance` | `edu_principal:all,edu_finance:all,edu_consultant:self` | 逗号分隔的 `角色:范围`，范围 `all`（机构全量）/`none`/`self`（仅本人业绩）；空串 = 全员不显示 | 按角色矩阵控制工作台金额卡片：校长/财务看机构全量，顾问只看本人业绩，教务/老师默认不显示 |
 
 **系统设置（只读展示，平台级、需运维改 `application.yaml`）**
 
@@ -249,6 +249,34 @@
 | 停用 | 行内状态开关 | 切换 | 停用后新建表单不再出现该选项，存量数据不变 | — |
 
 字典键清单（8 个类型、54 条项，开通时由 `EduTenantInitService` 复制）见 `requirements/04-field-spec.md` §18 与 `design/sql/V3__edu_dict_seed.sql`。
+
+### 3.17 欠课时学员清单（`FR-01`）
+
+`attendance.allow-negative=true` 的配套视图：允许扣成负数，就必须有人追缴。
+
+| 项 | 定义 |
+|---|---|
+| 位置 | 学员列表筛选「欠课时」+ 首页工作台卡片「欠课时学员」 |
+| 可见角色 | 校长、财务；教务/老师/顾问不可见 |
+| 判据 | `edu_student_course.remaining_lessons < 0` 且账户 `status=1 有效` |
+| 字段 | 学员姓名 / 家长姓名 / 手机 / 剩余课时（负数）/ 最近一次课消日期 / 欠课时起始日 / 跟进人 |
+| 排序 | 剩余课时升序（欠得最多在前），同值按欠课时起始日升序 |
+| 数据来源 | `API-125` `GET /edu/account/negative-page`（权限 `edu:account:query`） |
+| 导出 | `API-126` `GET /edu/account/negative-export`（权限 `edu:student:export`），列与清单一致，受 `yudao.edu.export-max-rows=2000` 限制 |
+
+### 3.18 今日冲突课次（`FR-02`）
+
+`lesson.conflict.mode=all_warn` 的配套视图：只警告不拦截，冲突课次会真的存进去。
+
+| 项 | 定义 |
+|---|---|
+| 位置 | 教务工作台卡片「今日冲突课次」+ 排课页顶部提示条 |
+| 可见角色 | 教务、校长 |
+| 判据 | 同一天内，同一 `teacher_id` 或同一 `classroom` 的课次时段重叠（`start_time < 对方 end_time` 且 `end_time > 对方 start_time`），排除已取消课次 |
+| 字段 | 日期 / 时段 / 老师 / 教室 / 班级 / 冲突对象（课次 id + 班级）/ 处理状态（未处理 · 已合班 · 已调课 · 已知情） |
+| 排序 | 开始时间升序 |
+| 数据来源 | `API-127` `GET /edu/lesson/conflict-today`（权限 `edu:lesson:query`） |
+| 课酬口径 | 课酬统计按实际点名记录去重，不按排课条数计算；撞课不会让老师课酬虚高 |
 
 ## 4. 模块间业务串联（业务实体视角）
 

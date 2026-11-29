@@ -513,6 +513,22 @@
 
 规则：重复执行返回 `roleSkipped/configSkipped` 等于已存在数量，`created` 为 0；**不会覆盖租户已改过的配置值**。详见 `design/07-tenant-provisioning.md`。
 
+### 2.18 运营视图 `/edu/account`、`/edu/lesson`
+
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
+|---|---|---|---|---|---|---|---|
+| API-125 | GET | `/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-01`） |
+| API-126 | GET | `/edu/account/negative-export` | `edu:student:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
+| API-127 | GET | `/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
+
+`EduAccountNegativePageReqVO`：`studentName`、`mobile`、`trackUserId`、`pageNo`、`pageSize`；固定条件 `remaining_lessons < 0 AND status = 1`，按 `remaining_lessons` 升序、`negative_since` 升序。
+
+`EduAccountNegativeRespVO`：`studentId`、`studentName`、`guardianName`、`mobile`（按 `requirements/04-field-spec.md` §19 脱敏）、`remainingLessons`、`lastConsumeDate`、`negativeSince`、`trackUserName`。
+
+`EduLessonConflictTodayReqVO`：`date`（默认今天）；`EduLessonConflictTodayRespVO`：`lessonId`、`date`、`startTime`、`endTime`、`teacherName`、`classroom`、`className`、`conflictLessonId`、`conflictClassName`、`handleStatus`（0 未处理 / 1 已合班 / 2 已调课 / 3 已知情）。
+
+`handleStatus` 由课次状态推导：原课次已取消且有同班新时间课次 = `2 已调课`；已取消且无新课次 = `1 已合班`；其余 = `0 未处理`。「已知情」需要落库，本期不提供，登记为 P1 待办。
+
 ## 3. 响应 VO 关键字段
 
 `StudentRespVO`：`id, studentNo, name, gender, birthday, mobile, avatar, school, grade, address, idCard, source, intentionLevel, status, trackUserId, trackUserName, learningManagerId, firstTrackTime, lastTrackTime, nextTrackTime, enrollTime, tags, remark, points, createTime, accountSummary（remainingLessons 合计）, guardians[]`

@@ -198,6 +198,7 @@
 | refunded_lessons | decimal(8,1) | 是 | 系统 | ✓ | ✓ | — | 退费作废（缓存） |
 | expired_lessons | decimal(8,1) | 是 | 系统 | — | ✓ | — | 过期作废（缓存） |
 | remaining_lessons | decimal(8,1) | 是 | 系统 | ✓ | ✓ | — | 剩余 = 购买+赠送−消耗−退费−过期 |
+| negative_since | date | 否 | 系统 | — | ✓ | — | 首次转负日期，余额回正时清空（`FR-01` 欠课时清单的「欠课时起始日」） |
 | valid_from / valid_to | date | 否 | 系统 | ✓ | ✓ | — | 有效期；valid_to 为空=永久 |
 | deduct_mode | tinyint | 是 | 冗余 | — | ✓ | — | 扣课方式 |
 | unit_price | decimal(12,2) | 是 | 冗余 | — | ✓ | — | 实付单价（用于退费） |

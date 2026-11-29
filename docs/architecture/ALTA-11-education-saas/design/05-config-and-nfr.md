@@ -44,20 +44,22 @@ yudao:
 | `attendance.leave.deduct` | 请假是否扣课 | bool | `false` | true/false |
 | `attendance.makeup.deduct` | 补课是否扣课 | bool | `false` | true/false |
 | `attendance.allow-negative` | 允许扣成负课时 | bool | `true` | true/false |
-| `account.deduct.order` | 扣课顺序 | enum | `expire_first` | `expire_first` / `purchase_first` / `gift_first` |
-| `account.gift.deduct-last` | 赠课最后扣 | bool | `true` | true/false |
+| `account.deduct.order` | 非赠课批次排序 | enum | `expire_first` | `expire_first` / `purchase_first`（`gift_first` 已废弃，与 `account.gift.deduct-last` 互斥） |
+| `account.gift.deduct-last` | 赠课最后扣 | bool | `true` | true/false；与 `account.deduct.order` 组成三步判定链，唯一口径见 `requirements/03-functional-spec.md` §7.5 |
 | `order.allow-partial-pay` | 允许部分收款 | bool | `true` | true/false |
 | `order.auto-create-account` | 收满自动建账户 | bool | `true` | true/false |
 | `refund.need-approve` | 退费需审批（D-15） | bool | `false` | true/false；`true` 时退费单 `0 待确认`，需 `edu:refund:confirm` 才写负流水 |
-| `refund.max-days` | 可退费天数（0=不限） | int | `0` | 0-3650 |
+| `refund.max-days` | 可退费天数（0=不限） | int | `90` | 0-3650；超期走线下特批 |
 | `class.default-capacity` | 班级默认容量 | int | `20` | 1-500 |
 | `lesson.conflict.mode` | 冲突处理（D-09） | enum | `all_warn` | `all_warn`（老师/教室均只警告）/ `teacher_hard`（老师硬拦截、教室警告）/ `all_hard`（均硬拦截） |
 | `student.recycle.days` | 未跟进回收天数（覆盖平台值） | int | `15` | 0-365 |
 | `student.pool.enabled` | 启用公有池 | bool | `true` | true/false |
-| `trial.remind.hours` | 试听提前提醒（小时） | int | `2` | 0-72 |
-| `dashboard.show-finance` | 工作台显示金额 | bool | `true` | true/false |
+| `trial.remind.hours` | 试听提前提醒（小时） | int | `24` | 0-72 |
+| `dashboard.show-finance` | 工作台金额可见矩阵 | string | `edu_principal:all,edu_finance:all,edu_consultant:self` | 逗号分隔 `角色:范围`，范围 `all` / `none` / `self`；空串 = 全员不显示 |
 
 默认值定义在 `EduConfigKeyEnum`（代码常量），库中无记录时返回默认值；保存时按类型校验。
+
+生效范围：`student.no.rule`、`account.deduct.order`、`account.gift.deduct-last`、`attendance.absent.deduct`、`refund.max-days` 改动**仅对之后的业务生效**，存量数据不回算；对账批次记录当月生效配置快照。
 
 ## 4. 非功能指标（全部可测）
 
@@ -72,6 +74,8 @@ yudao:
 | 点名页加载（30 人） | 150ms | 250ms |
 | 批量点名提交（30 人） | 500ms | 1000ms |
 | 课时流水分页 | 200ms | 300ms |
+| 欠课时清单 `/edu/account/negative-page` | 200ms | 300ms |
+| 今日冲突课次 `/edu/lesson/conflict-today` | 200ms | 300ms |
 | 订单列表 | 200ms | 300ms |
 | 对账生成（1 万账户） | 30s | 60s |
 | 工作台概览 | 300ms | 500ms |

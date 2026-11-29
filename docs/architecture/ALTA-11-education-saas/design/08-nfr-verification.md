@@ -40,6 +40,7 @@
 |---|---|---|---|---|
 | S1 学员列表 | `GET /edu/student/page?pageNo=1&pageSize=10` | 50 VU × 3min | ≤ 200ms（上限 300ms） | 首页 + 第 200 页各测一遍（深翻页是最容易超标的） |
 | S2 课消流水 | `GET /edu/account/consume-page?studentCourseId=` | 50 VU × 3min | ≤ 200ms（上限 300ms） | 单账户 500 万流水的最坏情况 |
+| S2b 欠课时清单 | `GET /edu/account/negative-page` | 50 VU × 3min | ≤ 200ms（上限 300ms） | 1 万学员中 `remaining_lessons < 0` 约 200 条 |
 | S3 点名批量提交 | `POST /edu/attendance/batch-check`（30 条） | 20 VU × 3min | ≤ 500ms（上限 1000ms） | 事务 + 乐观锁重试 |
 | S4 收款登记 | `POST /edu/payment/create` | 20 VU × 3min | ≤ 300ms（上限 500ms） | 写 + 账户更新 |
 | S5 混合 | S1:S2:S3:S4 = 5:3:1:1 | 50 VU × 10min | 各场景不超自身阈值 | 长稳测试，看内存与连接池 |

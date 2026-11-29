@@ -35,7 +35,7 @@
 
 特别说明：
 
-- **不改** `TenantServiceImpl`（建租户流程）。教育初始化用懒加载默认值或独立初始化接口实现（D-02）。
+- **不改** `TenantServiceImpl`（建租户流程），因此**也不新增 `TenantCreatedEvent`**。教育初始化走独立的幂等接口 `POST /edu/tenant/init`（`API-123`）+ 每日补偿任务，见 `design/07-tenant-provisioning.md` §2.1。
 - **不改** `TenantPackageServiceImpl`（套餐改菜单会重写租户角色菜单）。教育菜单通过管理端勾选套餐生效。
 - **不改** `SmsCodeDO` 之类反面教材；也不新增任何 `@TenantIgnore` 的业务表。
 
@@ -132,11 +132,14 @@ yudao-server/src/main/resources/application.yaml     仅加 yudao.edu.* 段
 
 ### 4.4 D-04 · 扣课顺序（已定 A，可配置）
 
-> **结论**：选了 A（`expire_first`：`valid_to` 升序、NULL 最后，赠课最后扣），不选 B（先买先扣）。理由：先扣快过期的课时，家长损失最小、退费争议最少；财务坚持先扣新购时改 `account.deduct.order` 配置，不改代码。
+| 方案 | 做法 | 优点 | 缺点 |
+|---|---|---|---|
+| A（已定） | 三步判定链：① `account.gift.deduct-last=true` 时赠课整批排最后；② 其余批次按 `account.deduct.order`（`expire_first` = `valid_to` 升序、NULL 最后 / `purchase_first` = 入账时间升序）；③ 同批次内先进先出 | 规则唯一、可判定、可配置；赠课与到期两个诉求不打架 | 实现要按批次而不是按账户整体算 |
+| B（不选） | 单开关 `account.deduct.order` 含 `expire_first` / `purchase_first` / `gift_first` 三值 | 配置项少一个 | 与赠课开关同时存在时给出相反答案（赠课到期更早时会先扣赠课），课消批次不可预期 |
 
-默认 `expire_first`：先到期先扣（`valid_to` 升序，NULL 最后），赠课最后扣（`account.gift.deduct-last=true`）。配置项 `account.deduct.order` 可切 `purchase_first` / `gift_first`。
+> **结论**：选了 A，不选 B。理由：两个开关同时存在必须有唯一优先级，否则同一租户两次扣课可能扣不同批次；`gift_first` 因此废弃，配置校验拒绝该值（`EDU_PARAM_ERROR` 1_003_000_000）。
 
-理由：减少家长端的过期损失，退费争议最小（一次到期作废的课时越少，退费金额计算越少争议）。**若财务要求「先扣刚买的」，改配置即可，不改代码。**
+判定链的唯一书面定义在 `requirements/03-functional-spec.md` §7.5（`FR-03`），本文不复述细节。示例：赠课 2026-12 到期、购买 2027-12 到期，默认配置下先扣购买批次。
 
 ### 4.5 D-05 · 缺勤/请假/补课是否扣课（已定 A）
 
@@ -226,7 +229,7 @@ Redis 已是强依赖（yudao 本身要 Redis），不新增风险；订单号�
 
 ### 4.13 D-13 · 租户开通初始化（已定 —— 审查整改项）
 
-> **结论**：选了 A（新增 `EduTenantInitService#init(Long tenantId)`，由 `TenantCreatedEvent` 触发），不选 B（改 `TenantServiceImpl` 直接调用）。
+> **结论**：选了 A（新增 `EduTenantInitService#init(Long tenantId)`，由显式接口 `API-123 POST /edu/tenant/init` 触发，另有每日补偿任务），不选 B（在 `TenantServiceImpl#createTenant` 里直接调用或发 `TenantCreatedEvent`）。理由：B 要改 system 模块的既有 Service 与方法签名，落在 `design/06` §2.2 禁改区；A 用 edu 自己的幂等接口 + 补偿任务覆盖「忘记初始化」，不动框架一行。
 
 四步（同一事务，可重复执行）：
 
@@ -235,12 +238,12 @@ Redis 已是强依赖（yudao 本身要 Redis），不新增风险；订单号�
 3. **租户配置**：写 17 项 `edu_tenant_config` 默认值（等价 `V4__edu_config_seed.sql`，`ON DUPLICATE` 不覆盖）。
 4. **字典**：复制 8 个字典类型 + 54 条字典项到 `edu_dict_type` / `edu_dict_data`。
 
-挂载方式（二选一，实现子票定）：
+挂载方式（已定 A）：
 
-- A：`TenantServiceImpl` 建租户后发 Spring 事件 `TenantCreatedEvent`，edu 模块 `@EventListener` 接收 —— **推荐**，零侵入；
-- B：管理端「开通教育能力」按钮显式调用。
+- A（已定）：显式接口 `POST /edu/tenant/init`（`API-123`，平台超管 `edu:config:update`）+ `eduTenantInitRepairJob` 每日 03:30 补偿缺失项；
+- B（不选）：system 模块发 `TenantCreatedEvent`，edu 侧 `@EventListener` 接收 —— 要改禁改区。
 
-验收：`POST /admin-api/edu/tenant/init`（权限 `edu:config:update`）重复执行 3 次，角色数、配置数、字典数不翻倍；新租户管理员登录后 `/edu` 菜单可见。详见 `design/07-tenant-provisioning.md`。
+验收：`POST /admin-api/edu/tenant/init` 重复执行 3 次，角色数、配置数、字典数不翻倍；新租户管理员登录后 `/edu` 菜单可见。详见 `design/07-tenant-provisioning.md`。
 
 ### 4.14 D-14 · 导入方式（已定 A）
 

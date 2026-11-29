@@ -347,7 +347,7 @@
 
 - PRD 字段清单：`requirements/04-field-spec.md` §10
 - 多租户字段：`tenant_id`（NOT NULL，参与全部唯一索引前缀）；校区字段：无
-- 字段数：23；索引数：4
+- 字段数：24；索引数：5
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -362,6 +362,7 @@
 | `refunded_lessons` | `decimal(8,1)` | NO | `0.0` | 退费作废课时 |
 | `expired_lessons` | `decimal(8,1)` | NO | `0.0` | 过期作废课时 |
 | `remaining_lessons` | `decimal(8,1)` | NO | `0.0` | 剩余课时 |
+| `negative_since` | `date` | YES | `NULL` | 首次转负日期，余额回正时清空（`FR-01` 欠课时清单用） |
 | `valid_from` | `date` | YES | `NULL` | 有效期起 |
 | `valid_to` | `date` | YES | `NULL` | 有效期止，空=永久 |
 | `deduct_mode` | `tinyint` | NO | `1` | 扣课方式：1按课时 2按天 |
@@ -381,6 +382,7 @@
 - `KEY `idx_tenant_student` (`tenant_id`, `student_id`)`
 - `KEY `idx_tenant_order` (`tenant_id`, `order_id`)`
 - `KEY `idx_tenant_valid_to` (`tenant_id`, `valid_to`, `status`)`
+- `KEY `idx_tenant_remaining` (`tenant_id`, `remaining_lessons`)`
 
 ## TBL-12 `edu_lesson_consume`（课消流水）
 

@@ -15,22 +15,28 @@ yudao 建租户（`TenantServiceImpl.java:100-121`）只做三件事：插 `syst
 
 ## 2. 设计
 
-### 2.1 不改框架，加事件监听
+### 2.1 不改框架：显式初始化接口 + 每日补偿
+
+`yudao-module-system/**` 是禁改区（`design/06-boundaries-and-decisions.md` §2.2），因此**不新增 `TenantCreatedEvent`、不改 `TenantServiceImpl#createTenant`**。开通初始化由两条路径保证：
+
+| 路径 | 触发 | 说明 |
+|---|---|---|
+| 主路径 | 管理端开通租户成功后，前端调用 `POST /admin-api/edu/tenant/init`（`API-123`，平台超管） | 同步执行，返回六个计数；失败整事务回滚，页面提示重试 |
+| 补偿路径 | `eduTenantInitRepairJob` 每日 03:30 | 扫描 `system_tenant.status=0` 且缺失教育角色或配置的租户，逐个 `init`；只补缺失项，记 `infra_job_log` |
 
 ```java
-// yudao-module-edu/.../framework/tenant/EduTenantInitListener.java
-@Component
-public class EduTenantInitListener {
-    @EventListener
-    public void onTenantCreated(TenantCreatedEvent event) {
-        TenantUtils.execute(event.getTenantId(),
-            () -> eduTenantInitService.init(event.getTenantId()));
-    }
+// yudao-module-edu/.../service/tenant/EduTenantInitServiceImpl.java
+@Transactional(rollbackFor = Exception.class)
+public EduTenantInitRespVO init(Long tenantId) {
+    return TenantUtils.execute(tenantId, () -> doInit(tenantId));
 }
 ```
 
-- `TenantCreatedEvent` 由 system 模块在 `TenantServiceImpl#createTenant` 事务提交后发布（**实现子票需在 system 模块新增一个事件类，属于「新增」不属「改契约」**；若审查认为不可接受，退化方案见 §5）。
-- 监听器 `@Async` 不开启：初始化必须与开通同事务语义，失败要能回滚租户创建（或至少告警）。
+- 幂等：同一租户重复调用返回 `created=0, skipped=N`，不新增行（`API-123` 可重复调用是契约的一部分）。
+- 事务：初始化与调用方事务同源；补偿任务按租户逐个提交，单租户失败不影响其他租户。
+- 状态查询：`GET /admin-api/edu/tenant/init-status`（`API-124`）返回六个计数，管理端据此显示「已初始化 / 待初始化」。
+
+**为什么不发事件**：事件类必须写在 system 模块并在它的 Service 里发布，这两处都在禁改区；改它需要单独开票并重走架构审查。本设计的补偿任务已经覆盖「忘记初始化」的场景，事件方案只在需要「开通即完成、零延迟」时才值得动禁改区。
 
 ### 2.2 四步初始化（幂等）
 
@@ -97,17 +103,17 @@ done
 
 ## 4. 存量租户
 
-已存在的租户（本设计上线前建的）执行一次 `POST /edu/tenant/init` 即可补齐；管理端提供一个「初始化教育能力」按钮，权限 `edu:config:update`。
+已存在的租户（本设计上线前建的）由 `eduTenantInitRepairJob` 在次日 03:30 自动补齐；也可以由平台超管手动调 `POST /edu/tenant/init`。管理端提供「初始化教育能力」按钮，权限复用 `edu:config:update`。
 
-## 5. 退化方案（若审查不允许动 system 模块）
+## 5. 竞态与失败处理
 
-| 方案 | 做法 | 取舍 |
-|---|---|---|
-| A（推荐） | system 模块发 `TenantCreatedEvent` | 零侵入业务逻辑；只新增一个事件类 |
-| B | 管理端开通后手动点「初始化教育能力」 | 完全不动 system；依赖人工不漏 |
-| C | 定时任务扫描「无 edu 角色的租户」自动补 | 无需人工；但有延迟、易与手工操作打架 |
-
-当前按 A 设计；若 A 被否，退 B（接口已具备，见 `design/03-api-contract.md` §2.17）。
+| 场景 | 处理 |
+|---|---|
+| 主路径与补偿任务同时跑同一租户 | 以 `system_role` 唯一键 `(tenant_id, code)` 撞键为准：先到者插入，后到者转 skipped，不重复建 |
+| 初始化中途失败 | 整事务回滚，租户回到「待初始化」，补偿任务次日重试；管理端按钮可立即重试 |
+| 租户已被禁用 / 过期 | 补偿任务跳过（`system_tenant.status != 0` 不处理），避免给停用租户补数据 |
+| 种子 SQL 与代码常量不一致 | `EduTenantInitService` 启动时校验「5 角色 × 权限串」都能在 `system_menu.permission` 找到，缺失即启动失败（fail-fast） |
+| 初始化后套餐未勾教育菜单 | 不是初始化职责；由运营在「租户套餐」勾选，`P4` 验收覆盖 |
 
 ## 6. 附录 · 租户开通初始化清单（本轮只登记，不实现）
 
