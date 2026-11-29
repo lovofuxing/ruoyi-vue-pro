@@ -1,0 +1,414 @@
+# 03 · 接口契约
+
+## 0. 通用约定
+
+- 前缀：`/admin-api/edu/**`（前端经 vben 代理 `/admin-api` → 48080）
+- 统一响应：`CommonResult<T>` — `{ code, data, msg }`；成功 `code=0`
+- 分页：请求 `pageNo`（≥1，默认 1）、`pageSize`（1..200，默认 10）；响应 `PageResult<T>` — `{ list, total }`
+- 时间：`yyyy-MM-dd HH:mm:ss`（`LocalDateTime`）/ `yyyy-MM-dd`（`LocalDate`）/ `HH:mm:ss`（`LocalTime`）
+- 金额 `BigDecimal` 两位；课时 `BigDecimal` 一位
+- 租户：由网关注入的 `tenant-id` 请求头 + `TenantContextHolder` 决定，**接口不接受租户入参**
+- 鉴权：所有接口必须带 `Authorization: Bearer <token>`，且必须标 `@PreAuthorize`
+- 幂等：订单/收款/退费/点名创建类接口接受 `clientToken`（≤64 字符），同人同 token 24h 内返回首次结果
+- 逻辑删除：删除接口只置 `deleted=1`；已引用的主数据（课程、班级）删除前校验引用
+
+错误码段 `1_003_xxx_xxx`：
+
+| 段 | 领域 |
+|---|---|
+| `1_003_000_xxx` | 通用（参数、租户、并发） |
+| `1_003_001_xxx` | 学员 |
+| `1_003_002_xxx` | 跟进 |
+| `1_003_003_xxx` | 试听 |
+| `1_003_004_xxx` | 课程 |
+| `1_003_005_xxx` | 班级 |
+| `1_003_006_xxx` | 课次 |
+| `1_003_007_xxx` | 点名 |
+| `1_003_008_xxx` | 订单 |
+| `1_003_009_xxx` | 收款/退费 |
+| `1_003_010_xxx` | 课时账户/课消 |
+| `1_003_011_xxx` | 对账 |
+| `1_003_012_xxx` | 配置/导入导出 |
+
+## 1. 错误码清单
+
+| 常量 | 码 | 消息 |
+|---|---|---|
+| `EDU_PARAM_ERROR` | 1_003_000_000 | 参数不正确：{} |
+| `EDU_CONCURRENT_CONFLICT` | 1_003_000_001 | 操作过于频繁，请稍后重试 |
+| `EDU_IDEMPOTENT_REPEAT` | 1_003_000_002 | 请勿重复提交 |
+| `STUDENT_NOT_EXISTS` | 1_003_001_000 | 学员不存在 |
+| `STUDENT_NO_DUPLICATE` | 1_003_001_001 | 学员编号已存在 |
+| `STUDENT_MOBILE_DUPLICATE` | 1_003_001_002 | 该手机号已有学员，请确认是否重复 |
+| `STUDENT_STATUS_INVALID` | 1_003_001_003 | 学员当前状态不允许该操作 |
+| `STUDENT_HAS_ACCOUNT` | 1_003_001_004 | 学员存在有效课时账户，不能删除 |
+| `GUARDIAN_NOT_EXISTS` | 1_003_001_010 | 监护人不存在 |
+| `GUARDIAN_PRIMARY_REQUIRED` | 1_003_001_011 | 至少保留一个主联系人 |
+| `FOLLOW_UP_NOT_EXISTS` | 1_003_002_000 | 跟进记录不存在 |
+| `FOLLOW_UP_FINISHED` | 1_003_002_001 | 跟进已完成，不能修改 |
+| `TRIAL_NOT_EXISTS` | 1_003_003_000 | 试听记录不存在 |
+| `TRIAL_STATUS_INVALID` | 1_003_003_001 | 试听状态不允许该操作 |
+| `COURSE_NOT_EXISTS` | 1_003_004_000 | 课程不存在 |
+| `COURSE_CODE_DUPLICATE` | 1_003_004_001 | 课程编码已存在 |
+| `COURSE_DISABLED` | 1_003_004_002 | 课程已停用 |
+| `COURSE_REFERENCED` | 1_003_004_003 | 课程已被班级或订单引用，不能删除 |
+| `CLASS_NOT_EXISTS` | 1_003_005_000 | 班级不存在 |
+| `CLASS_STUDENT_DUPLICATE` | 1_003_005_001 | 学员已在该班级 |
+| `CLASS_FULL` | 1_003_005_002 | 班级人数已满 |
+| `CLASS_STUDENT_NOT_EXISTS` | 1_003_005_003 | 班级学员不存在 |
+| `LESSON_NOT_EXISTS` | 1_003_006_000 | 课次不存在 |
+| `LESSON_TEACHER_CONFLICT` | 1_003_006_001 | 老师在该时段已有课程 |
+| `LESSON_CLASSROOM_CONFLICT` | 1_003_006_002 | 教室在该时段已被占用 |
+| `LESSON_HAS_ATTENDANCE` | 1_003_006_003 | 课次已点名，不能调整 |
+| `LESSON_STATUS_INVALID` | 1_003_006_004 | 课次状态不允许该操作 |
+| `ATTENDANCE_NOT_EXISTS` | 1_003_007_000 | 点名记录不存在 |
+| `ATTENDANCE_REVOKE_EXPIRED` | 1_003_007_001 | 超过 60 天，不能撤销点名 |
+| `ATTENDANCE_STATUS_INVALID` | 1_003_007_002 | 点名状态不允许该操作 |
+| `ORDER_NOT_EXISTS` | 1_003_008_000 | 订单不存在 |
+| `ORDER_STATUS_INVALID` | 1_003_008_001 | 订单状态不允许该操作 |
+| `ORDER_AMOUNT_MISMATCH` | 1_003_008_002 | 订单金额与明细不一致 |
+| `PAYMENT_NOT_EXISTS` | 1_003_009_000 | 收款记录不存在 |
+| `PAYMENT_AMOUNT_EXCEED` | 1_003_009_001 | 收款金额超过应收 |
+| `REFUND_AMOUNT_EXCEED` | 1_003_009_002 | 退费金额超过实付 |
+| `REFUND_LESSON_EXCEED` | 1_003_009_003 | 退费课时超过可退课时 |
+| `ACCOUNT_NOT_EXISTS` | 1_003_010_000 | 课时账户不存在 |
+| `ACCOUNT_INSUFFICIENT` | 1_003_010_001 | 课时余额不足 |
+| `ACCOUNT_FROZEN` | 1_003_010_002 | 课时账户已冻结 |
+| `CONSUME_DUPLICATE` | 1_003_010_003 | 该点名已扣课，请勿重复操作 |
+| `RECONCILE_NOT_EXISTS` | 1_003_011_000 | 对账批次不存在 |
+| `RECONCILE_LOCKED` | 1_003_011_001 | 对账批次已锁定 |
+| `RECONCILE_HAS_DIFF` | 1_003_011_002 | 存在差异，不能确认 |
+| `CONFIG_KEY_NOT_EXISTS` | 1_003_012_000 | 配置项不存在 |
+| `IMPORT_ROW_ERROR` | 1_003_012_001 | 第 {} 行：{} |
+| `EXPORT_ROWS_EXCEED` | 1_003_012_002 | 导出数据超过 2000 行，请缩小范围 |
+
+## 2. 接口总表
+
+### 2.1 学员 `/edu/student`
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| POST | `/create` | `edu:student:create` | 新建学员 |
+| PUT | `/update` | `edu:student:update` | 修改 |
+| DELETE | `/delete?id=` | `edu:student:delete` | 删除（校验账户） |
+| DELETE | `/delete-list?ids=` | `edu:student:delete` | 批量删除 |
+| GET | `/get?id=` | `edu:student:query` | 详情 |
+| GET | `/page` | `edu:student:query` | 分页 |
+| GET | `/simple-list` | `edu:student:query` | 下拉（id+name+studentNo） |
+| PUT | `/assign` | `edu:student:assign` | 分配跟进人 |
+| PUT | `/transfer-pool` | `edu:student:assign` | 移入公有池 |
+| PUT | `/claim` | `edu:student:claim` | 领取 |
+| GET | `/pool-page` | `edu:student:pool:query` | 公有池分页 |
+| PUT | `/update-status` | `edu:student:status` | 标记流失/结课（受状态机约束） |
+| GET | `/check-mobile?mobile=` | `edu:student:query` | 查重 |
+| GET | `/export` | `edu:student:export` | 导出 |
+| GET | `/get-import-template` | `edu:student:import` | 模板 |
+| POST | `/import` | `edu:student:import` | 导入 |
+
+`POST /create` 请求：
+
+```json
+{
+  "name": "张三",
+  "gender": 1,
+  "birthday": "2015-03-02",
+  "mobile": "13800138000",
+  "school": "实验小学",
+  "grade": "三年级",
+  "address": "XX 路 1 号",
+  "idCard": "110101201503021234",
+  "source": "地推",
+  "intentionLevel": "A",
+  "trackUserId": 1024,
+  "learningManagerId": 1025,
+  "tags": "重点,双胞胎",
+  "remark": "",
+  "guardians": [
+    { "name": "张父", "relation": "父", "mobile": "13900139000", "isPrimary": true }
+  ]
+}
+```
+
+响应：`CommonResult<Long>`（学员 ID）。
+错误：`1_003_001_002` 重复手机号（**警告级**：前端二次确认后带 `force=true` 再提交）、`1_003_001_001` 编号冲突。
+
+`GET /page` 查询参数：`name`、`mobile`、`status`（可多值）、`source`（可多值）、`intentionLevel`（可多值）、`trackUserId`、`createTime`（区间数组）、`nextTrackTime`（区间）、`pageNo`、`pageSize`。
+响应 `PageResult<StudentRespVO>`：`id, studentNo, name, gender, mobile（脱敏）, avatar, source, intentionLevel, status, trackUserId, trackUserName, nextTrackTime, createTime`。
+
+### 2.2 监护人 `/edu/student-guardian`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| GET | `/list?studentId=` | `edu:student:query` |
+| POST | `/create` | `edu:student:update` |
+| PUT | `/update` | `edu:student:update` |
+| DELETE | `/delete?id=` | `edu:student:update` |
+| PUT | `/set-primary?id=` | `edu:student:update` |
+
+### 2.3 跟进 `/edu/follow-up`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:follow-up:create` |
+| PUT | `/update` | `edu:follow-up:update` |
+| DELETE | `/delete?id=` | `edu:follow-up:delete` |
+| GET | `/get?id=` | `edu:follow-up:query` |
+| GET | `/page` | `edu:follow-up:query` |
+| GET | `/timeline?studentId=` | `edu:follow-up:query` |
+| PUT | `/finish?id=` | `edu:follow-up:update` |
+| GET | `/todo-page` | `edu:follow-up:query` |
+
+`POST /create` 请求：`{ studentId, type, stage, content, plannedTime, courseId, nextRemark, images: [] }`；响应 `Long`。
+
+### 2.4 试听 `/edu/trial`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:trial:create` |
+| PUT | `/update` | `edu:trial:update` |
+| DELETE | `/delete?id=` | `edu:trial:delete` |
+| GET | `/page` | `edu:trial:query` |
+| PUT | `/finish?id=` | `edu:trial:update` |
+| PUT | `/cancel?id=` | `edu:trial:update` |
+| POST | `/convert` | `edu:trial:update` |
+
+`POST /convert` 请求 `{ trialId, orderId }`：标记已转化并回写学员报名时间。
+
+### 2.5 老师 `/edu/teacher`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:teacher:create` |
+| PUT | `/update` | `edu:teacher:update` |
+| DELETE | `/delete?id=` | `edu:teacher:delete` |
+| GET | `/get?id=` | `edu:teacher:query` |
+| GET | `/page` | `edu:teacher:query` |
+| GET | `/simple-list` | `edu:teacher:query` |
+
+### 2.6 课程 `/edu/course`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:course:create` |
+| PUT | `/update` | `edu:course:update` |
+| DELETE | `/delete?id=` | `edu:course:delete` |
+| GET | `/get?id=` | `edu:course:query` |
+| GET | `/page` | `edu:course:query` |
+| GET | `/simple-list` | `edu:course:query` |
+| PUT | `/update-status` | `edu:course:update` |
+
+### 2.7 班级 `/edu/class`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:class:create` |
+| PUT | `/update` | `edu:class:update` |
+| DELETE | `/delete?id=` | `edu:class:delete` |
+| GET | `/get?id=` | `edu:class:query` |
+| GET | `/page` | `edu:class:query` |
+| GET | `/simple-list` | `edu:class:query` |
+| GET | `/student-page?classId=` | `edu:class:query` |
+| POST | `/add-student` | `edu:class:update` |
+| PUT | `/remove-student` | `edu:class:update` |
+| POST | `/add-students` | `edu:class:update` |
+
+`POST /add-student` 请求 `{ classId, studentId, joinDate }`；错误 `1_003_005_001` 已在班、`1_003_005_002` 满员。
+
+### 2.8 课次 `/edu/lesson`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:lesson:create` |
+| PUT | `/update` | `edu:lesson:update` |
+| DELETE | `/delete?id=` | `edu:lesson:delete` |
+| GET | `/get?id=` | `edu:lesson:query` |
+| GET | `/page` | `edu:lesson:query` |
+| GET | `/calendar` | `edu:lesson:query` |
+| POST | `/batch-create` | `edu:lesson:create` |
+| PUT | `/cancel?id=` | `edu:lesson:update` |
+| PUT | `/reschedule` | `edu:lesson:update` |
+| POST | `/check-conflict` | `edu:lesson:query` |
+
+`POST /batch-create` 请求：
+
+```json
+{
+  "classId": 1001,
+  "teacherId": 2001,
+  "classroom": "301",
+  "startDate": "2026-03-01",
+  "weekdays": [1, 3, 5],
+  "startTime": "18:00:00",
+  "endTime": "19:30:00",
+  "count": 20
+}
+```
+
+响应：
+
+```json
+{ "successCount": 18, "failCount": 2,
+  "failures": [{ "date": "2026-03-04", "reason": "老师在该时段已有课程" }] }
+```
+
+`POST /check-conflict` 请求 `{ teacherId, classroom, lessonDate, startTime, endTime, excludeLessonId }`；响应 `{ teacherConflict: bool, classroomConflict: bool, conflicts: [{lessonId, className, startTime, endTime}] }`。
+
+### 2.9 点名 `/edu/attendance`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| GET | `/list-by-lesson?lessonId=` | `edu:attendance:query` |
+| POST | `/check` | `edu:attendance:check` | 单个点名 |
+| POST | `/batch-check` | `edu:attendance:check` | 批量点名 |
+| PUT | `/update-status` | `edu:attendance:update` | 改状态（含冲正） |
+| PUT | `/revoke` | `edu:attendance:revoke` | 撤销 |
+| GET | `/page` | `edu:attendance:query` | 点名记录 |
+| GET | `/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
+
+`POST /batch-check` 请求：
+
+```json
+{
+  "lessonId": 3001,
+  "clientToken": "uuid-xxx",
+  "items": [
+    { "studentId": 5001, "status": 1 },
+    { "studentId": 5002, "status": 3, "remark": "病假" }
+  ]
+}
+```
+
+响应：`{ lessonId, checkedCount, consumeCount, skippedCount }`。
+错误：`1_003_010_003` 重复扣课（幂等命中时返回成功，不报错；仅并发冲突时报）。
+
+### 2.10 课时账户 `/edu/student-course`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| GET | `/list-by-student?studentId=` | `edu:account:query` |
+| GET | `/get?id=` | `edu:account:query` |
+| GET | `/page` | `edu:account:query` |
+| GET | `/consume-page` | `edu:account:query` | 流水分页 |
+| POST | `/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
+| PUT | `/freeze?id=` | `edu:account:freeze` |
+| PUT | `/unfreeze?id=` | `edu:account:freeze` |
+
+`POST /adjust` 请求：`{ studentCourseId, lessons, remark }`（`lessons` 有符号，`remark` 必填）；响应 `Long`（流水 ID）。
+规则：只追加 `type=3` 流水并重算缓存，不改历史流水。
+
+### 2.11 订单 `/edu/order`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:order:create` |
+| PUT | `/update` | `edu:order:update` | 仅待收款可改 |
+| DELETE | `/delete?id=` | `edu:order:delete` | 仅待收款未收款 |
+| GET | `/get?id=` | `edu:order:query` |
+| GET | `/page` | `edu:order:query` |
+| PUT | `/cancel?id=` | `edu:order:update` |
+| GET | `/export` | `edu:order:export` |
+| POST | `/calculate` | `edu:order:query` | 试算应收 |
+
+`POST /create` 请求：
+
+```json
+{
+  "studentId": 5001,
+  "type": 1,
+  "source": 1,
+  "salespersonId": 2001,
+  "dealTime": "2026-03-01 10:00:00",
+  "discountAmount": 200.00,
+  "remark": "",
+  "internalRemark": "",
+  "attachments": [],
+  "clientToken": "uuid-yyy",
+  "items": [
+    { "itemType": 1, "refId": 101, "unitPrice": 200.00, "quantity": 40, "giftQuantity": 2, "discountAmount": 0 },
+    { "itemType": 2, "refId": 501, "unitPrice": 50.00, "quantity": 1, "giftQuantity": 0, "discountAmount": 0 }
+  ]
+}
+```
+
+响应：`{ id, orderNo, receivableAmount }`。
+错误：`1_003_004_002` 课程停用、`1_003_008_002` 金额不一致。
+
+### 2.12 收款 `/edu/payment`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:payment:create` |
+| GET | `/page` | `edu:payment:query` |
+| GET | `/list-by-order?orderId=` | `edu:payment:query` |
+| GET | `/get?id=` | `edu:payment:query` |
+
+`POST /create` 请求：`{ orderId, amount, method, paidTime, transactionNo, remark, clientToken }`；响应 `{ id, paymentNo, orderStatus, paidAmount }`。
+错误：`1_003_009_001` 超过应收。
+
+### 2.13 退费 `/edu/refund`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/create` | `edu:refund:create` |
+| POST | `/preview` | `edu:refund:query` | 试算可退金额 |
+| PUT | `/confirm?id=` | `edu:refund:confirm` |
+| PUT | `/cancel?id=` | `edu:refund:cancel` |
+| GET | `/page` | `edu:refund:query` |
+| GET | `/get?id=` | `edu:refund:query` |
+
+`POST /preview` 请求 `{ orderId, orderItemId }`；响应 `{ remainingLessons, giftRemaining, refundableLessons, unitPrice, refundableAmount, paidAmount, refundedAmount }`。
+`POST /create` 请求 `{ orderId, orderItemId, paymentId, amount, reason, refundTime, clientToken }`。
+错误：`1_003_009_002` / `1_003_009_003`。
+
+### 2.14 对账 `/edu/reconcile`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| POST | `/generate` | `edu:reconcile:generate` |
+| GET | `/page` | `edu:reconcile:query` |
+| GET | `/get?period=` | `edu:reconcile:query` |
+| GET | `/snapshot-page?period=` | `edu:reconcile:query` |
+| PUT | `/confirm?period=` | `edu:reconcile:confirm` |
+| PUT | `/lock?period=` | `edu:reconcile:lock` |
+| GET | `/export?period=` | `edu:reconcile:export` |
+
+`POST /generate` 请求 `{ period: "2026-03" }`；响应 `{ period, accountCount, diffCount, balanceLessons }`。
+错误：`1_003_011_001` 已锁定、`1_003_011_002` 有差异不能确认。
+
+### 2.15 配置 `/edu/config` 与统计 `/edu/stat`
+
+| 方法 | 路径 | 权限 |
+|---|---|---|
+| GET | `/edu/config/list` | `edu:config:query` |
+| PUT | `/edu/config/update` | `edu:config:update` |
+| GET | `/edu/stat/overview` | `edu:stat:query` |
+| GET | `/edu/stat/student-trend` | `edu:stat:query` |
+| GET | `/edu/stat/lesson-consume` | `edu:stat:query` |
+| GET | `/edu/stat/order-amount` | `edu:stat:query` |
+
+`GET /edu/stat/overview` 响应 `{ studentTotal, studentNewThisMonth, classActive, lessonToday, lessonPendingCheck, orderAmountThisMonth, refundAmountThisMonth, followUpOverdue }`。
+
+## 3. 响应 VO 关键字段
+
+`StudentRespVO`：`id, studentNo, name, gender, birthday, mobile, avatar, school, grade, address, idCard, source, intentionLevel, status, trackUserId, trackUserName, learningManagerId, firstTrackTime, lastTrackTime, nextTrackTime, enrollTime, tags, remark, points, createTime, accountSummary（remainingLessons 合计）, guardians[]`
+
+`OrderRespVO`：`id, orderNo, studentId, studentName, type, source, status, totalAmount, discountAmount, receivableAmount, paidAmount, refundAmount, salespersonId, salespersonName, dealTime, remark, internalRemark（需 edu:order:internal）, attachments（需 edu:order:attachment）, items[], payments[], createTime`
+
+`AccountRespVO`：`id, studentId, studentName, courseId, courseName, purchasedLessons, giftLessons, consumedLessons, refundedLessons, expiredLessons, remainingLessons, validFrom, validTo, deductMode, unitPrice, status, createTime`（`unitPrice` 需 `edu:account:query` + `edu:order:internal`）
+
+## 4. 接口层校验清单
+
+每个写接口必须校验：
+
+1. 关联实体存在且属于当前租户（框架自动过滤，找不即 404 语义）
+2. 关联实体状态允许该操作（课程启用、订单未取消、账户未冻结）
+3. 数值边界（金额 > 0、课时 ≥ 0、数量 > 0）
+4. 权限注解存在
+5. 幂等键（创建类）
+
+## 5. 与前端契约的约定
+
+- 枚举值前端用字典或本地常量表映射，后端不返回中文标签（除 `xxxName` 字段）。
+- 分页默认 `pageSize=10`，页面提供 10/20/50，最大 200。
+- 所有 `DELETE` 用 query 参数传 id，不用 body。
+- 列表接口不返回大字段（`images`、`attachments`、`snapshot` 只在详情返回）。

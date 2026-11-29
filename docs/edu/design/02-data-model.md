@@ -1,0 +1,125 @@
+# 02 · 数据模型与迁移
+
+## 1. ER 总览
+
+```mermaid
+erDiagram
+  EDU_STUDENT ||--o{ EDU_STUDENT_GUARDIAN : has
+  EDU_STUDENT ||--o{ EDU_FOLLOW_UP : has
+  EDU_STUDENT ||--o{ EDU_TRIAL : has
+  EDU_STUDENT ||--o{ EDU_CLASS_STUDENT : joins
+  EDU_CLASS ||--o{ EDU_CLASS_STUDENT : contains
+  EDU_COURSE ||--o{ EDU_CLASS : has
+  EDU_CLASS ||--o{ EDU_LESSON : schedules
+  EDU_LESSON ||--o{ EDU_ATTENDANCE : records
+  EDU_STUDENT ||--o{ EDU_ATTENDANCE : attends
+  EDU_STUDENT ||--o{ EDU_ORDER : places
+  EDU_ORDER ||--o{ EDU_ORDER_ITEM : contains
+  EDU_ORDER ||--o{ EDU_PAYMENT : paid_by
+  EDU_ORDER ||--o{ EDU_REFUND : refunded_by
+  EDU_ORDER_ITEM ||--o| EDU_STUDENT_COURSE : generates
+  EDU_STUDENT_COURSE ||--o{ EDU_LESSON_CONSUME : ledger
+  EDU_ATTENDANCE ||--o| EDU_LESSON_CONSUME : triggers
+  EDU_TEACHER ||--o{ EDU_CLASS : teaches
+  EDU_TEACHER ||--o{ EDU_LESSON : teaches
+```
+
+（渲染省略了 `edu_reconcile_*` 与 `edu_tenant_config`，二者无外键关系。）
+
+## 2. 表清单（20 张）
+
+| # | 表 | 说明 | 租户 | 预估量级 |
+|---|---|---|---|---|
+| 1 | `edu_student` | 学员/线索 | 是 | 1 万/租户 |
+| 2 | `edu_student_guardian` | 监护人 | 是 | 2 万 |
+| 3 | `edu_follow_up` | 跟进记录 | 是 | 20 万 |
+| 4 | `edu_trial` | 试听 | 是 | 5 万 |
+| 5 | `edu_teacher` | 老师 | 是 | 200 |
+| 6 | `edu_course` | 课程 | 是 | 100 |
+| 7 | `edu_class` | 班级 | 是 | 2000 |
+| 8 | `edu_class_student` | 班级学员 | 是 | 20 万 |
+| 9 | `edu_lesson` | 课次 | 是 | 20 万 |
+| 10 | `edu_attendance` | 点名 | 是 | 500 万 |
+| 11 | `edu_student_course` | 课时账户 | 是 | 5 万 |
+| 12 | `edu_lesson_consume` | 课消流水 | 是 | 500 万 |
+| 13 | `edu_order` | 订单 | 是 | 20 万 |
+| 14 | `edu_order_item` | 订单明细 | 是 | 50 万 |
+| 15 | `edu_payment` | 收款 | 是 | 30 万 |
+| 16 | `edu_refund` | 退费 | 是 | 2 万 |
+| 17 | `edu_reconcile_batch` | 对账批次 | 是 | 2000 |
+| 18 | `edu_reconcile_snapshot` | 对账快照 | 是 | 50 万 |
+| 19 | `edu_tenant_config` | 教育配置 | 是 | 20 |
+| 20 | `edu_import_log` | 导入日志 | 是 | 1 万 |
+
+**全部 20 张表都带 `tenant_id`，全部 DO 继承 `TenantBaseDO`。** 没有全局表。
+
+## 3. 索引策略
+
+统一原则：
+
+- 唯一索引一律 `(tenant_id, 业务键)`，因为租户内唯一，跨租户可重复。
+- 逻辑删除用 `deleted`，唯一索引**不含** `deleted`（与 yudao 既有表一致）；因此「删除后再建同名」会冲突 —— 处理方式：能复活的场景用复活更新（班级学员、监护人），不能复活的场景在业务层给出明确提示。
+- 高频列表查询按「租户 + 状态 + 时间」建组合索引。
+- 不在 `varchar(500)` 以上的字段建索引。
+
+| 表 | 索引 | 用途 |
+|---|---|---|
+| `edu_student` | `uk_tenant_student_no(tenant_id, student_no)` | 编号唯一 |
+| | `idx_tenant_mobile(tenant_id, mobile)` | 手机号查重/搜索 |
+| | `idx_tenant_status_track(tenant_id, status, track_user_id)` | 列表与分配 |
+| | `idx_tenant_next_track(tenant_id, next_track_time)` | 待办 |
+| `edu_student_guardian` | `idx_tenant_student(tenant_id, student_id)` | 主档详情 |
+| `edu_follow_up` | `idx_tenant_student_time(tenant_id, student_id, create_time)` | 时间轴 |
+| | `idx_tenant_status_plan(tenant_id, status, planned_time)` | 逾期待办 |
+| `edu_trial` | `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_date(tenant_id, trial_date)` | 列表 |
+| `edu_course` | `uk_tenant_code(tenant_id, code)`, `idx_tenant_status(tenant_id, status)` | 唯一 + 下拉 |
+| `edu_class` | `idx_tenant_course(tenant_id, course_id)`, `idx_tenant_status(tenant_id, status)` | 列表 |
+| `edu_class_student` | `uk_tenant_class_student(tenant_id, class_id, student_id)`, `idx_tenant_student(tenant_id, student_id)` | 防重 + 反查 |
+| `edu_lesson` | `idx_tenant_class_date(tenant_id, class_id, lesson_date)`, `idx_tenant_teacher_date(tenant_id, teacher_id, lesson_date)` | 课表 + 冲突检测 |
+| `edu_attendance` | `uk_tenant_lesson_student(tenant_id, lesson_id, student_id)`, `idx_tenant_student_date(tenant_id, student_id, lesson_id)` | 防重 + 学员课表 |
+| `edu_student_course` | `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_valid_to(tenant_id, valid_to, status)` | 详情 + 过期任务 |
+| `edu_lesson_consume` | `uk_tenant_attendance_type(tenant_id, attendance_id, type)`, `idx_tenant_account_time(tenant_id, student_course_id, occurred_time)`, `idx_tenant_student_time(tenant_id, student_id, occurred_time)` | **防重复扣课** + 流水查询 |
+| `edu_order` | `uk_tenant_order_no(tenant_id, order_no)`, `idx_tenant_student(tenant_id, student_id)`, `idx_tenant_status_time(tenant_id, status, deal_time)` | 列表 |
+| `edu_order_item` | `idx_tenant_order(tenant_id, order_id)` | 明细 |
+| `edu_payment` | `uk_tenant_payment_no(tenant_id, payment_no)`, `idx_tenant_order(tenant_id, order_id)`, `idx_tenant_paid_time(tenant_id, paid_time)` | 收款列表 |
+| `edu_refund` | `uk_tenant_refund_no(tenant_id, refund_no)`, `idx_tenant_order(tenant_id, order_id)` | 退费列表 |
+| `edu_reconcile_batch` | `uk_tenant_period(tenant_id, period)` | 月度唯一 |
+| `edu_reconcile_snapshot` | `uk_tenant_period_account(tenant_id, period, student_course_id)` | 快照幂等 |
+| `edu_tenant_config` | `uk_tenant_key(tenant_id, config_key)` | 配置读取 |
+
+关键设计点：`edu_lesson_consume` 的 `uk_tenant_attendance_type(tenant_id, attendance_id, type)` —— MySQL 唯一索引允许多个 NULL，因此非点名来源（购买、调整、退费、过期）的 `attendance_id` 为 NULL 时不受限制，而同一 `attendance_id` 的 `type=1` 只能有一条，**从数据库层面杜绝重复扣课**。
+
+## 4. 迁移脚本
+
+- 位置：`sql/mysql/edu/`
+  - `V1__edu_schema.sql` — 20 张表
+  - `V2__edu_menu_seed.sql` — 菜单与权限点
+  - `V3__edu_dict_seed.sql` — 8 个字典类型与字典项
+  - `V4__edu_config_seed.sql` — 默认配置（可选，按租户初始化）
+- 无 Flyway/Liquibase，手工执行；每个脚本必须**可重复执行**：
+  - 建表用 `CREATE TABLE IF NOT EXISTS`
+  - 索引用「先查 `information_schema.statistics` 再建」或直接内联在建表语句里（推荐，避免二次执行报错）
+  - 种子数据用 `INSERT ... ON DUPLICATE KEY UPDATE` 或 `INSERT IGNORE` + 唯一键
+- 升级脚本命名 `V{n}__{desc}.sql`，只增不改；已发布的脚本永不修改。
+- 回滚：每张表提供 `DROP TABLE IF EXISTS` 的 `down` 注释块（仅供开发环境使用）。
+
+## 5. 多租户落地检查清单
+
+- [ ] 每张表有 `tenant_id bigint NOT NULL DEFAULT 0`
+- [ ] 每个 DO `extends TenantBaseDO`
+- [ ] 每条唯一索引以 `tenant_id` 开头
+- [ ] 每个 Mapper 查询不手写 `tenant_id` 条件（交给拦截器），除非用 `@TenantIgnore` 且有注释说明
+- [ ] 定时任务必须显式遍历租户（Quartz 无线程租户上下文），使用 `TenantUtils.execute(tenantId, ...)`
+- [ ] 缓存键带 `tenantId`
+- [ ] 导出任务按当前租户过滤
+
+## 6. 数据量与容量测算
+
+单租户 1 万学员、2000 班级、20 万课次、500 万点名时：
+
+- `edu_attendance` 约 500 万行 × ~200B ≈ 1GB
+- `edu_lesson_consume` 约 500 万行 × ~250B ≈ 1.2GB
+- 其余表合计 < 1GB
+- 单租户年增约 1.5GB（点名 + 流水为主）
+
+50 个租户同库 ≈ 75GB/年。超过 10 个租户或单表破千万时，触发 D2 的「分库」评估；当前设计已把大表（点名、流水）设计为只追加 + 时间索引，便于按 `occurred_time` 归档。
