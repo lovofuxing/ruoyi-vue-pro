@@ -4,7 +4,7 @@
 
 ## 1. 范围
 
-- 账户：`(student_id, course_id)` 租户内唯一，余额 = 各批次剩余之和（M5）。
+- 账户：`(student_id, course_id, teacher_id)` 租户内唯一，余额 = 各批次剩余之和（M5 + v4.1 修正 3；班课 `teacher_id = 0`）。
 - 批次：一次报名一条入账批次（购买 + 赠送），有效期按批次独立。
 - 流水：购买、上课扣减、撤销、调整、赠送、退费、过期七类，`lessons` 有符号。
 - 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（FR-01）。
@@ -13,15 +13,16 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30124 | 课时账户 | `/account` | `edu:account:query`（PERM-014） |
+| 30124 | 课时账户 | `/finance/account` | `edu:account:query`（PERM-014） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
 | PERM-059 | `edu:account:adjust` | 课时账户调整 |
-| PERM-060 | `edu:account:freeze` | 课时账户freeze |
-| PERM-029 | `edu:student:export` | 课时账户导出 |
+| PERM-061 | `edu:account:freeze` | 课时账户冻结 |
+| PERM-062 | `edu:account:unfreeze` | 课时账户解冻 |
+| PERM-060 | `edu:account:export` | 课时账户导出 |
 
 ## 3. 接口清单
 
@@ -33,9 +34,9 @@
 | API-103 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | 流水分页 |
 | API-104 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
 | API-105 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
-| API-106 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:freeze` | 课时账户unfreeze |
+| API-106 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
 | API-107 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-01`） |
-| API-108 | GET | `/admin-api/edu/account/negative-export` | `edu:student:export` | 欠课时清单导出 |
+| API-108 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时清单导出 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -55,5 +56,5 @@
 
 ## 6. 说明
 
-- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id)` 唯一 + 批次表；迁移方案见 `MIGRATION-NOTES.md`。
+- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id, teacher_id)` 唯一 + 批次表（班课 `teacher_id=0`）；迁移方案见 `MIGRATION-NOTES.md`。
 - 流水表 `edu_lesson_consume` 新增 `batch_id`，历史流水需按订单回填。

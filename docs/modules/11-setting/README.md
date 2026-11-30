@@ -13,13 +13,13 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30141 | 教育设置 | `/config` | `edu:config:query`（PERM-018） |
+| 30141 | 教育设置 | `/setting/config` | `edu:config:query`（PERM-018） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-065 | `edu:config:update` | 教育设置修改 |
+| PERM-067 | `edu:config:update` | 教育设置修改 |
 
 ## 3. 接口清单
 
@@ -36,8 +36,8 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-22 | `edu_tenant_config` | 租户教育配置 | `TenantBaseDO` | 无（一校区=一租户） |
-| TBL-23 | `edu_import_log` | 导入日志 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-21 | `edu_tenant_config` | 租户教育配置 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-22 | `edu_import_log` | 导入日志 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

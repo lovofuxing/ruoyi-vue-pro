@@ -4,7 +4,7 @@
 
 ## 1. 表设计
 
-### TBL-20 `edu_reconcile_batch`
+### TBL-19 `edu_reconcile_batch`
 
 - 说明：对账批次
 - 主键：`id` bigint 自增
@@ -35,7 +35,7 @@
 | 主键 | `PRIMARY` | `id` |
 | 唯一 | `uk_tenant_period` | `tenant_id`, `period` |
 
-### TBL-21 `edu_reconcile_snapshot`
+### TBL-20 `edu_reconcile_snapshot`
 
 - 说明：对账快照
 - 主键：`id` bigint 自增

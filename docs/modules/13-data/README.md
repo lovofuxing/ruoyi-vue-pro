@@ -12,8 +12,8 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30131 | 经营汇总 | `/overview` | `edu:stat:query`（PERM-016） |
-| 30132 | 财务数据 | `/finance-data` | `edu:stat:finance`（PERM-017） |
+| 30131 | 经营汇总 | `/data/overview` | `edu:stat:query`（PERM-016） |
+| 30132 | 财务数据 | `/data/finance-data` | `edu:stat:finance`（PERM-017） |
 
 
 ## 3. 接口清单

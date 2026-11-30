@@ -2,7 +2,7 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-20 edu_reconcile_batch
+-- TBL-19 edu_reconcile_batch
 CREATE TABLE IF NOT EXISTS `edu_reconcile_batch` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `period` char(7) NOT NULL COMMENT '月份 yyyy-MM',
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS `edu_reconcile_batch` (
   UNIQUE KEY `uk_tenant_period` (`tenant_id`, `period`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='对账批次';
 
--- TBL-21 edu_reconcile_snapshot
+-- TBL-20 edu_reconcile_snapshot
 CREATE TABLE IF NOT EXISTS `edu_reconcile_snapshot` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `period` char(7) NOT NULL COMMENT '月份 yyyy-MM',

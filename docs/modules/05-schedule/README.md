@@ -12,7 +12,7 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30114 | 排课管理 | `/lesson` | `edu:lesson:query`（PERM-008） |
+| 30114 | 排课管理 | `/academic/lesson` | `edu:lesson:query`（PERM-008） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 

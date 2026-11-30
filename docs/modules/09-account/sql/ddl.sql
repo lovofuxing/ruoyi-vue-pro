@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `edu_student_course` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `student_id` bigint NOT NULL COMMENT '学员编号',
   `course_id` bigint NOT NULL COMMENT '课程编号',
+  `teacher_id` bigint NOT NULL DEFAULT 0 COMMENT '授课老师；0 = 班课共用账户，私教课按老师各自建账（v4.1 修正 3）',
   `sale_mode` tinyint NOT NULL DEFAULT 1 COMMENT '售卖形态：1课时包 2周期班 3一对一',
   `total_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '累计入账课时（含赠送）',
   `consumed_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '已消耗课时',
@@ -24,7 +25,7 @@ CREATE TABLE IF NOT EXISTS `edu_student_course` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_student_course` (`tenant_id`, `student_id`, `course_id`),
+  UNIQUE KEY `uk_tenant_student_course_teacher` (`tenant_id`, `student_id`, `course_id`, `teacher_id`),
   KEY `idx_tenant_student` (`tenant_id`, `student_id`),
   KEY `idx_tenant_valid` (`tenant_id`, `status`, `remaining_lessons`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学员课时账户';

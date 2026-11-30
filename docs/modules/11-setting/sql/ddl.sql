@@ -2,7 +2,7 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-22 edu_tenant_config
+-- TBL-21 edu_tenant_config
 CREATE TABLE IF NOT EXISTS `edu_tenant_config` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `config_key` varchar(100) NOT NULL COMMENT '配置键',
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `edu_tenant_config` (
   UNIQUE KEY `uk_tenant_key` (`tenant_id`, `config_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='租户教育配置';
 
--- TBL-23 edu_import_log
+-- TBL-22 edu_import_log
 CREATE TABLE IF NOT EXISTS `edu_import_log` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `biz_type` varchar(50) NOT NULL COMMENT '业务类型：student/order/account',

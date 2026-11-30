@@ -15,11 +15,12 @@
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
-| `user_id` | `bigint` | NO | `NULL` | 关联系统用户，非空且租户内唯一 |
-| `name` | `varchar(50)` | NO | `NULL` | 姓名 |
-| `mobile` | `varchar(20)` | NO | `NULL` | 手机号 |
-| `gender` | `tinyint` | NO | `0` | 性别：0未知 1男 2女 |
-| `avatar` | `varchar(512)` | YES | `NULL` | 头像 |
+| `user_id` | `bigint` | NO | `NULL` | 关联系统用户，非空且租户内唯一（身份信息读 system_users） |
+| `entry_date` | `date` | YES | `NULL` | 入职日期 |
+| `teacher_level` | `tinyint` | NO | `1` | 教师级别：1初级 2中级 3高级 |
+| `teach_course_ids` | `varchar(500)` | YES | `NULL` | 可授课程 id，逗号分隔 |
+| `fee_standard` | `decimal(12,2)` | NO | `0.00` | 课时费标准 |
+| `settle_method` | `tinyint` | NO | `1` | 结算方式：1按课时 2按月 |
 | `subject` | `varchar(100)` | YES | `NULL` | 科目（字典 edu_subject，多选逗号分隔） |
 | `intro` | `varchar(500)` | YES | `NULL` | 简介 |
 | `sort` | `int` | NO | `0` | 排序 |
@@ -61,4 +62,4 @@
 
 ## 4. 与其他模块的约束
 
-- M3 变更：`user_id` 由可空改为 NOT NULL 并加唯一键，属于破坏性变更，迁移脚本见 `sql/ddl.sql` 注释与 `MIGRATION-NOTES.md` M3。
+- M3 + v4.1 修正 1：`user_id` 非空且唯一，`name/mobile/gender/avatar` 四列从老师表移除，身份信息统一读 `system_users`；迁移见 `MIGRATION-NOTES.md` M3。

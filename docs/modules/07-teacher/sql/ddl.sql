@@ -5,11 +5,12 @@
 -- TBL-11 edu_teacher
 CREATE TABLE IF NOT EXISTS `edu_teacher` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `user_id` bigint NOT NULL COMMENT '关联系统用户，非空且租户内唯一',
-  `name` varchar(50) NOT NULL COMMENT '姓名',
-  `mobile` varchar(20) NOT NULL COMMENT '手机号',
-  `gender` tinyint NOT NULL DEFAULT 0 COMMENT '性别：0未知 1男 2女',
-  `avatar` varchar(512) NULL DEFAULT NULL COMMENT '头像',
+  `user_id` bigint NOT NULL COMMENT '关联系统用户，非空且租户内唯一（身份信息读 system_users）',
+  `entry_date` date NULL DEFAULT NULL COMMENT '入职日期',
+  `teacher_level` tinyint NOT NULL DEFAULT 1 COMMENT '教师级别：1初级 2中级 3高级',
+  `teach_course_ids` varchar(500) NULL DEFAULT NULL COMMENT '可授课程 id，逗号分隔',
+  `fee_standard` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT '课时费标准',
+  `settle_method` tinyint NOT NULL DEFAULT 1 COMMENT '结算方式：1按课时 2按月',
   `subject` varchar(100) NULL DEFAULT NULL COMMENT '科目（字典 edu_subject，多选逗号分隔）',
   `intro` varchar(500) NULL DEFAULT NULL COMMENT '简介',
   `sort` int NOT NULL DEFAULT 0 COMMENT '排序',

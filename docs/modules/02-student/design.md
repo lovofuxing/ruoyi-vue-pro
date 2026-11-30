@@ -15,7 +15,7 @@
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
-| `student_no` | `varchar(32)` | NO | `NULL` | 学员编号，租户内唯一 |
+| `student_no` | `varchar(32)` | YES | `NULL` | 业务编号（OP-01 待定；甲案不设编号，对外显示姓名 + 手机号后 4 位） |
 | `name` | `varchar(50)` | NO | `NULL` | 姓名 |
 | `gender` | `tinyint` | NO | `0` | 性别：0未知 1男 2女 |
 | `birthday` | `date` | YES | `NULL` | 生日 |
@@ -82,31 +82,6 @@
 | 主键 | `PRIMARY` | `id` |
 | 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
 
-### TBL-19 `edu_student_no_seq`
-
-- 说明：学员编号序列
-- 主键：`id` bigint 自增
-- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
-- 校区字段：无（一校区 = 一个租户，D-02）
-- DO：`StudentNoSeqDO extends TenantBaseDO`
-
-| 字段名 | 类型 | 可空 | 默认值 | 说明 |
-|---|---|---|---|---|
-| `id` | `bigint` | NO | `NULL` | 编号 |
-| `year` | `int` | NO | `NULL` | 入学年份 |
-| `current_no` | `int` | NO | `0` | 当年已用最大序号 |
-| `creator` | `varchar(64)` | YES | `''` | 创建者 |
-| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
-| `updater` | `varchar(64)` | YES | `''` | 更新者 |
-| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
-| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
-| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
-
-| 类型 | 索引名 | 列 |
-|---|---|---|
-| 主键 | `PRIMARY` | `id` |
-| 唯一 | `uk_tenant_year` | `tenant_id`, `year` |
-
 ## 2. 接口契约
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
@@ -147,15 +122,29 @@
 
 ## 4. 与其他模块的约束
 
-- 学员编号规则见 D-19，默认新 A（`20260001`），最终选项待 Jonny 拍板（OP-01）。
+- 学员编号规则见 D-19：推荐甲案（不设业务编号），默认 `student.no.rule = none`；乙/丙两案待 Jonny 拍板（OP-01）。
 - 敏感字段定义见 `cross/02-permissions.md` 的字段级权限一节。
 
-## 5. 学员编号生成（M10 / D-19 / OP-01）
+## 5. 学员编号方案（OP-01 待拍板，本轮不实现取号）
 
-- 规则配置：`student.no.rule`，默认 `{yyyy}{seq4}`，生成 8 位纯数字，例如 2026 年第 1 个学员 `20260001`；可改 `{yyyy}{seq5}`。
-- 取号表：`edu_student_no_seq(tenant_id, year, current_no)`，唯一键 `(tenant_id, year)`。
-- 取号语句（同一事务内）：`INSERT INTO edu_student_no_seq(tenant_id, year, current_no) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE current_no = current_no + 1;` 再 `SELECT current_no`，禁止 `max(student_no) + 1`。
-- 年份取建档日期所在年；每年序号从 1 开始，年内超过 9999 返回 `STUDENT_NO_YEAR_EXHAUSTED` 1_003_001_005。
-- 改规则不回溯：存量编号不变，新编号按新规则生成。
+v4.1 修正 2 已作废原 A/B/C 三案，改为下列三选一；文档按推荐甲案书写，不预置实现。
 
-> `OP-01`：最终选 `20260001`（默认）/ `S20260001` / `202600001`，Jonny 一句话可改；改规则只影响新学员。
+| 方案 | 做法 | 优点 | 缺点 |
+|---|---|---|---|
+| 甲（推荐） | 不设业务编号，对外显示「姓名 + 手机号后 4 位」，导出带 `id` | 零规则、零维护、永不重号 | 口头念不出来 |
+| 乙 | `S` + 6 位全局自增：`S100001` | 无横杠、无机构码、可口头念、永不重号 | 看不出入学时间 |
+| 丙 | 年份 + 4 位：`20260001` | 一眼看出哪年入学 | 跨年序号重置，按年分段 |
+
+### 5.1 甲案（当前文档口径）
+
+- `edu_student.student_no` 保留为空列，不写入；列表、详情、打印统一显示 `name` + `mobile` 后 4 位。
+- 识别与查重：姓名 + 手机号；导出附 `id`（主键）。
+- 不新增序列表、不新增取号任务、不需要 `student.no.rule` 以外的任何配置。
+
+### 5.2 若改选乙或丙
+
+- 需新增取号表（`(tenant_id, year)` 或 `(tenant_id)` 唯一）与取号服务，禁止 `max(student_no) + 1`；
+- `student.no.rule` 由 `none` 改为 `S{seq6}` 或 `{yyyy}{seq4}`，只对新学员生效；
+- 该表与取号逻辑属后续轮次变更，本轮不建表、不写 SQL。
+
+> `OP-01`：甲 / 乙 / 丙 由 Jonny 选定；默认值 `none` 只代表推荐甲案。

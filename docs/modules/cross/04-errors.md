@@ -1,4 +1,4 @@
-# 错误码总表（57 条）
+# 错误码总表（58 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -30,6 +30,7 @@
 | `CLASS_STUDENT_DUPLICATE` | `1_003_005_001` | 学员已在该班级 | 班级 |
 | `CLASS_FULL` | `1_003_005_002` | 班级人数已满 | 班级 |
 | `CLASS_STUDENT_NOT_EXISTS` | `1_003_005_003` | 班级学员不存在 | 班级 |
+| `CLASS_STATUS_INVALID` | `1_003_005_004` | 班级当前状态不允许该操作 | 班级 |
 | `LESSON_NOT_EXISTS` | `1_003_006_000` | 课次不存在 | 排课 |
 | `LESSON_TEACHER_CONFLICT` | `1_003_006_001` | 老师在该时段已有课程 | 排课 |
 | `LESSON_CLASSROOM_CONFLICT` | `1_003_006_002` | 教室在该时段已被占用 | 排课 |

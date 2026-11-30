@@ -5,7 +5,7 @@
 -- TBL-03 edu_student
 CREATE TABLE IF NOT EXISTS `edu_student` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `student_no` varchar(32) NOT NULL COMMENT '学员编号，租户内唯一',
+  `student_no` varchar(32) NULL DEFAULT NULL COMMENT '业务编号（OP-01 待定；甲案不设编号，对外显示姓名 + 手机号后 4 位）',
   `name` varchar(50) NOT NULL COMMENT '姓名',
   `gender` tinyint NOT NULL DEFAULT 0 COMMENT '性别：0未知 1男 2女',
   `birthday` date NULL DEFAULT NULL COMMENT '生日',
@@ -59,18 +59,3 @@ CREATE TABLE IF NOT EXISTS `edu_student_guardian` (
   PRIMARY KEY (`id`),
   KEY `idx_tenant_student` (`tenant_id`, `student_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学员监护人';
-
--- TBL-19 edu_student_no_seq
-CREATE TABLE IF NOT EXISTS `edu_student_no_seq` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `year` int NOT NULL COMMENT '入学年份',
-  `current_no` int NOT NULL DEFAULT 0 COMMENT '当年已用最大序号',
-  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_year` (`tenant_id`, `year`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学员编号序列';

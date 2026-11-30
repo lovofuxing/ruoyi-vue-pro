@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS `edu_class_student` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `class_id` bigint NOT NULL COMMENT '班级编号',
   `student_id` bigint NOT NULL COMMENT '学员编号',
+  `consume_course_id` bigint NOT NULL DEFAULT 0 COMMENT '默认消费课程：点名按此课程扣课',
+  `reason` tinyint NOT NULL DEFAULT 1 COMMENT '入班原因：1报名 2补课 3试听 4转班',
   `join_date` date NOT NULL COMMENT '入班日期',
   `quit_date` date NULL DEFAULT NULL COMMENT '退班/转班日期',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：1在读 2已转班 3已退班',

@@ -1,4 +1,4 @@
-# 权限点总表（PERM-001 – PERM-065）
+# 权限点总表（PERM-001 – PERM-067）
 
 规则：权限码格式 `edu:<资源>:<动作>`；权限点由菜单种子 `system_menu.permission` 唯一定义，接口上的 `@PreAuthorize("@ss.hasPermission('...')")` 必须与之一致。新增权限点须同时改本表、`03-menu.md` 与 `sql/V1__edu_menu_seed.sql`，三处不一致视为未定稿。
 
@@ -63,12 +63,14 @@
 | `PERM-057` | `edu:refund:confirm` | 确认 | 按钮 | `30239` |
 | `PERM-058` | `edu:refund:create` | 新增 | 按钮 | `30240` |
 | `PERM-059` | `edu:account:adjust` | 调整 | 按钮 | `30241` |
-| `PERM-060` | `edu:account:freeze` | freeze | 按钮 | `30242` |
-| `PERM-061` | `edu:reconcile:confirm` | 确认 | 按钮 | `30243` |
-| `PERM-062` | `edu:reconcile:export` | 导出 | 按钮 | `30244` |
-| `PERM-063` | `edu:reconcile:generate` | 生成 | 按钮 | `30245` |
-| `PERM-064` | `edu:reconcile:lock` | 锁定 | 按钮 | `30246` |
-| `PERM-065` | `edu:config:update` | 修改 | 按钮 | `30247` |
+| `PERM-060` | `edu:account:export` | 导出 | 按钮 | `30242` |
+| `PERM-061` | `edu:account:freeze` | 冻结 | 按钮 | `30243` |
+| `PERM-062` | `edu:account:unfreeze` | 解冻 | 按钮 | `30244` |
+| `PERM-063` | `edu:reconcile:confirm` | 确认 | 按钮 | `30245` |
+| `PERM-064` | `edu:reconcile:export` | 导出 | 按钮 | `30246` |
+| `PERM-065` | `edu:reconcile:generate` | 生成 | 按钮 | `30247` |
+| `PERM-066` | `edu:reconcile:lock` | 锁定 | 按钮 | `30248` |
+| `PERM-067` | `edu:config:update` | 修改 | 按钮 | `30249` |
 
 ## 角色矩阵
 

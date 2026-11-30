@@ -2,11 +2,12 @@
 
 ## 1. 业务目标
 
-老师档案 = 系统用户：创建老师即创建 `system_users` 账号（手机号为登录名），并授予默认角色 `edu_teacher`（M3）。
+老师档案 = 系统用户的扩展资料（v4.1 修正 1）：`edu_teacher` 只存入职日期、教师级别、可授科目/课程、课时费标准、结算方式、教师状态。
 
 ## 2. 范围
 
-- 老师档案 = 系统用户：创建老师即创建 `system_users` 账号（手机号为登录名），并授予默认角色 `edu_teacher`（M3）。
+- 老师档案 = 系统用户的扩展资料（v4.1 修正 1）：`edu_teacher` 只存入职日期、教师级别、可授科目/课程、课时费标准、结算方式、教师状态。
+- 身份信息（姓名、手机号、头像、账号状态）只读 `system_users`，老师表不重复存；创建老师 = 创建系统用户 + 建一行扩展资料。
 - 同一用户可同时是老师与教务（Q3 已定），角色可叠加。
 - 停用/离职：停用系统用户、保留老师档案与历史排课。
 - 授课安排：按老师查看课表（只读聚合 05 课次）。
@@ -15,7 +16,7 @@
 
 | 编号 | 功能 | 对应验收 |
 |---|---|---|
-| FR-07-01 | 新增老师：姓名、手机号、性别、科目、简介必填项按字段表；同时创建系统用户，登录名 = 手机号，初始密码由管理端设置。 | AC-07-01 |
+| FR-07-01 | 新增老师：先选已有系统用户或新建系统用户（姓名、手机号为用户字段），再填扩展资料（入职日期、教师级别、可授科目/课程、课时费标准、结算方式）；老师表不存姓名与手机号。 | AC-07-01 |
 | FR-07-02 | `user_id` 非空且租户内唯一（`uk_tenant_user`），同一用户不能绑定两个老师档案。 | AC-07-02 |
 | FR-07-03 | 角色叠加：老师可再授予 `edu_academic`，两角色权限取并集。 | AC-07-03 |
 | FR-07-04 | 停用老师：`status=1` 且停用关联系统用户；停用后不可排新课，历史课次与课酬不变。 | AC-07-04 |
@@ -29,11 +30,12 @@
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
-| `user_id` | `bigint` | NO | `NULL` | 关联系统用户，非空且租户内唯一 |
-| `name` | `varchar(50)` | NO | `NULL` | 姓名 |
-| `mobile` | `varchar(20)` | NO | `NULL` | 手机号 |
-| `gender` | `tinyint` | NO | `0` | 性别：0未知 1男 2女 |
-| `avatar` | `varchar(512)` | YES | `NULL` | 头像 |
+| `user_id` | `bigint` | NO | `NULL` | 关联系统用户，非空且租户内唯一（身份信息读 system_users） |
+| `entry_date` | `date` | YES | `NULL` | 入职日期 |
+| `teacher_level` | `tinyint` | NO | `1` | 教师级别：1初级 2中级 3高级 |
+| `teach_course_ids` | `varchar(500)` | YES | `NULL` | 可授课程 id，逗号分隔 |
+| `fee_standard` | `decimal(12,2)` | NO | `0.00` | 课时费标准 |
+| `settle_method` | `tinyint` | NO | `1` | 结算方式：1按课时 2按月 |
 | `subject` | `varchar(100)` | YES | `NULL` | 科目（字典 edu_subject，多选逗号分隔） |
 | `intro` | `varchar(500)` | YES | `NULL` | 简介 |
 | `sort` | `int` | NO | `0` | 排序 |
@@ -55,7 +57,7 @@ flowchart LR
 
 | 编号 | 验收标准 |
 |---|---|
-| AC-07-01 | 新增老师后，`system_users` 出现同手机号账号，`edu_teacher.user_id` 指向该账号。 |
+| AC-07-01 | 新增老师后，`system_users` 出现同手机号账号，`edu_teacher` 只有一行扩展资料（无姓名、手机号、头像列），列表姓名与手机号来自 `system_users`。 |
 | AC-07-02 | 把同一系统用户绑定到第二个老师档案返回 `TEACHER_USER_DUPLICATE` 1_003_013_002。 |
 | AC-07-03 | 同一用户同时授予老师与教务角色后，可访问点名与学员管理两个菜单。 |
 | AC-07-04 | 停用老师后对其排课返回 `TEACHER_NOT_EXISTS`（服务层按停用过滤）。 |
@@ -68,4 +70,4 @@ flowchart LR
 
 ## 8. 待决项与说明
 
-- M3 变更：`user_id` 由可空改为 NOT NULL 并加唯一键，属于破坏性变更，迁移脚本见 `sql/ddl.sql` 注释与 `MIGRATION-NOTES.md` M3。
+- M3 + v4.1 修正 1：`user_id` 非空且唯一，`name/mobile/gender/avatar` 四列从老师表移除，身份信息统一读 `system_users`；迁移见 `MIGRATION-NOTES.md` M3。

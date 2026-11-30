@@ -13,16 +13,16 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30125 | 课时对账 | `/reconcile` | `edu:reconcile:query`（PERM-015） |
+| 30125 | 课时对账 | `/finance/reconcile` | `edu:reconcile:query`（PERM-015） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-063 | `edu:reconcile:generate` | 课时对账生成 |
-| PERM-061 | `edu:reconcile:confirm` | 课时对账确认 |
-| PERM-064 | `edu:reconcile:lock` | 课时对账锁定 |
-| PERM-062 | `edu:reconcile:export` | 课时对账导出 |
+| PERM-065 | `edu:reconcile:generate` | 课时对账生成 |
+| PERM-063 | `edu:reconcile:confirm` | 课时对账确认 |
+| PERM-066 | `edu:reconcile:lock` | 课时对账锁定 |
+| PERM-064 | `edu:reconcile:export` | 课时对账导出 |
 
 ## 3. 接口清单
 
@@ -42,8 +42,8 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-20 | `edu_reconcile_batch` | 对账批次 | `TenantBaseDO` | 无（一校区=一租户） |
-| TBL-21 | `edu_reconcile_snapshot` | 对账快照 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-19 | `edu_reconcile_batch` | 对账批次 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-20 | `edu_reconcile_snapshot` | 对账快照 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

@@ -17,6 +17,7 @@
 | `id` | `bigint` | NO | `NULL` | 编号 |
 | `student_id` | `bigint` | NO | `NULL` | 学员编号 |
 | `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `teacher_id` | `bigint` | NO | `0` | 授课老师；0 = 班课共用账户，私教课按老师各自建账（v4.1 修正 3） |
 | `sale_mode` | `tinyint` | NO | `1` | 售卖形态：1课时包 2周期班 3一对一 |
 | `total_lessons` | `decimal(8,1)` | NO | `0.0` | 累计入账课时（含赠送） |
 | `consumed_lessons` | `decimal(8,1)` | NO | `0.0` | 已消耗课时 |
@@ -37,7 +38,7 @@
 | 类型 | 索引名 | 列 |
 |---|---|---|
 | 主键 | `PRIMARY` | `id` |
-| 唯一 | `uk_tenant_student_course` | `tenant_id`, `student_id`, `course_id` |
+| 唯一 | `uk_tenant_student_course_teacher` | `tenant_id`, `student_id`, `course_id`, `teacher_id` |
 | 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
 | 普通 | `idx_tenant_valid` | `tenant_id`, `status`, `remaining_lessons` |
 
@@ -138,9 +139,9 @@
 | API-103 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
 | API-104 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
 | API-105 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
-| API-106 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
+| API-106 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
 | API-107 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-01`） |
-| API-108 | GET | `/admin-api/edu/account/negative-export` | `edu:student:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
+| API-108 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 
@@ -167,7 +168,7 @@
 
 ## 4. 与其他模块的约束
 
-- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id)` 唯一 + 批次表；迁移方案见 `MIGRATION-NOTES.md`。
+- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id, teacher_id)` 唯一 + 批次表（班课 `teacher_id=0`）；迁移方案见 `MIGRATION-NOTES.md`。
 - 流水表 `edu_lesson_consume` 新增 `batch_id`，历史流水需按订单回填。
 
 ## 5. 账户模型与扣课顺序（M5 / M6 / D-04 / D-16）
@@ -180,8 +181,8 @@
 
 ### 5.2 扣课判定链（唯一口径）
 
-1. 在账户 `(student_id, course_id)` 内取 `status = 1 有效` 且 `remaining_lessons > 0` 且未过期的批次。
-2. `account.gift.deduct-last = true`（默认）时，赠送批次（`batch_type = 2 赠送`）整体排到最后；为 `false` 时与购买批次一起排序。
+1. 在账户 `(student_id, course_id, teacher_id)` 内取 `status = 1 有效` 且 `remaining_lessons > 0` 且未过期的批次；班课账户 `teacher_id = 0`，私教账户按老师各自独立。
+2. `account.gift.deduct-last = true`（默认）时，赠送批次（`source = 2 赠送`）整体排到最后；为 `false` 时与购买批次一起排序。
 3. 其余批次按 `account.deduct.order` 排序：`expire_first`（默认）= `valid_to` 升序、NULL 最后；`enroll_first` = 入账时间升序。
 4. 同排序键按批次 id 升序，逐批扣减直到扣完本次课时。
 5. 余额不足：`attendance.allow-negative = true` 时允许扣成负数并写 `negative_since`；为 `false` 时返回 `ACCOUNT_INSUFFICIENT` 1_003_010_001。
@@ -195,4 +196,10 @@
 ### 5.4 退费与过期
 
 - 退费：按批次倒序作废（先扣最后入账的批次），写 `type = 5 退费` 负流水，`refunded_lessons` 累加。
-- 过期：每日 01:00 `eduBatchExpireJob` 把 `valid_to < 今天` 的批次置为已过期，写 `type = 6 过期` 负流水，`account.expire.auto` 控制是否自动执行。
+- 过期：每日 01:00 `eduAccountExpireJob` 把 `valid_to < 今天` 的批次置为已过期，写 `type = 6 过期` 负流水，`account.expire.auto` 控制是否自动执行；全系统只有这一个过期任务。
+
+### 5.5 班课与私教账户
+
+- 班课：`teacher_id = 0`，一个学员一门课一条账户，教师变动不影响余额。
+- 私教：`teacher_id` = 授课老师，同一门课不同老师各自一条账户、各自扣课（v4.1 修正 3）。
+- 开单时账户键由「学员 + 课程 + 老师」确定；形态互斥只在这个键内判断（v4.1 修正 5）。

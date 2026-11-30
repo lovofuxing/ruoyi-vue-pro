@@ -7,15 +7,15 @@
 - 订单：开单、明细、整单折扣、作废、导出；一个订单可含多门课程。
 - 收款：按订单多次收款，支持部分收款；收款后按 `order.auto-create-account` 自动建账户与批次。
 - 退费：90 天窗口（`refund.max-days`）、实收基数、按课时折算；审批开关 `refund.need-approve`（默认关闭，D-13）。
-- 售卖形态互斥：同一学员同一课程不得混搭课时包/周期班/一对一（D-17）。
+- 售卖形态互斥范围 = 同一账户内不能混（v4.1 修正 5 / D-17）：同一门课的不同老师、不同形态可各自建账户。
 
 ## 2. 菜单与权限点
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30121 | 订单管理 | `/order` | `edu:order:query`（PERM-011） |
-| 30122 | 收款管理 | `/payment` | `edu:payment:query`（PERM-012） |
-| 30123 | 退费管理 | `/refund` | `edu:refund:query`（PERM-013） |
+| 30121 | 订单管理 | `/finance/order` | `edu:order:query`（PERM-011） |
+| 30122 | 收款管理 | `/finance/payment` | `edu:payment:query`（PERM-012） |
+| 30123 | 退费管理 | `/finance/refund` | `edu:refund:query`（PERM-013） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 

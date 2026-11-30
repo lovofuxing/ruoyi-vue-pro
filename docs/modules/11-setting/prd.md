@@ -23,7 +23,7 @@
 
 ## 4. 字段清单
 
-### TBL-22 `edu_tenant_config`
+### TBL-21 `edu_tenant_config`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@
 | `value` | `varchar(500)` | NO | `NULL` | 配置值 |
 | `remark` | `varchar(500)` | YES | `NULL` | 说明 |
 
-### TBL-23 `edu_import_log`
+### TBL-22 `edu_import_log`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -90,7 +90,7 @@ flowchart LR
 | 3 | 租户教育配置 | `edu_tenant_config` | 18 项 | `(tenant_id, config_key)` | 登记 |
 | 4 | 字典类型 | `system_dict_type` | 0 项（全局共 8 类，不按租户复制） | — | M1 后取消 |
 | 5 | 字典项 | `system_dict_data` | 0 项（全局共 54 项，不按租户复制） | — | M1 后取消 |
-| 6 | 菜单 | `system_menu` | 0 项（全局 76 行，靠套餐裁剪） | — | M1 后取消 |
+| 6 | 菜单 | `system_menu` | 0 项（全局 78 行，靠套餐裁剪） | — | M1 后取消 |
 | 7 | 管理员账号 | `system_users` | 1 个 | 框架开通流程已有 | 不重复做 |
 
 角色清单：
@@ -117,7 +117,7 @@ flowchart LR
 
 | 配置键 | 默认值 | 取值范围 | 说明 | 决策 | 分组 |
 |---|---|---|---|---|---|
-| `student.no.rule` | `{yyyy}{seq4}` | 4 位入学年 + 4 位年内序号；可选 {yyyy}{seq5} | 学员编号生成规则，改后只对新学员生效 | `D-19` | 编号规则 |
+| `student.no.rule` | `none` | none / S{seq6} / {yyyy}{seq4} | 业务编号规则；默认 none（OP-01 推荐甲案，不设业务编号）；选乙/丙再启用取号 | `D-19` | 编号规则 |
 | `account.deduct.order` | `expire_first` | expire_first / enroll_first | 批次扣减顺序：先到期 / 先入账 | `D-04` | 扣课与账户 |
 | `account.gift.deduct-last` | `true` | true / false | 赠课批次是否最后扣 | `D-04` | 扣课与账户 |
 | `attendance.allow-negative` | `true` | true / false | 余额不足时是否允许扣成负数 | `D-05` | 扣课与账户 |

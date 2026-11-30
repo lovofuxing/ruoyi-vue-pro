@@ -13,10 +13,10 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30101 | 线索管理 | `/lead` | `edu:student:pool:query`（PERM-001） |
-| 30102 | 跟进管理 | `/follow-up` | `edu:follow-up:query`（PERM-002） |
-| 30103 | 试听记录 | `/trial` | `edu:trial:query`（PERM-003） |
-| 30104 | 预警提醒 | `/warning` | `edu:warning:query`（PERM-004） |
+| 30101 | 线索管理 | `/sale/lead` | `edu:student:pool:query`（PERM-001） |
+| 30102 | 跟进管理 | `/sale/follow-up` | `edu:follow-up:query`（PERM-002） |
+| 30103 | 试听记录 | `/sale/trial` | `edu:trial:query`（PERM-003） |
+| 30104 | 预警提醒 | `/sale/warning` | `edu:warning:query`（PERM-004） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
@@ -72,5 +72,5 @@
 
 ## 6. 说明
 
-- 线索与学员同表（D-01），`edu_student` 的学员编号规则对线索同样生效。
+- 线索与学员同表（D-01）；学员编号方案见 OP-01（推荐甲案：不设业务编号）。
 - 本模块不建自己的学员表，只读写 `edu_student` / `edu_student_guardian`（属于 02 模块）。

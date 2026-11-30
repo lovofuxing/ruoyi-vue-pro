@@ -2,11 +2,11 @@
 
 ## 1. 业务目标
 
-账户：`(student_id, course_id)` 租户内唯一，余额 = 各批次剩余之和（M5）。
+账户：`(student_id, course_id, teacher_id)` 租户内唯一，余额 = 各批次剩余之和（M5 + v4.1 修正 3；班课 `teacher_id = 0`）。
 
 ## 2. 范围
 
-- 账户：`(student_id, course_id)` 租户内唯一，余额 = 各批次剩余之和（M5）。
+- 账户：`(student_id, course_id, teacher_id)` 租户内唯一，余额 = 各批次剩余之和（M5 + v4.1 修正 3；班课 `teacher_id = 0`）。
 - 批次：一次报名一条入账批次（购买 + 赠送），有效期按批次独立。
 - 流水：购买、上课扣减、撤销、调整、赠送、退费、过期七类，`lessons` 有符号。
 - 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（FR-01）。
@@ -15,13 +15,13 @@
 
 | 编号 | 功能 | 对应验收 |
 |---|---|---|
-| FR-09-01 | 账户唯一：同一学员同一课程只有一条账户，重复报名自动汇总到同一账户（R1）。 | AC-09-01 |
+| FR-09-01 | 账户唯一：同一学员 + 同一课程 + 同一老师只有一条账户；班课按 `teacher_id = 0` 共用一条，私教课按老师各自建账；重复报名自动汇总到同一账户（R1）。 | AC-09-01 |
 | FR-09-02 | 入账批次：每笔报名生成一条批次，批次有独立有效期与剩余课时；账户余额 = Σ 有效批次剩余。 | AC-09-02 |
 | FR-09-03 | 扣课顺序（M6/D-04）：① 赠课批次按 `account.gift.deduct-last` 决定是否最后扣（默认 true）→ ② 到期日早的批次优先（空有效期视为永久、排最后）→ ③ 同到期日按入账先后。 | AC-09-03、AC-09-04 |
 | FR-09-04 | 负课时：`attendance.allow-negative=true` 时余额可为负，首次转负写 `negative_since`，回正清空。 | AC-09-05 |
 | FR-09-05 | 冻结/解冻：`status=5 冻结` 的账户不可扣课，扣课返回 `ACCOUNT_FROZEN`。 | AC-09-06 |
 | FR-09-06 | 手工调整：`edu:account:adjust` 权限可加/减课时，必须填备注，写 `type=3` 流水。 | AC-09-07 |
-| FR-09-07 | 过期：每日 03:10 由 `eduAccountExpireJob` 把到期批次剩余置 0 并写 `type=6` 流水。 | AC-09-08 |
+| FR-09-07 | 过期：每日 01:00 由 `eduAccountExpireJob` 把到期批次剩余置 0 并写 `type=6` 流水（全系统只此一个过期任务）。 | AC-09-08 |
 | FR-09-08 | 欠课时清单：`remaining_lessons < 0` 分页查询，按剩余课时升序；导出受 2000 行上限约束。 | AC-09-09 |
 
 ## 4. 字段清单
@@ -33,6 +33,7 @@
 | `id` | `bigint` | NO | `NULL` | 编号 |
 | `student_id` | `bigint` | NO | `NULL` | 学员编号 |
 | `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `teacher_id` | `bigint` | NO | `0` | 授课老师；0 = 班课共用账户，私教课按老师各自建账（v4.1 修正 3） |
 | `sale_mode` | `tinyint` | NO | `1` | 售卖形态：1课时包 2周期班 3一对一 |
 | `total_lessons` | `decimal(8,1)` | NO | `0.0` | 累计入账课时（含赠送） |
 | `consumed_lessons` | `decimal(8,1)` | NO | `0.0` | 已消耗课时 |
@@ -126,5 +127,5 @@ flowchart LR
 
 ## 8. 待决项与说明
 
-- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id)` 唯一 + 批次表；迁移方案见 `MIGRATION-NOTES.md`。
+- M5 是破坏性重构：旧表一订单一账户，新表 `(student_id, course_id, teacher_id)` 唯一 + 批次表（班课 `teacher_id=0`）；迁移方案见 `MIGRATION-NOTES.md`。
 - 流水表 `edu_lesson_consume` 新增 `batch_id`，历史流水需按订单回填。

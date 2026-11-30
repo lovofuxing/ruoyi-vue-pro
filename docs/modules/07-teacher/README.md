@@ -4,7 +4,8 @@
 
 ## 1. 范围
 
-- 老师档案 = 系统用户：创建老师即创建 `system_users` 账号（手机号为登录名），并授予默认角色 `edu_teacher`（M3）。
+- 老师档案 = 系统用户的扩展资料（v4.1 修正 1）：`edu_teacher` 只存入职日期、教师级别、可授科目/课程、课时费标准、结算方式、教师状态。
+- 身份信息（姓名、手机号、头像、账号状态）只读 `system_users`，老师表不重复存；创建老师 = 创建系统用户 + 建一行扩展资料。
 - 同一用户可同时是老师与教务（Q3 已定），角色可叠加。
 - 停用/离职：停用系统用户、保留老师档案与历史排课。
 - 授课安排：按老师查看课表（只读聚合 05 课次）。
@@ -13,7 +14,7 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30116 | 老师管理 | `/teacher` | `edu:teacher:query`（PERM-010） |
+| 30116 | 老师管理 | `/academic/teacher` | `edu:teacher:query`（PERM-010） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
@@ -50,4 +51,4 @@
 
 ## 6. 说明
 
-- M3 变更：`user_id` 由可空改为 NOT NULL 并加唯一键，属于破坏性变更，迁移脚本见 `sql/ddl.sql` 注释与 `MIGRATION-NOTES.md` M3。
+- M3 + v4.1 修正 1：`user_id` 非空且唯一，`name/mobile/gender/avatar` 四列从老师表移除，身份信息统一读 `system_users`；迁移见 `MIGRATION-NOTES.md` M3。

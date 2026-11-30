@@ -13,7 +13,7 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30115 | 点名考勤 | `/attendance` | `edu:attendance:query`（PERM-009） |
+| 30115 | 点名考勤 | `/academic/attendance` | `edu:attendance:query`（PERM-009） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 

@@ -4,7 +4,7 @@
 
 ## 1. 表设计
 
-### TBL-22 `edu_tenant_config`
+### TBL-21 `edu_tenant_config`
 
 - 说明：租户教育配置
 - 主键：`id` bigint 自增
@@ -31,7 +31,7 @@
 | 主键 | `PRIMARY` | `id` |
 | 唯一 | `uk_tenant_key` | `tenant_id`, `config_key` |
 
-### TBL-23 `edu_import_log`
+### TBL-22 `edu_import_log`
 
 - 说明：导入日志
 - 主键：`id` bigint 自增
