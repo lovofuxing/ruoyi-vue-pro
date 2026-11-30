@@ -17,10 +17,9 @@
 | `id` | `bigint` | NO | `NULL` | 编号 |
 | `name` | `varchar(100)` | NO | `NULL` | 课程名称 |
 | `code` | `varchar(50)` | YES | `NULL` | 课程编码，租户内唯一 |
-| `class_type` | `tinyint` | NO | `2` | 班型：1一对一 2一对多（班课） |
-| `sale_mode` | `tinyint` | NO | `1` | 售卖形态：1课时包 2周期班 3一对一 |
+| `class_type` | `tinyint` | NO | `2` | 班型：1一对一 2班课 |
 | `deduct_mode` | `tinyint` | NO | `1` | 扣课方式：1按课时 2按天 |
-| `total_lessons` | `decimal(6,1)` | NO | `0.0` | 标准总课时 |
+| `total_lessons` | `decimal(6,1)` | NO | `0.0` | 标准总课时（历史字段，扣课以课次 dec_count 为准） |
 | `lesson_minutes` | `int` | NO | `45` | 单次课时长（分钟） |
 | `unit_price` | `decimal(12,2)` | NO | `0.00` | 课时单价 |
 | `valid_days` | `int` | NO | `0` | 有效期天数，0=永久 |
@@ -33,6 +32,8 @@
 | `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
 | `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
 | `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+| `max_students` | `int` | NO | `0` | 人数上限：私教 1/2/3；0 = 按班级容量 |
+| `dec_lessons` | `decimal(4,1)` | NO | `1.0` | 默认每次扣课时数 |
 
 | 类型 | 索引名 | 列 |
 |---|---|---|

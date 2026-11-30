@@ -26,7 +26,7 @@
 
 ## 4. 字段清单
 
-### TBL-12 `edu_order`
+### TBL-15 `edu_order`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@
 | `attachments` | `varchar(2000)` | YES | `NULL` | 附件 JSON 数组 |
 | `client_token` | `varchar(64)` | YES | `NULL` | 幂等键 |
 
-### TBL-13 `edu_order_item`
+### TBL-16 `edu_order_item`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@
 | `price_id` | `bigint` | YES | `NULL` | 课程标准收费编号（价目快照来源） |
 | `sale_mode` | `tinyint` | YES | `NULL` | 售卖形态快照：1课时包 2周期班 3一对一 |
 
-### TBL-14 `edu_payment`
+### TBL-17 `edu_payment`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@
 | `remark` | `varchar(500)` | YES | `NULL` | 备注 |
 | `client_token` | `varchar(64)` | YES | `NULL` | 幂等键 |
 
-### TBL-15 `edu_refund`
+### TBL-18 `edu_refund`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|

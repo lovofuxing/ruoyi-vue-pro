@@ -18,12 +18,12 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-033 | `edu:course:create` | 课程管理新增 |
-| PERM-038 | `edu:course:update` | 课程管理修改 |
-| PERM-034 | `edu:course:delete` | 课程管理删除 |
-| PERM-035 | `edu:course:price:create` | 课程管理新增 |
-| PERM-037 | `edu:course:price:update` | 课程管理修改 |
-| PERM-036 | `edu:course:price:delete` | 课程管理删除 |
+| PERM-034 | `edu:course:create` | 课程管理新增 |
+| PERM-039 | `edu:course:update` | 课程管理修改 |
+| PERM-035 | `edu:course:delete` | 课程管理删除 |
+| PERM-036 | `edu:course:price:create` | 课程管理新增 |
+| PERM-038 | `edu:course:price:update` | 课程管理修改 |
+| PERM-037 | `edu:course:price:delete` | 课程管理删除 |
 
 ## 3. 接口清单
 

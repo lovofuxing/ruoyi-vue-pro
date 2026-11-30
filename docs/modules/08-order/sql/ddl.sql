@@ -2,7 +2,7 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-12 edu_order
+-- TBL-15 edu_order
 CREATE TABLE IF NOT EXISTS `edu_order` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `order_no` varchar(32) NOT NULL COMMENT '订单号，租户内唯一',
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS `edu_order` (
   KEY `idx_tenant_status_time` (`tenant_id`, `status`, `deal_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单';
 
--- TBL-13 edu_order_item
+-- TBL-16 edu_order_item
 CREATE TABLE IF NOT EXISTS `edu_order_item` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `order_id` bigint NOT NULL COMMENT '订单编号',
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `edu_order_item` (
   KEY `idx_tenant_price` (`tenant_id`, `price_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单明细';
 
--- TBL-14 edu_payment
+-- TBL-17 edu_payment
 CREATE TABLE IF NOT EXISTS `edu_payment` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `payment_no` varchar(32) NOT NULL COMMENT '收款单号',
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS `edu_payment` (
   KEY `idx_tenant_paid_time` (`tenant_id`, `paid_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='收款记录';
 
--- TBL-15 edu_refund
+-- TBL-18 edu_refund
 CREATE TABLE IF NOT EXISTS `edu_refund` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `refund_no` varchar(32) NOT NULL COMMENT '退费单号',

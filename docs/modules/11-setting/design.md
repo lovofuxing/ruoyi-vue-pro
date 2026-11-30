@@ -4,7 +4,7 @@
 
 ## 1. 表设计
 
-### TBL-21 `edu_tenant_config`
+### TBL-24 `edu_tenant_config`
 
 - 说明：租户教育配置
 - 主键：`id` bigint 自增
@@ -31,7 +31,7 @@
 | 主键 | `PRIMARY` | `id` |
 | 唯一 | `uk_tenant_key` | `tenant_id`, `config_key` |
 
-### TBL-22 `edu_import_log`
+### TBL-25 `edu_import_log`
 
 - 说明：导入日志
 - 主键：`id` bigint 自增
@@ -67,10 +67,10 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-116 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 无请求参数 | List<EduConfigRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 教育设置列表查询 |
-| API-117 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | EduConfigSaveReqVO（批量，`List` 内嵌） | Boolean | `CONFIG_KEY_NOT_EXISTS` 1_003_012_000；`EDU_PARAM_ERROR` 1_003_000_000 | 教育设置修改 |
-| API-118 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 无请求参数 | EduTenantInitRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 幂等初始化当前租户（角色/授权/配置/字典） |
-| API-119 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 无请求参数 | EduTenantInitStatusRespVO | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 查询初始化状态 |
+| API-122 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 无请求参数 | List<EduConfigRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 教育设置列表查询 |
+| API-123 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | EduConfigSaveReqVO（批量，`List` 内嵌） | Boolean | `CONFIG_KEY_NOT_EXISTS` 1_003_012_000；`EDU_PARAM_ERROR` 1_003_000_000 | 教育设置修改 |
+| API-124 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 无请求参数 | EduTenantInitRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 幂等初始化当前租户（角色/授权/配置/字典） |
+| API-125 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 无请求参数 | EduTenantInitStatusRespVO | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 查询初始化状态 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

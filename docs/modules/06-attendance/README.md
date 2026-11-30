@@ -4,7 +4,7 @@
 
 ## 1. 范围
 
-- 点名：出勤、缺勤、请假、补课四种结果；按课次列出在读学员。
+- 点名：出勤、缺勤、请假、补课四种结果；课次学员表同时承载名单、签到、实扣与消费课程（D-26）。
 - 批量点名：一次提交整班点名结果，30 条以内同步返回。
 - 撤销：点名后 60 天内可撤销，撤销写负向流水回补课时（联动 09）。
 - 扣课规则：出勤扣、缺勤扣、请假不扣、补课不扣（D-05）。
@@ -19,21 +19,21 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-045 | `edu:attendance:check` | 点名考勤点名 |
-| PERM-047 | `edu:attendance:update` | 点名考勤修改 |
-| PERM-046 | `edu:attendance:revoke` | 点名考勤撤销 |
+| PERM-046 | `edu:attendance:check` | 点名考勤点名 |
+| PERM-048 | `edu:attendance:update` | 点名考勤修改 |
+| PERM-047 | `edu:attendance:revoke` | 点名考勤撤销 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-069 | GET | `/admin-api/edu/attendance/list-by-lesson?lessonId=` | `edu:attendance:query` | 点名按课次列表 |
-| API-070 | POST | `/admin-api/edu/attendance/check` | `edu:attendance:check` | 单个点名 |
-| API-071 | POST | `/admin-api/edu/attendance/batch-check` | `edu:attendance:check` | 批量点名 |
-| API-072 | PUT | `/admin-api/edu/attendance/update-status` | `edu:attendance:update` | 改状态（含冲正） |
-| API-073 | PUT | `/admin-api/edu/attendance/revoke` | `edu:attendance:revoke` | 撤销 |
-| API-074 | GET | `/admin-api/edu/attendance/page` | `edu:attendance:query` | 点名记录 |
-| API-075 | GET | `/admin-api/edu/attendance/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
+| API-075 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lesson-student按课次列表 |
+| API-076 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | 单个点名 |
+| API-077 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | 批量点名 |
+| API-078 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | 改状态（含冲正） |
+| API-079 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | 撤销 |
+| API-080 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | 课次学员记录 |
+| API-081 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -41,7 +41,8 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-10 | `edu_attendance` | 点名记录 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-12 | `edu_lesson_student` | 课次学员 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-13 | `edu_lesson_teacher` | 课次老师 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

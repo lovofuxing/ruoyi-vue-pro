@@ -5,7 +5,8 @@
 ## 1. 范围
 
 - 课表：按周/月查看班级课次与老师课次。
-- 排课：单次排课、批量排课、调课、停课；老师与教室冲突按 `lesson.conflict.mode` 处理（默认 `all_warn` 只警告）。
+- 排课计划：班级 + 课程 + 起止日期 + 每周时段规则（周几 / 几点 / 教室 / 老师），一次生成整期课次（D-25）。
+- 课次调整：单条改时间/老师/教室、调课、停课；老师与教室冲突按 `lesson.conflict.mode` 处理（默认 `all_warn` 只警告）。
 - 今日冲突课次：同日同老师或同教室时段重叠的课次列表（`FR-02`）。
 
 ## 2. 菜单与权限点
@@ -13,14 +14,18 @@
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
 | 30114 | 排课管理 | `/academic/lesson` | `edu:lesson:query`（PERM-008） |
+| 30117 | 排课计划 | `/academic/schedule-plan` | `edu:schedule:query`（PERM-011） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-042 | `edu:lesson:create` | 排课管理新增 |
-| PERM-044 | `edu:lesson:update` | 排课管理修改 |
-| PERM-043 | `edu:lesson:delete` | 排课管理删除 |
+| PERM-043 | `edu:lesson:create` | 排课管理新增 |
+| PERM-045 | `edu:lesson:update` | 排课管理修改 |
+| PERM-044 | `edu:lesson:delete` | 排课管理删除 |
+| PERM-052 | `edu:schedule:create` | 排课计划新增 |
+| PERM-054 | `edu:schedule:update` | 排课计划修改 |
+| PERM-053 | `edu:schedule:delete` | 排课计划删除 |
 
 ## 3. 接口清单
 
@@ -37,6 +42,12 @@
 | API-066 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | 课次调课 |
 | API-067 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | 课次check-conflict |
 | API-068 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | 今日冲突课次（`FR-02`） |
+| API-069 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | 新建排课计划（含时段规则） |
+| API-070 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | 修改排课计划与时段规则 |
+| API-071 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | 删除排课计划（已生成课次时拒绝） |
+| API-072 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | 排课计划详情（含时段规则） |
+| API-073 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | 排课计划分页 |
+| API-074 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -45,6 +56,8 @@
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
 | TBL-09 | `edu_lesson` | 课次 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-10 | `edu_schedule_plan` | 排课计划 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-11 | `edu_schedule_rule` | 排课时段规则 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

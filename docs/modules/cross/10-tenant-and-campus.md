@@ -8,7 +8,7 @@
 
 | 层面 | 做法 |
 |---|---|
-| 表 | 22 张业务表全部含 `tenant_id` bigint NOT NULL DEFAULT 0 |
+| 表 | 25 张业务表全部含 `tenant_id` bigint NOT NULL DEFAULT 0 |
 | DO | 全部继承 `TenantBaseDO`，禁止继承 `BaseDO`；不写 `@TenantIgnore` |
 | 唯一键 | 一律 `(tenant_id, 业务键)` 前缀，例如 `uk_tenant_student_course(tenant_id, student_id, course_id)` |
 | 普通索引 | 一律 `(tenant_id, ...)` 前缀，保证租户内查询走索引 |
@@ -37,6 +37,6 @@
 ## 6. 为什么不做租户内校区
 
 1. 参考系统的「跨校管理」是独立一级模块，属首发不做范围。
-2. 租户内多校区会让 22 张表全部增加 `campus_id`，唯一键、索引、权限、报表都要加一维，改动量超过本期全部设计。
+2. 租户内多校区会让 25 张表全部增加 `campus_id`，唯一键、索引、权限、报表都要加一维，改动量超过本期全部设计。
 3. 一校区一租户可用现有套餐、到期、授权能力直接售卖，不需要新模型。
 4. 若未来要做集团多校区，新增 `tenant_group` 并把 `tenant_id` 聚合即可，不动业务表。

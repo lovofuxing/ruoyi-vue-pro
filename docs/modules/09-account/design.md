@@ -4,7 +4,7 @@
 
 ## 1. 表设计
 
-### TBL-16 `edu_student_course`
+### TBL-19 `edu_student_course`
 
 - 说明：学员课时账户
 - 主键：`id` bigint 自增
@@ -42,7 +42,7 @@
 | 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
 | 普通 | `idx_tenant_valid` | `tenant_id`, `status`, `remaining_lessons` |
 
-### TBL-17 `edu_account_batch`
+### TBL-20 `edu_account_batch`
 
 - 说明：课时入账批次
 - 主键：`id` bigint 自增
@@ -85,7 +85,7 @@
 | 普通 | `idx_tenant_account` | `tenant_id`, `account_id`, `status`, `valid_to` |
 | 普通 | `idx_tenant_order` | `tenant_id`, `order_id` |
 
-### TBL-18 `edu_lesson_consume`
+### TBL-21 `edu_lesson_consume`
 
 - 说明：课消流水
 - 主键：`id` bigint 自增
@@ -97,12 +97,11 @@
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
 | `student_course_id` | `bigint` | NO | `NULL` | 课时账户编号 |
-| `batch_id` | `bigint` | NO | `0` | 入账批次编号（过期/调整类流水为 0） |
 | `student_id` | `bigint` | NO | `NULL` | 学员编号（冗余） |
 | `course_id` | `bigint` | NO | `NULL` | 课程编号（冗余） |
 | `class_id` | `bigint` | YES | `NULL` | 班级编号 |
 | `lesson_id` | `bigint` | YES | `NULL` | 课次编号 |
-| `attendance_id` | `bigint` | YES | `NULL` | 点名编号 |
+| `lesson_student_id` | `bigint` | YES | `NULL` | 课次学员编号（点名行） |
 | `type` | `tinyint` | NO | `NULL` | 类型：0购买 1上课扣减 2撤销 3调整 4赠送 5退费 6过期 |
 | `lessons` | `decimal(8,1)` | NO | `NULL` | 变动课时，有符号：增为正、扣为负 |
 | `before_lessons` | `decimal(8,1)` | NO | `NULL` | 变动前余额 |
@@ -112,7 +111,7 @@
 | `remark` | `varchar(500)` | YES | `NULL` | 备注 |
 | `revoke_of_id` | `bigint` | YES | `NULL` | 被撤销的原流水编号 |
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已撤销 |
-| `active_attendance_id` | `bigint` | YES | `NULL` | 有效行点名ID：仅 status=1 时等于 attendance_id，用于部分唯一 |
+| `active_lesson_student_id` | `bigint` | YES | `NULL` | 有效行课次学员：status=1 时等于 lesson_student_id，用于部分唯一 |
 | `creator` | `varchar(64)` | YES | `''` | 创建者 |
 | `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
 | `updater` | `varchar(64)` | YES | `''` | 更新者 |
@@ -123,7 +122,7 @@
 | 类型 | 索引名 | 列 |
 |---|---|---|
 | 主键 | `PRIMARY` | `id` |
-| 唯一 | `uk_tenant_active_attendance_type` | `tenant_id`, `active_attendance_id`, `type` |
+| 唯一 | `uk_tenant_active_lesson_student_type` | `tenant_id`, `active_lesson_student_id`, `type` |
 | 普通 | `idx_tenant_account_time` | `tenant_id`, `student_course_id`, `occurred_time` |
 | 普通 | `idx_tenant_student_time` | `tenant_id`, `student_id`, `occurred_time` |
 | 普通 | `idx_tenant_type_time` | `tenant_id`, `type`, `occurred_time` |
@@ -133,15 +132,15 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-100 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | studentId: Long | List<EduStudentCourseRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课时账户按学员列表 |
-| API-101 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | id: Long | EduStudentCourseRespVO | `ACCOUNT_NOT_EXISTS` 1_003_010_000 | 课时账户查询详情 |
-| API-102 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | EduStudentCoursePageReqVO | PageResult<EduStudentCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课时账户分页查询 |
-| API-103 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
-| API-104 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
-| API-105 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
-| API-106 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
-| API-107 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-01`） |
-| API-108 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
+| API-106 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | studentId: Long | List<EduStudentCourseRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课时账户按学员列表 |
+| API-107 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | id: Long | EduStudentCourseRespVO | `ACCOUNT_NOT_EXISTS` 1_003_010_000 | 课时账户查询详情 |
+| API-108 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | EduStudentCoursePageReqVO | PageResult<EduStudentCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课时账户分页查询 |
+| API-109 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
+| API-110 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
+| API-111 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
+| API-112 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
+| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-01`） |
+| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 
@@ -189,7 +188,7 @@
 
 ### 5.3 幂等与并发
 
-- 唯一键 `uk_tenant_active_attendance_type(tenant_id, active_attendance_id, type)`：`active_attendance_id` 是生成列，`status = 1` 时等于 `attendance_id`，撤销后变 NULL，可合法追加补扣流水。
+- 唯一键 `uk_tenant_active_lesson_student_type(tenant_id, active_lesson_student_id, type)`：`active_lesson_student_id` 是生成列，`status = 1` 时等于 `lesson_student_id`，撤销后变 NULL，可合法追加补扣流水。
 - 账户扣减用 `version` 乐观锁，重试 3 次（`yudao.edu.account-retry-times`），仍冲突返回 `EDU_CONCURRENT_CONFLICT`。
 - 同一点名重复提交返回 `CONSUME_DUPLICATE` 1_003_010_003。
 

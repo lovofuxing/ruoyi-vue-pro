@@ -26,7 +26,7 @@
 
 ## 4. 字段清单
 
-### TBL-16 `edu_student_course`
+### TBL-19 `edu_student_course`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已耗尽 3已过期 4已退 5冻结 |
 | `version` | `int` | NO | `0` | 乐观锁版本 |
 
-### TBL-17 `edu_account_batch`
+### TBL-20 `edu_account_batch`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -69,18 +69,17 @@
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已耗尽 3已过期 4已退 |
 | `version` | `int` | NO | `0` | 乐观锁版本 |
 
-### TBL-18 `edu_lesson_consume`
+### TBL-21 `edu_lesson_consume`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
 | `student_course_id` | `bigint` | NO | `NULL` | 课时账户编号 |
-| `batch_id` | `bigint` | NO | `0` | 入账批次编号（过期/调整类流水为 0） |
 | `student_id` | `bigint` | NO | `NULL` | 学员编号（冗余） |
 | `course_id` | `bigint` | NO | `NULL` | 课程编号（冗余） |
 | `class_id` | `bigint` | YES | `NULL` | 班级编号 |
 | `lesson_id` | `bigint` | YES | `NULL` | 课次编号 |
-| `attendance_id` | `bigint` | YES | `NULL` | 点名编号 |
+| `lesson_student_id` | `bigint` | YES | `NULL` | 课次学员编号（点名行） |
 | `type` | `tinyint` | NO | `NULL` | 类型：0购买 1上课扣减 2撤销 3调整 4赠送 5退费 6过期 |
 | `lessons` | `decimal(8,1)` | NO | `NULL` | 变动课时，有符号：增为正、扣为负 |
 | `before_lessons` | `decimal(8,1)` | NO | `NULL` | 变动前余额 |
@@ -90,7 +89,7 @@
 | `remark` | `varchar(500)` | YES | `NULL` | 备注 |
 | `revoke_of_id` | `bigint` | YES | `NULL` | 被撤销的原流水编号 |
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已撤销 |
-| `active_attendance_id` | `bigint` | YES | `NULL` | 有效行点名ID：仅 status=1 时等于 attendance_id，用于部分唯一 |
+| `active_lesson_student_id` | `bigint` | YES | `NULL` | 有效行课次学员：status=1 时等于 lesson_student_id，用于部分唯一 |
 
 ## 5. 流程
 

@@ -13,22 +13,22 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30141 | 教育设置 | `/setting/config` | `edu:config:query`（PERM-018） |
+| 30141 | 教育设置 | `/setting/config` | `edu:config:query`（PERM-019） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-067 | `edu:config:update` | 教育设置修改 |
+| PERM-071 | `edu:config:update` | 教育设置修改 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-116 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
-| API-117 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
-| API-118 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
-| API-119 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
+| API-122 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
+| API-123 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
+| API-124 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
+| API-125 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -36,8 +36,8 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-21 | `edu_tenant_config` | 租户教育配置 | `TenantBaseDO` | 无（一校区=一租户） |
-| TBL-22 | `edu_import_log` | 导入日志 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-24 | `edu_tenant_config` | 租户教育配置 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-25 | `edu_import_log` | 导入日志 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

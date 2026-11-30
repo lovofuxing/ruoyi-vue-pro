@@ -20,20 +20,20 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-048 | `edu:teacher:create` | 老师管理新增 |
-| PERM-050 | `edu:teacher:update` | 老师管理修改 |
-| PERM-049 | `edu:teacher:delete` | 老师管理删除 |
+| PERM-049 | `edu:teacher:create` | 老师管理新增 |
+| PERM-051 | `edu:teacher:update` | 老师管理修改 |
+| PERM-050 | `edu:teacher:delete` | 老师管理删除 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-076 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | 老师新增 |
-| API-077 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | 老师修改 |
-| API-078 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | 老师删除 |
-| API-079 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | 老师查询详情 |
-| API-080 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | 老师分页查询 |
-| API-081 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | 老师下拉列表 |
+| API-082 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | 老师新增 |
+| API-083 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | 老师修改 |
+| API-084 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | 老师删除 |
+| API-085 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | 老师查询详情 |
+| API-086 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | 老师分页查询 |
+| API-087 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | 老师下拉列表 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -41,7 +41,7 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-11 | `edu_teacher` | 老师 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-14 | `edu_teacher` | 老师 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

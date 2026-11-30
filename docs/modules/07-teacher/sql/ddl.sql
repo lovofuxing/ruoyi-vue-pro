@@ -2,7 +2,7 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-11 edu_teacher
+-- TBL-14 edu_teacher
 CREATE TABLE IF NOT EXISTS `edu_teacher` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `user_id` bigint NOT NULL COMMENT '关联系统用户，非空且租户内唯一（身份信息读 system_users）',

@@ -22,14 +22,14 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-019 | `edu:student:assign` | 线索管理分配 |
-| PERM-020 | `edu:student:claim` | 线索管理领取 |
-| PERM-021 | `edu:follow-up:create` | 跟进管理新增 |
-| PERM-023 | `edu:follow-up:update` | 跟进管理修改 |
-| PERM-022 | `edu:follow-up:delete` | 跟进管理删除 |
-| PERM-024 | `edu:trial:create` | 试听记录新增 |
-| PERM-026 | `edu:trial:update` | 试听记录修改 |
-| PERM-025 | `edu:trial:delete` | 试听记录删除 |
+| PERM-020 | `edu:student:assign` | 线索管理分配 |
+| PERM-021 | `edu:student:claim` | 线索管理领取 |
+| PERM-022 | `edu:follow-up:create` | 跟进管理新增 |
+| PERM-024 | `edu:follow-up:update` | 跟进管理修改 |
+| PERM-023 | `edu:follow-up:delete` | 跟进管理删除 |
+| PERM-025 | `edu:trial:create` | 试听记录新增 |
+| PERM-027 | `edu:trial:update` | 试听记录修改 |
+| PERM-026 | `edu:trial:delete` | 试听记录删除 |
 
 ## 3. 接口清单
 

@@ -24,7 +24,7 @@
 
 ## 4. 字段清单
 
-### TBL-19 `edu_reconcile_batch`
+### TBL-22 `edu_reconcile_batch`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@
 | `confirmed_by` | `bigint` | YES | `NULL` | 确认人 |
 | `confirmed_time` | `datetime` | YES | `NULL` | 确认时间 |
 
-### TBL-20 `edu_reconcile_snapshot`
+### TBL-23 `edu_reconcile_snapshot`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|

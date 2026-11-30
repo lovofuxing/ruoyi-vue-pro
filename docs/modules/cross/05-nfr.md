@@ -5,8 +5,8 @@
 | 编号 | 场景 | 接口 | 目标 |
 |---|---|---|---|
 | NFR-01 | 学员列表分页（1 万学员/租户） | GET /edu/student/page | P95 ≤ 500ms，P99 ≤ 800ms |
-| NFR-02 | 课消流水分页（单租户 200 万条流水） | GET /edu/lesson-consume/page | P95 ≤ 500ms |
-| NFR-03 | 批量点名（30 条） | POST /edu/attendance/batch-check | P95 ≤ 1500ms |
+| NFR-02 | 课消流水分页（单租户 200 万条流水） | GET /admin-api/edu/student-course/consume-page | P95 ≤ 500ms |
+| NFR-03 | 批量点名（30 条） | POST /admin-api/edu/lesson-student/batch-check | P95 ≤ 1500ms |
 | NFR-04 | 收款登记 | POST /edu/payment/create | P95 ≤ 800ms |
 | NFR-05 | 欠课时清单 | GET /edu/account/negative-page | P95 ≤ 200ms（上限 300ms） |
 | NFR-06 | 今日冲突课次 | GET /edu/lesson/conflict-today | P95 ≤ 200ms |
@@ -42,7 +42,7 @@
 |---|---|
 | A-01 | 月可用性 ≥ 99.5% |
 | A-02 | 每日 02:00 全量备份，保留 7 天 |
-| A-03 | 恢复演练：备份 → 空库 → 抽查 22 表行数与账户余额恒等式 |
+| A-03 | 恢复演练：备份 → 空库 → 抽查 25 表行数与账户余额恒等式 |
 | A-04 | 套餐到期后只读，宽限 7 天（`yudao.edu.tenant-expire-grace-days`） |
 
 ## 5. 平台配置默认值（`yudao.edu.*`，11 项）

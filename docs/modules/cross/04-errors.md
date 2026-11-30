@@ -1,4 +1,4 @@
-# 错误码总表（58 条）
+# 错误码总表（62 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -36,9 +36,13 @@
 | `LESSON_CLASSROOM_CONFLICT` | `1_003_006_002` | 教室在该时段已被占用 | 排课 |
 | `LESSON_HAS_ATTENDANCE` | `1_003_006_003` | 课次已点名，不能调整 | 排课 |
 | `LESSON_STATUS_INVALID` | `1_003_006_004` | 课次状态不允许该操作 | 排课 |
+| `SCHEDULE_PLAN_NOT_EXISTS` | `1_003_006_010` | 排课计划不存在 | 排课 |
+| `SCHEDULE_PLAN_STATUS_INVALID` | `1_003_006_011` | 排课计划当前状态不允许该操作 | 排课 |
+| `SCHEDULE_PLAN_EMPTY_RULE` | `1_003_006_012` | 排课计划至少需要一条时段规则 | 排课 |
 | `ATTENDANCE_NOT_EXISTS` | `1_003_007_000` | 点名记录不存在 | 点名 |
 | `ATTENDANCE_REVOKE_EXPIRED` | `1_003_007_001` | 超过 60 天，不能撤销点名 | 点名 |
 | `ATTENDANCE_STATUS_INVALID` | `1_003_007_002` | 点名状态不允许该操作 | 点名 |
+| `LESSON_STUDENT_NOT_EXISTS` | `1_003_007_003` | 课次学员记录不存在 | 点名 |
 | `ORDER_NOT_EXISTS` | `1_003_008_000` | 订单不存在 | 订单 |
 | `ORDER_STATUS_INVALID` | `1_003_008_001` | 订单状态不允许该操作 | 订单 |
 | `ORDER_AMOUNT_MISMATCH` | `1_003_008_002` | 订单金额与明细不一致 | 订单 |
