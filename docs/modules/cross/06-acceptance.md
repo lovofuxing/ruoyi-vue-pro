@@ -18,7 +18,7 @@
 | AC-01-10 | 销售线索 | 预警页（P1）按三类预警分页，三类数量与按条件直查 SQL 的计数一致。 |
 | AC-02-01 | 学员 | 新建学员只填姓名与手机号即可保存，详情与列表均显示「姓名 + 手机号后 4 位」，不出现业务编号。 |
 | AC-02-02 | 学员 | 同一租户内姓名与手机号完全相同的学员再次建档返回 `STUDENT_MOBILE_DUPLICATE` 1_003_001_002，不落库。 |
-| AC-02-03 | 学员 | 修改学员编号的请求被拒绝（字段不在 `EduStudentSaveReqVO` 中），返回 `EDU_PARAM_ERROR`；甲案下该字段恒为空。 |
+| AC-02-03 | 学员 | `edu_student` 无 `student_no` 列，`EduStudentSaveReqVO` / `EduStudentRespVO` 均无编号字段；列表、详情按姓名 + 手机号后 4 位展示，导出附 `id`。 |
 | AC-02-04 | 学员 | 把 `3 已结课` 直接改为 `1 潜在` 返回 `STUDENT_STATUS_INVALID` 1_003_001_003。 |
 | AC-02-05 | 学员 | 删除唯一主联系人返回 `GUARDIAN_PRIMARY_REQUIRED` 1_003_001_011。 |
 | AC-02-06 | 学员 | 用无 `edu:student:sensitive` 的账号请求详情，`idCard` 返回 `110101********1234` 形式。 |

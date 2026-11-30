@@ -4,14 +4,14 @@
 
 | 编号 | 场景 | 接口 | 目标 |
 |---|---|---|---|
-| NFR-01 | 学员列表分页（1 万学员/租户） | GET /edu/student/page | P95 ≤ 500ms，P99 ≤ 800ms |
+| NFR-01 | 学员列表分页（1 万学员/租户） | GET /admin-api/edu/student/page | P95 ≤ 500ms，P99 ≤ 800ms |
 | NFR-02 | 课消流水分页（单租户 200 万条流水） | GET /admin-api/edu/student-course/consume-page | P95 ≤ 500ms |
 | NFR-03 | 批量点名（30 条） | POST /admin-api/edu/lesson-student/batch-check | P95 ≤ 1500ms |
-| NFR-04 | 收款登记 | POST /edu/payment/create | P95 ≤ 800ms |
-| NFR-05 | 欠课时清单 | GET /edu/account/negative-page | P95 ≤ 200ms（上限 300ms） |
-| NFR-06 | 今日冲突课次 | GET /edu/lesson/conflict-today | P95 ≤ 200ms |
+| NFR-04 | 收款登记 | POST /admin-api/edu/payment/create | P95 ≤ 800ms |
+| NFR-05 | 欠课时清单 | GET /admin-api/edu/account/negative-page | P95 ≤ 200ms（上限 300ms） |
+| NFR-06 | 今日冲突课次 | GET /admin-api/edu/lesson/conflict-today | P95 ≤ 200ms |
 | NFR-07 | 混合读场景 50 VU × 10min | 上述查询接口混合 | 错误率 < 0.1%，无 > 0.5s 慢 SQL |
-| NFR-08 | 数据导出（2000 行上限） | GET /edu/*/export | P95 ≤ 3s，超出上限返回 1_003_012_002 |
+| NFR-08 | 数据导出（2000 行上限） | GET /admin-api/edu/*/export | P95 ≤ 3s，超出上限返回 1_003_012_002 |
 
 ## 2. 数据量（单租户上限）
 

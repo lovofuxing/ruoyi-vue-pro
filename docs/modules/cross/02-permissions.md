@@ -100,3 +100,5 @@
 | `edu:config:query` | 校长 |
 | `edu:stat:query` | 校长/财务 |
 | `edu:stat:finance` | 校长/财务（P1 页面，本轮无接口） |
+
+> 说明：`edu:warning:query`（PERM-004）与 `edu:stat:finance`（PERM-018）只绑菜单、不对应接口（页面 P1 或由其他接口聚合），仅用于控制菜单可见性；其余 69 个权限点均在 `API-` 契约中引用。
