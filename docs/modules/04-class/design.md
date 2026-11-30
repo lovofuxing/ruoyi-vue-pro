@@ -1,0 +1,106 @@
+# 04 班级与分班 · 设计
+
+> 多租户口径：一个校区 = 一个租户（D-02）。本模块所有表继承 `TenantBaseDO`，由 `TenantLineInnerInterceptor` 自动追加 `tenant_id = ?`；无校区字段。
+
+## 1. 表设计
+
+### TBL-07 `edu_class`
+
+- 说明：班级
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`ClassDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `name` | `varchar(100)` | NO | `NULL` | 班级名称 |
+| `teacher_id` | `bigint` | YES | `NULL` | 班主任/授课老师 |
+| `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
+| `capacity` | `int` | NO | `20` | 容量 |
+| `planned_start_date` | `date` | YES | `NULL` | 计划开班日期 |
+| `planned_end_date` | `date` | YES | `NULL` | 计划结班日期 |
+| `status` | `tinyint` | NO | `0` | 状态：0招生中 1开课中 2已结课 3已取消 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 普通 | `idx_tenant_course` | `tenant_id`, `course_id` |
+| 普通 | `idx_tenant_status` | `tenant_id`, `status` |
+
+### TBL-08 `edu_class_student`
+
+- 说明：班级学员
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`ClassStudentDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `class_id` | `bigint` | NO | `NULL` | 班级编号 |
+| `student_id` | `bigint` | NO | `NULL` | 学员编号 |
+| `join_date` | `date` | NO | `NULL` | 入班日期 |
+| `quit_date` | `date` | YES | `NULL` | 退班/转班日期 |
+| `status` | `tinyint` | NO | `1` | 状态：1在读 2已转班 3已退班 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 唯一 | `uk_tenant_class_student` | `tenant_id`, `class_id`, `student_id` |
+| 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
+
+## 2. 接口契约
+
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
+|---|---|---|---|---|---|---|---|
+| API-048 | POST | `/admin-api/edu/class/create` | `edu:class:create` | EduClassSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 班级新增 |
+| API-049 | PUT | `/admin-api/edu/class/update` | `edu:class:update` | EduClassSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000 | 班级修改 |
+| API-050 | DELETE | `/admin-api/edu/class/delete?id=` | `edu:class:delete` | id: Long | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000 | 班级删除 |
+| API-051 | GET | `/admin-api/edu/class/get?id=` | `edu:class:query` | id: Long | EduClassRespVO | `CLASS_NOT_EXISTS` 1_003_005_000 | 班级查询详情 |
+| API-052 | GET | `/admin-api/edu/class/page` | `edu:class:query` | EduClassPageReqVO | PageResult<EduClassRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 班级分页查询 |
+| API-053 | GET | `/admin-api/edu/class/simple-list` | `edu:class:query` | EduClassSimpleReqVO（可空） | List<EduClassSimpleRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 班级下拉列表 |
+| API-054 | GET | `/admin-api/edu/class/student-page?classId=` | `edu:class:query` | EduClassStudentPageReqVO | PageResult<EduClassStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 班级student-page |
+| API-055 | POST | `/admin-api/edu/class/add-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | 班级add-student |
+| API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | 班级remove-student |
+| API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | EduClassStudentBatchReqVO | EduClassStudentBatchRespVO | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | 班级add-students |
+
+约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
+
+## 3. 状态机
+
+### 3.1 班级 `edu_class.status`
+
+| 状态值 | 名称 | 可迁移到 | 触发动作 |
+|---|---|---|---|
+| 0 | 招生中 | 1 / 3 | 开班 / 取消 |
+| 1 | 开课中 | 2 | 结课 |
+| 2 | 已结课 | — | 终态 |
+| 3 | 已取消 | — | 终态 |
+
+### 3.2 班级学员 `edu_class_student.status`
+
+| 状态值 | 名称 | 可迁移到 | 触发动作 |
+|---|---|---|---|
+| 1 | 在读 | 2 / 3 | 转出 / 退班 |
+| 2 | 已转出 | — | 终态 |
+| 3 | 已退班 | — | 终态 |
+
+## 4. 与其他模块的约束
+
+- M11 三项补充本轮只出方案（FR-04-06–08），是否落地待 OP-02 调研票结论。

@@ -1,0 +1,57 @@
+# 04 班级与分班（class）
+
+> 编号规范：接口 `API-`、数据表 `TBL-`、权限点 `PERM-`、设计决策 `D-`、风险 `RISK-`、待决项 `OP-`；本模块编号均可在 `../cross/` 总表反查。
+
+## 1. 范围
+
+- 班级：课程、名称、班主任、教室、容量、计划起止日期、状态。
+- 分班：学员加入/移出班级、容量校验、重复校验；转班、退班、结课。
+- M11 三项补充（订单-分班关联、补课/临时插班、主班标识）本轮只出方案，不落库（OP-02）。
+
+## 2. 菜单与权限点
+
+| 菜单 id | 菜单名 | 路由 | 页面权限点 |
+|---|---|---|---|
+| 30113 | 班级管理 | `/class` | `edu:class:query`（PERM-007） |
+
+按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
+
+| 权限点 | 权限码 | 用途 |
+|---|---|---|
+| PERM-039 | `edu:class:create` | 班级管理新增 |
+| PERM-041 | `edu:class:update` | 班级管理修改 |
+| PERM-040 | `edu:class:delete` | 班级管理删除 |
+
+## 3. 接口清单
+
+| 编号 | 方法 | 路径 | 权限点 | 说明 |
+|---|---|---|---|---|
+| API-048 | POST | `/admin-api/edu/class/create` | `edu:class:create` | 班级新增 |
+| API-049 | PUT | `/admin-api/edu/class/update` | `edu:class:update` | 班级修改 |
+| API-050 | DELETE | `/admin-api/edu/class/delete?id=` | `edu:class:delete` | 班级删除 |
+| API-051 | GET | `/admin-api/edu/class/get?id=` | `edu:class:query` | 班级查询详情 |
+| API-052 | GET | `/admin-api/edu/class/page` | `edu:class:query` | 班级分页查询 |
+| API-053 | GET | `/admin-api/edu/class/simple-list` | `edu:class:query` | 班级下拉列表 |
+| API-054 | GET | `/admin-api/edu/class/student-page?classId=` | `edu:class:query` | 班级student-page |
+| API-055 | POST | `/admin-api/edu/class/add-student` | `edu:class:update` | 班级add-student |
+| API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | 班级remove-student |
+| API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | 班级add-students |
+
+完整入参、出参与错误码见本模块 `design.md` 第 2 节。
+
+## 4. 数据表
+
+| 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
+|---|---|---|---|---|
+| TBL-07 | `edu_class` | 班级 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-08 | `edu_class_student` | 班级学员 | `TenantBaseDO` | 无（一校区=一租户） |
+
+字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
+
+## 5. 依赖
+
+上游：03 课程、07 老师、02 学员。下游：05 排课（按班级排课）、06 点名。
+
+## 6. 说明
+
+- M11 三项补充本轮只出方案（FR-04-06–08），是否落地待 OP-02 调研票结论。

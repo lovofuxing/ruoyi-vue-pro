@@ -1,0 +1,96 @@
+# 权限点总表（PERM-001 – PERM-065）
+
+规则：权限码格式 `edu:<资源>:<动作>`；权限点由菜单种子 `system_menu.permission` 唯一定义，接口上的 `@PreAuthorize("@ss.hasPermission('...')")` 必须与之一致。新增权限点须同时改本表、`03-menu.md` 与 `sql/V1__edu_menu_seed.sql`，三处不一致视为未定稿。
+
+| 编号 | 权限码 | 名称 | 类型 | 所属菜单 id |
+|---|---|---|---|---|
+| `PERM-001` | `edu:student:pool:query` | 线索管理 | 菜单 | `30101` |
+| `PERM-002` | `edu:follow-up:query` | 跟进管理 | 菜单 | `30102` |
+| `PERM-003` | `edu:trial:query` | 试听记录 | 菜单 | `30103` |
+| `PERM-004` | `edu:warning:query` | 预警提醒 | 菜单 | `30104` |
+| `PERM-005` | `edu:student:query` | 学员管理 | 菜单 | `30111` |
+| `PERM-006` | `edu:course:query` | 课程管理 | 菜单 | `30112` |
+| `PERM-007` | `edu:class:query` | 班级管理 | 菜单 | `30113` |
+| `PERM-008` | `edu:lesson:query` | 排课管理 | 菜单 | `30114` |
+| `PERM-009` | `edu:attendance:query` | 点名考勤 | 菜单 | `30115` |
+| `PERM-010` | `edu:teacher:query` | 老师管理 | 菜单 | `30116` |
+| `PERM-011` | `edu:order:query` | 订单管理 | 菜单 | `30121` |
+| `PERM-012` | `edu:payment:query` | 收款管理 | 菜单 | `30122` |
+| `PERM-013` | `edu:refund:query` | 退费管理 | 菜单 | `30123` |
+| `PERM-014` | `edu:account:query` | 课时账户 | 菜单 | `30124` |
+| `PERM-015` | `edu:reconcile:query` | 课时对账 | 菜单 | `30125` |
+| `PERM-016` | `edu:stat:query` | 经营汇总 | 菜单 | `30131` |
+| `PERM-017` | `edu:stat:finance` | 财务数据 | 菜单 | `30132` |
+| `PERM-018` | `edu:config:query` | 教育设置 | 菜单 | `30141` |
+| `PERM-019` | `edu:student:assign` | 分配 | 按钮 | `30201` |
+| `PERM-020` | `edu:student:claim` | 领取 | 按钮 | `30202` |
+| `PERM-021` | `edu:follow-up:create` | 新增 | 按钮 | `30203` |
+| `PERM-022` | `edu:follow-up:delete` | 删除 | 按钮 | `30204` |
+| `PERM-023` | `edu:follow-up:update` | 修改 | 按钮 | `30205` |
+| `PERM-024` | `edu:trial:create` | 新增 | 按钮 | `30206` |
+| `PERM-025` | `edu:trial:delete` | 删除 | 按钮 | `30207` |
+| `PERM-026` | `edu:trial:update` | 修改 | 按钮 | `30208` |
+| `PERM-027` | `edu:student:create` | 新增 | 按钮 | `30209` |
+| `PERM-028` | `edu:student:delete` | 删除 | 按钮 | `30210` |
+| `PERM-029` | `edu:student:export` | 导出 | 按钮 | `30211` |
+| `PERM-030` | `edu:student:import` | 导入 | 按钮 | `30212` |
+| `PERM-031` | `edu:student:status` | 状态变更 | 按钮 | `30213` |
+| `PERM-032` | `edu:student:update` | 修改 | 按钮 | `30214` |
+| `PERM-033` | `edu:course:create` | 新增 | 按钮 | `30215` |
+| `PERM-034` | `edu:course:delete` | 删除 | 按钮 | `30216` |
+| `PERM-035` | `edu:course:price:create` | 新增 | 按钮 | `30217` |
+| `PERM-036` | `edu:course:price:delete` | 删除 | 按钮 | `30218` |
+| `PERM-037` | `edu:course:price:update` | 修改 | 按钮 | `30219` |
+| `PERM-038` | `edu:course:update` | 修改 | 按钮 | `30220` |
+| `PERM-039` | `edu:class:create` | 新增 | 按钮 | `30221` |
+| `PERM-040` | `edu:class:delete` | 删除 | 按钮 | `30222` |
+| `PERM-041` | `edu:class:update` | 修改 | 按钮 | `30223` |
+| `PERM-042` | `edu:lesson:create` | 新增 | 按钮 | `30224` |
+| `PERM-043` | `edu:lesson:delete` | 删除 | 按钮 | `30225` |
+| `PERM-044` | `edu:lesson:update` | 修改 | 按钮 | `30226` |
+| `PERM-045` | `edu:attendance:check` | 点名 | 按钮 | `30227` |
+| `PERM-046` | `edu:attendance:revoke` | 撤销 | 按钮 | `30228` |
+| `PERM-047` | `edu:attendance:update` | 修改 | 按钮 | `30229` |
+| `PERM-048` | `edu:teacher:create` | 新增 | 按钮 | `30230` |
+| `PERM-049` | `edu:teacher:delete` | 删除 | 按钮 | `30231` |
+| `PERM-050` | `edu:teacher:update` | 修改 | 按钮 | `30232` |
+| `PERM-051` | `edu:order:create` | 新增 | 按钮 | `30233` |
+| `PERM-052` | `edu:order:delete` | 删除 | 按钮 | `30234` |
+| `PERM-053` | `edu:order:export` | 导出 | 按钮 | `30235` |
+| `PERM-054` | `edu:order:update` | 修改 | 按钮 | `30236` |
+| `PERM-055` | `edu:payment:create` | 新增 | 按钮 | `30237` |
+| `PERM-056` | `edu:refund:cancel` | 取消 | 按钮 | `30238` |
+| `PERM-057` | `edu:refund:confirm` | 确认 | 按钮 | `30239` |
+| `PERM-058` | `edu:refund:create` | 新增 | 按钮 | `30240` |
+| `PERM-059` | `edu:account:adjust` | 调整 | 按钮 | `30241` |
+| `PERM-060` | `edu:account:freeze` | freeze | 按钮 | `30242` |
+| `PERM-061` | `edu:reconcile:confirm` | 确认 | 按钮 | `30243` |
+| `PERM-062` | `edu:reconcile:export` | 导出 | 按钮 | `30244` |
+| `PERM-063` | `edu:reconcile:generate` | 生成 | 按钮 | `30245` |
+| `PERM-064` | `edu:reconcile:lock` | 锁定 | 按钮 | `30246` |
+| `PERM-065` | `edu:config:update` | 修改 | 按钮 | `30247` |
+
+## 角色矩阵
+
+5 个预置角色由租户开通初始化创建（本轮只登记，见 `../11-setting/prd.md` §9）：`edu_principal` 校长、`edu_consultant` 顾问、`edu_academic` 教务、`edu_teacher` 老师、`edu_finance` 财务。写权限按「页面负责人」收窄：销售类写权限只给校长与顾问，财务类只给校长与财务，教务类给校长、教务、老师（老师仅点名）。
+
+| 页面权限码 | 可见角色 |
+|---|---|
+| `edu:student:pool:query` | 校长/顾问 |
+| `edu:follow-up:query` | 校长/顾问 |
+| `edu:trial:query` | 校长/顾问/教务 |
+| `edu:warning:query` | 校长/顾问（P1 页面，本轮无接口） |
+| `edu:student:query` | 校长/顾问/教务/老师 |
+| `edu:course:query` | 全部 |
+| `edu:class:query` | 校长/教务/老师 |
+| `edu:lesson:query` | 校长/教务/老师 |
+| `edu:attendance:query` | 校长/教务/老师 |
+| `edu:teacher:query` | 校长/教务 |
+| `edu:order:query` | 校长/顾问/财务 |
+| `edu:payment:query` | 校长/财务 |
+| `edu:refund:query` | 校长/财务 |
+| `edu:account:query` | 校长/教务/财务 |
+| `edu:reconcile:query` | 校长/财务 |
+| `edu:config:query` | 校长 |
+| `edu:stat:query` | 校长/财务 |
+| `edu:stat:finance` | 校长/财务（P1 页面，本轮无接口） |

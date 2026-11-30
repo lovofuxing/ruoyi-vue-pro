@@ -1,0 +1,53 @@
+# 07 老师（teacher）
+
+> 编号规范：接口 `API-`、数据表 `TBL-`、权限点 `PERM-`、设计决策 `D-`、风险 `RISK-`、待决项 `OP-`；本模块编号均可在 `../cross/` 总表反查。
+
+## 1. 范围
+
+- 老师档案 = 系统用户：创建老师即创建 `system_users` 账号（手机号为登录名），并授予默认角色 `edu_teacher`（M3）。
+- 同一用户可同时是老师与教务（Q3 已定），角色可叠加。
+- 停用/离职：停用系统用户、保留老师档案与历史排课。
+- 授课安排：按老师查看课表（只读聚合 05 课次）。
+
+## 2. 菜单与权限点
+
+| 菜单 id | 菜单名 | 路由 | 页面权限点 |
+|---|---|---|---|
+| 30116 | 老师管理 | `/teacher` | `edu:teacher:query`（PERM-010） |
+
+按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
+
+| 权限点 | 权限码 | 用途 |
+|---|---|---|
+| PERM-048 | `edu:teacher:create` | 老师管理新增 |
+| PERM-050 | `edu:teacher:update` | 老师管理修改 |
+| PERM-049 | `edu:teacher:delete` | 老师管理删除 |
+
+## 3. 接口清单
+
+| 编号 | 方法 | 路径 | 权限点 | 说明 |
+|---|---|---|---|---|
+| API-076 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | 老师新增 |
+| API-077 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | 老师修改 |
+| API-078 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | 老师删除 |
+| API-079 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | 老师查询详情 |
+| API-080 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | 老师分页查询 |
+| API-081 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | 老师下拉列表 |
+
+完整入参、出参与错误码见本模块 `design.md` 第 2 节。
+
+## 4. 数据表
+
+| 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
+|---|---|---|---|---|
+| TBL-11 | `edu_teacher` | 老师 | `TenantBaseDO` | 无（一校区=一租户） |
+
+字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
+
+## 5. 依赖
+
+上游：system 用户与角色（框架，禁改区）。下游：04 班级（班主任）、05 排课（授课老师）。
+
+## 6. 说明
+
+- M3 变更：`user_id` 由可空改为 NOT NULL 并加唯一键，属于破坏性变更，迁移脚本见 `sql/ddl.sql` 注释与 `MIGRATION-NOTES.md` M3。
