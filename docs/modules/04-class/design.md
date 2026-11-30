@@ -20,8 +20,14 @@
 | `teacher_id` | `bigint` | YES | `NULL` | 班主任/授课老师 |
 | `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
 | `capacity` | `int` | NO | `20` | 容量 |
-| `planned_start_date` | `date` | YES | `NULL` | 计划开班日期 |
-| `planned_end_date` | `date` | YES | `NULL` | 计划结班日期 |
+| `deduct_lessons` | `decimal(4,1)` | NO | `0.0` | 每次扣减课时；0 = 取课程 dec_lessons |
+| `teach_lessons` | `decimal(4,1)` | NO | `0.0` | 每次授课课时（课酬结算口径）；0 = 取课程 |
+| `lesson_minutes` | `int` | NO | `0` | 单次上课时长（分钟）；0 = 取课程 |
+| `min_open_students` | `int` | NO | `0` | 开课人数下限；0 = 不限制 |
+| `leave_deduct_mode` | `tinyint` | NO | `0` | 请假扣课时：0 不扣 1 扣 2 部分免扣（免扣比例取课程） |
+| `absent_deduct` | `bit(1)` | NO | `b'1'` | 未到是否扣课时：1 扣 0 不扣 |
+| `allow_online_select` | `bit(1)` | NO | `b'0'` | 是否支持在线选班：1 支持 0 不支持 |
+| `capacity_overflow` | `tinyint` | NO | `0` | 超额限制：0 不可超额 1 可超额（超额比例取课程） |
 | `status` | `tinyint` | NO | `0` | 状态：0招生中 1开课中 2已结课 3已取消 |
 | `creator` | `varchar(64)` | YES | `''` | 创建者 |
 | `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |

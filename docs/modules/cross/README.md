@@ -10,14 +10,14 @@
 | 04-errors.md | 错误码总表 | 62 条 |
 | 05-nfr.md | 非功能指标 | 响应时间 / 数据量 / 并发 / 可用性 |
 | 06-acceptance.md | 验收矩阵总表 | 各模块 AC 汇总 + 非功能验收 |
-| 07-decisions.md | 设计决策 | 28 条（D-01–D-28） |
+| 07-decisions.md | 设计决策 | 29 条（D-01–D-29） |
 | 08-risks.md | 风险登记 | 15 条（RISK-01–RISK-15） |
-| 09-open-questions.md | 待决项 | 6 条（OP-01–OP-06） |
+| 09-open-questions.md | 待决项 | 9 条（OP-01–OP-09） |
 | 10-tenant-and-campus.md | 多租户与校区口径 | 一校区=一租户、落库、过滤、缓存、开通 |
 | 11-boundaries.md | 禁止改动区 | 框架层 / 公共组件 / 既有接口 / 允许新增的三处接线 |
 | sql/V1__edu_menu_seed.sql | 菜单种子 | 82 行，写入全局 `system_menu` |
 | sql/V2__edu_dict_seed.sql | 字典种子 | 8 类型 54 项，写入全局 `system_dict_type/_data` |
-| sql/V3__edu_config_seed.sql | 租户配置种子 | 18 项，写入 `edu_tenant_config` |
+| sql/V3__edu_config_seed.sql | 租户配置种子 | 17 项，写入 `edu_tenant_config` |
 
 ## 编号总览
 
@@ -26,8 +26,8 @@
 | `API-` | 接口 | API-001 – API-129 | 各模块 `design.md` 第 2 节 |
 | `TBL-` | 数据表 | TBL-01 – TBL-25 | 各模块 `design.md` 第 1 节 |
 | `PERM-` | 权限点 | PERM-001 – PERM-071 | `02-permissions.md` |
-| `D-` | 设计决策 | D-01 – D-28 | `07-decisions.md` |
+| `D-` | 设计决策 | D-01 – D-29 | `07-decisions.md` |
 | `RISK-` | 风险 | RISK-01 – RISK-15 | `08-risks.md` |
-| `OP-` | 待决项 | OP-01 – OP-06 | `09-open-questions.md` |
+| `OP-` | 待决项 | OP-01 – OP-09 | `09-open-questions.md` |
 | `FR-` | 功能点 | FR-<模块>-01 起 | 各模块 `prd.md` 第 3 节 |
 | `AC-` | 验收标准 | AC-<模块>-01 起 | 各模块 `prd.md` 第 6 节 |

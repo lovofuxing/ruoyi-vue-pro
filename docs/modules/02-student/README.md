@@ -65,5 +65,5 @@
 
 ## 6. 说明
 
-- 学员编号规则见 D-19：推荐甲案（不设业务编号），默认 `student.no.rule = none`；乙/丙两案待 Jonny 拍板（OP-01）。
+- 学员编号已定（D-19 / OP-01 关闭）：不设业务编号，`edu_student` 不含 `student_no` 字段与唯一键；对外显示姓名 + 手机号后 4 位。
 - 敏感字段定义见 `cross/02-permissions.md` 的字段级权限一节。

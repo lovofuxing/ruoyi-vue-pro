@@ -1,5 +1,5 @@
 -- =============================================================
--- 教育模块租户配置种子 V3（18 项）
+-- 教育模块租户配置种子 V3（17 项）
 -- 目标表：edu_tenant_config（租户表，含 tenant_id）
 -- 可重复执行：ON DUPLICATE KEY UPDATE 只刷 remark，不覆盖租户改过的 value
 -- 用法：SET @tenant_id = <租户编号>; 或由开通初始化接口 API-118 调用
@@ -10,7 +10,6 @@ SET NAMES utf8mb4;
 
 SET @tenant_id = 1;
 
-INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('student.no.rule','编号规则','none','业务编号规则；默认 none（OP-01 推荐甲案，不设业务编号）；选乙/丙再启用取号','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('account.deduct.order','扣课与账户','expire_first','批次扣减顺序：先到期 / 先入账','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('account.gift.deduct-last','扣课与账户','true','赠课批次是否最后扣','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('attendance.allow-negative','扣课与账户','true','余额不足时是否允许扣成负数','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
@@ -29,4 +28,4 @@ INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`c
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('trial.remind.hours','试听提醒','24','试听前多少小时提醒','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('dashboard.show-finance','工作台展示','edu_principal:all,edu_finance:all,edu_consultant:self','财务卡片可见范围','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 
--- 校验：SELECT COUNT(*) FROM edu_tenant_config WHERE tenant_id = @tenant_id;  -- 期望 18
+-- 校验：SELECT COUNT(*) FROM edu_tenant_config WHERE tenant_id = @tenant_id;  -- 期望 17

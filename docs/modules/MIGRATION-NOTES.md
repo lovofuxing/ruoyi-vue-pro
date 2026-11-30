@@ -15,10 +15,12 @@
 | M7 | `sale_mode`（1 课时包 / 2 周期班 / 3 一对一）互斥，同一账户内形态一致 | `03-course/design.md` `TBL-05`；`08-order/design.md` `TBL-15`/`TBL-16`；错误码 `COURSE_SALE_MODE_MISMATCH`；`08-order/prd.md` §6 `AC-08-*` | 课程与订单明细各加 1 列，新增 1 条错误码 |
 | M8 | 五中心菜单重构，菜单种子与权限点全部重排 | `cross/03-menu.md`；`cross/02-permissions.md`；`cross/sql/V1__edu_menu_seed.sql`（82 行） | 5 个一级模块 + 首页；权限点 71 个 |
 | M9 | 枚举分两类：展示型进 `system_dict_*`，逻辑型用 Java 枚举 | `cross/sql/V2__edu_dict_seed.sql`（8 类 54 项）；各模块 `design.md` 状态机用常量 | 不建 `edu_dict_*`，逻辑状态不占字典 |
-| M10 | 学员编号三选一：推荐甲案不设业务编号，`student.no.rule` 默认 `none`；乙/丙才启用取号，待 `OP-01` 拍板 | `02-student/prd.md` §3 `FR-02-01` 与 `design.md` §5；`11-setting/prd.md` §3 配置 `student.no.rule`；`cross/09-open-questions.md` `OP-01` | 本轮不建序列表；乙/丙落地时再补取号服务 |
+| M10 | 学员编号已定（Jonny 2026-11-30）：不设业务编号，删除 `edu_student.student_no` 与 `uk_tenant_student_no`，删除配置项 `student.no.rule` | `02-student/prd.md` §3 `FR-02-01` 与 `design.md` §5；`cross/07-decisions.md` D-19；`cross/09-open-questions.md` `OP-01`（已关闭） | 学员表少 1 列 1 索引；租户配置 17 项 |
 | M11 | 分班与订单解耦：`edu_class_student` 保留 `consume_course_id`（默认值）与 `reason`；班级不再决定扣课 | `04-class/prd.md` §8 与 `design.md` §4；`cross/07-decisions.md` D-21 | 不校验订单、不要求先买后分 |
 | M12 | 私教课六问定案：允许 1v2/1v3、按老师级别定价、不进班级、按课次 `dec_count` 扣 | `12-tutoring/prd.md` §9；`cross/07-decisions.md` D-27；`03-course` 价目 `teacher_level`；`09-account` 账户含 `teacher_id` | `edu_course` 加 `max_students`/`dec_lessons`，价目加 `teacher_level` |
 | M13 | 排课分层：班级 → 排课计划 → 时段规则 → 课次，一次生成整期课次 | `05-schedule/prd.md` §2/§3；`design.md` `TBL-09`/`TBL-10`/`TBL-11`；`API-069`–`API-074`；`cross/07-decisions.md` D-25 | 新增 2 张表（`edu_schedule_plan` / `edu_schedule_rule`）、6 个接口 |
+| M15 | 班级教学参数 8 项（扣减课时、授课课时、单次时长、开课人数、请假扣课模式、未到扣课、在线选班、可超额）+ 删除计划起止日期 | `04-class/design.md` `TBL-07`；`04-class/prd.md` §3 `FR-04-09`；`cross/07-decisions.md` D-29 | 班级表加 8 列、删 2 列 |
+| M16 | Stage 3 参考系统调研结论：新增 `OP-07`–`OP-09`、`12-tutoring` 增加「与参考系统的差异及理由」 | `cross/09-open-questions.md`；`12-tutoring/prd.md` §10 | 不改模型，只登记待决与差异说明 |
 | M14 | 点名并入课次学员：`edu_lesson_student` 承载名单/签到/实扣/消费课程；支持补课生与一课多师 | `06-attendance/prd.md` 与 `design.md` `TBL-12`/`TBL-13`；`API-075`–`API-081`；`cross/07-decisions.md` D-26 | 删 `edu_attendance`，新增 2 张表（`edu_lesson_student` / `edu_lesson_teacher`）；扣课唯一键改挂 `lesson_student_id` |
 
 ## 2. 目录处置
@@ -44,7 +46,7 @@
 | 权限点 | 67 | 71 | 删字典 2 + 账户导出/解冻 2 + 排课计划 4 |
 | 菜单行 | 73 | 82 | 5 目录 + 首页 + 19 页面 + 5 隐藏 + 52 按钮 |
 | 错误码 | 55 | 62 | 删字典 4 + 新增 11（编号/价目/形态/批次/老师账号/班级状态/排课计划/课次学员） |
-| 租户配置 | 17 | 18 | 新增 `student.no.rule` |
+| 租户配置 | 18 | 17 | 删除 `student.no.rule`（不再设学员编号） |
 | 决策 | 18 | 28 | 新增 D-15 至 D-28（字典、账户粒度、形态互斥、老师账号、编号、菜单、分班、私教、枚举、路由前缀、排课分层、点名并入、私教形态、主班） |
 
 ## 5. 本轮不做
@@ -53,4 +55,4 @@
 - 不实现租户开通初始化（只在 `11-setting/prd.md` §9 登记清单）。
 - 不做页面级交互与字段级校验（下一轮逐模块细化）。
 - 不改套餐、不改 `TenantPackageServiceImpl`、不改 `sql/mysql/ruoyi-vue-pro.sql`。
-- `OP-01` / `OP-02` / `OP-05` 未拍板前不进拆票；`OP-03` / `OP-04` / `OP-06` 已关闭，条目保留只为编号连续。
+- `OP-02` / `OP-05` / `OP-07` / `OP-08` / `OP-09` 未拍板前不进拆票；`OP-01` / `OP-03` / `OP-04` / `OP-06` 已关闭，条目保留只为编号连续。

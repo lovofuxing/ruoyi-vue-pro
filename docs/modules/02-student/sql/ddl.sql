@@ -5,7 +5,6 @@
 -- TBL-03 edu_student
 CREATE TABLE IF NOT EXISTS `edu_student` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `student_no` varchar(32) NULL DEFAULT NULL COMMENT '业务编号（OP-01 待定；甲案不设编号，对外显示姓名 + 手机号后 4 位）',
   `name` varchar(50) NOT NULL COMMENT '姓名',
   `gender` tinyint NOT NULL DEFAULT 0 COMMENT '性别：0未知 1男 2女',
   `birthday` date NULL DEFAULT NULL COMMENT '生日',
@@ -34,7 +33,6 @@ CREATE TABLE IF NOT EXISTS `edu_student` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_student_no` (`tenant_id`, `student_no`),
   KEY `idx_tenant_mobile` (`tenant_id`, `mobile`),
   KEY `idx_tenant_status_track` (`tenant_id`, `status`, `track_user_id`),
   KEY `idx_tenant_next_track` (`tenant_id`, `next_track_time`),
