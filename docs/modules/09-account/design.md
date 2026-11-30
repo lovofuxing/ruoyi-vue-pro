@@ -24,7 +24,7 @@
 | `refunded_lessons` | `decimal(8,1)` | NO | `0.0` | 退费作废课时 |
 | `expired_lessons` | `decimal(8,1)` | NO | `0.0` | 过期作废课时 |
 | `remaining_lessons` | `decimal(8,1)` | NO | `0.0` | 剩余课时（= 各有效批次剩余之和） |
-| `negative_since` | `date` | YES | `NULL` | 首次转负日期，余额回正时清空（FR-01） |
+| `negative_since` | `date` | YES | `NULL` | 首次转负日期，余额回正时清空（`FR-09-08`） |
 | `unit_price` | `decimal(12,2)` | NO | `0.00` | 最近一次实付单价 |
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已耗尽 3已过期 4已退 5冻结 |
 | `version` | `int` | NO | `0` | 乐观锁版本 |
@@ -139,8 +139,8 @@
 | API-110 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
 | API-111 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
 | API-112 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
-| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-01`） |
-| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时清单导出 |
+| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-09-08`） |
+| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时学员清单导出（`FR-09-08`） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

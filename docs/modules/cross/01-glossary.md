@@ -14,5 +14,5 @@
 | 公有池 | 未被任何顾问跟进的线索集合，条件 `track_user_id IS NULL AND status = 1`。 |
 | 租户 / 机构 | 一个校区 = 一个租户，`tenant_id` 隔离（D-02）。 |
 | 退费基数 | 计算可退金额的基数，默认实收（`refund.base=paid`）。 |
-| 欠课时 | 账户 `remaining_lessons < 0` 的状态，进入欠课时清单（FR-01）。 |
+| 欠课时 | 账户 `remaining_lessons < 0` 的状态，进入欠课时清单（`FR-09-08`）。 |
 | 对账快照 | 按月冻结的账户余额记录，`(tenant_id, period, student_course_id)` 唯一。 |

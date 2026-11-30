@@ -90,7 +90,7 @@
 | API-023 | DELETE | `/admin-api/edu/student/delete-list?ids=` | `edu:student:delete` | ids: Long[] | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 批量删除 |
 | API-024 | GET | `/admin-api/edu/student/get?id=` | `edu:student:query` | id: Long | EduStudentRespVO | `STUDENT_NOT_EXISTS` 1_003_001_000 | 详情 |
 | API-025 | GET | `/admin-api/edu/student/page` | `edu:student:query` | EduStudentPageReqVO | PageResult<EduStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 分页 |
-| API-026 | GET | `/admin-api/edu/student/simple-list` | `edu:student:query` | EduStudentSimpleReqVO（可空） | List<EduStudentSimpleRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 下拉（id+name+studentNo） |
+| API-026 | GET | `/admin-api/edu/student/simple-list` | `edu:student:query` | EduStudentSimpleReqVO（可空） | List<EduStudentSimpleRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 下拉（id+name） |
 | API-027 | PUT | `/admin-api/edu/student/update-status` | `edu:student:status` | EduStudentUpdateStatusReqVO | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000；`EDU_PARAM_ERROR` 1_003_000_000 | 标记流失/结课（受状态机约束） |
 | API-028 | GET | `/admin-api/edu/student/check-mobile?mobile=` | `edu:student:query` | mobile: String | Boolean | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 查重 |
 | API-029 | GET | `/admin-api/edu/student/export` | `edu:student:export` | EduStudentPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 导出 |

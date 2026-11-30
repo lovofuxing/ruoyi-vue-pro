@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `edu_student_course` (
   `refunded_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '退费作废课时',
   `expired_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '过期作废课时',
   `remaining_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '剩余课时（= 各有效批次剩余之和）',
-  `negative_since` date NULL DEFAULT NULL COMMENT '首次转负日期，余额回正时清空（FR-01）',
+  `negative_since` date NULL DEFAULT NULL COMMENT '首次转负日期，余额回正时清空（`FR-09-08`）',
   `unit_price` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT '最近一次实付单价',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：1有效 2已耗尽 3已过期 4已退 5冻结',
   `version` int NOT NULL DEFAULT 0 COMMENT '乐观锁版本',

@@ -36,7 +36,7 @@
 | API-023 | DELETE | `/admin-api/edu/student/delete-list?ids=` | `edu:student:delete` | 批量删除 |
 | API-024 | GET | `/admin-api/edu/student/get?id=` | `edu:student:query` | 详情 |
 | API-025 | GET | `/admin-api/edu/student/page` | `edu:student:query` | 分页 |
-| API-026 | GET | `/admin-api/edu/student/simple-list` | `edu:student:query` | 下拉（id+name+studentNo） |
+| API-026 | GET | `/admin-api/edu/student/simple-list` | `edu:student:query` | 下拉（id+name） |
 | API-027 | PUT | `/admin-api/edu/student/update-status` | `edu:student:status` | 标记流失/结课（受状态机约束） |
 | API-028 | GET | `/admin-api/edu/student/check-mobile?mobile=` | `edu:student:query` | 查重 |
 | API-029 | GET | `/admin-api/edu/student/export` | `edu:student:export` | 导出 |

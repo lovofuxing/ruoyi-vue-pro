@@ -7,7 +7,7 @@
 - 账户：`(student_id, course_id, teacher_id)` 租户内唯一，余额 = 各批次剩余之和（M5 + v4.1 修正 3；班课 `teacher_id = 0`）。
 - 批次：一次报名一条入账批次（购买 + 赠送），有效期按批次独立。
 - 流水：购买、上课扣减、撤销、调整、赠送、退费、过期七类，`lessons` 有符号。
-- 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（FR-01）。
+- 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（`FR-09-08`）。
 
 ## 2. 菜单与权限点
 
@@ -35,8 +35,8 @@
 | API-110 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
 | API-111 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
 | API-112 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
-| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-01`） |
-| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时清单导出 |
+| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-09-08`） |
+| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时学员清单导出（`FR-09-08`） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

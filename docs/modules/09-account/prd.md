@@ -9,7 +9,7 @@
 - 账户：`(student_id, course_id, teacher_id)` 租户内唯一，余额 = 各批次剩余之和（M5 + v4.1 修正 3；班课 `teacher_id = 0`）。
 - 批次：一次报名一条入账批次（购买 + 赠送），有效期按批次独立。
 - 流水：购买、上课扣减、撤销、调整、赠送、退费、过期七类，`lessons` 有符号。
-- 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（FR-01）。
+- 欠课时清单：`remaining_lessons < 0` 的账户，按剩余课时升序（`FR-09-08`）。
 
 ## 3. 功能清单
 
@@ -40,7 +40,7 @@
 | `refunded_lessons` | `decimal(8,1)` | NO | `0.0` | 退费作废课时 |
 | `expired_lessons` | `decimal(8,1)` | NO | `0.0` | 过期作废课时 |
 | `remaining_lessons` | `decimal(8,1)` | NO | `0.0` | 剩余课时（= 各有效批次剩余之和） |
-| `negative_since` | `date` | YES | `NULL` | 首次转负日期，余额回正时清空（FR-01） |
+| `negative_since` | `date` | YES | `NULL` | 首次转负日期，余额回正时清空（`FR-09-08`） |
 | `unit_price` | `decimal(12,2)` | NO | `0.00` | 最近一次实付单价 |
 | `status` | `tinyint` | NO | `1` | 状态：1有效 2已耗尽 3已过期 4已退 5冻结 |
 | `version` | `int` | NO | `0` | 乐观锁版本 |
