@@ -87,6 +87,6 @@ flowchart LR
 
 ## 8. 待决项与说明
 
-- v4.1 修正 4：撤销「订单-分班强制关联」，补 `consume_course_id` 与 `reason` 两列；主班标识只出方案，待 OP-06 拍板。
+- v4.1 修正 4：撤销「订单-分班强制关联」，补 `consume_course_id` 与 `reason` 两列；不做主班标识（D-28；`OP-06` 已关闭）。
 - `OP-02`：是否开一张只读调研票去参考系统点一遍班级与分班页面（`#/educational/classMgr`、`#/educational/reservationMgr`）（负责人：Jonny）
 - `OP-03`：已关闭：私教形态由 Mika 2026-11-30 定案（不进班级、1v2/1v3、按老师级别定价、按次扣）（负责人：已定）
