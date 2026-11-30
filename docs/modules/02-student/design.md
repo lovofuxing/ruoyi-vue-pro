@@ -84,7 +84,7 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-020 | POST | `/admin-api/edu/student/create` | `edu:student:create` | EduStudentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；STUDENT_NO_DUPLICATE / STUDENT_MOBILE_DUPLICATE | 新建学员 |
+| API-020 | POST | `/admin-api/edu/student/create` | `edu:student:create` | EduStudentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；`STUDENT_MOBILE_DUPLICATE` 1_003_001_002 | 新建学员 |
 | API-021 | PUT | `/admin-api/edu/student/update` | `edu:student:update` | EduStudentSaveReqVO | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 修改 |
 | API-022 | DELETE | `/admin-api/edu/student/delete?id=` | `edu:student:delete` | id: Long | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 删除（校验账户） |
 | API-023 | DELETE | `/admin-api/edu/student/delete-list?ids=` | `edu:student:delete` | ids: Long[] | Boolean | `STUDENT_NOT_EXISTS` 1_003_001_000 | 批量删除 |

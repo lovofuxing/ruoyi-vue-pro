@@ -30,7 +30,7 @@
 
 ## 5. 开通与套餐
 
-- 开通初始化：`API-118 POST /edu/tenant/init`，写 5 个角色、角色-菜单授权、17 项配置；菜单与字典是全局数据不复制。
+- 开通初始化：`API-124 POST /edu/tenant/init`，写 5 个角色、角色-菜单授权、17 项配置；菜单与字典是全局数据不复制。
 - 菜单可见范围由套餐 `system_tenant_package.menu_ids` 裁剪；本设计不改套餐、不改 `TenantPackageServiceImpl`。
 - 套餐到期：宽限 7 天后只读（写接口返回 `TENANT_EXPIRED_READONLY` 1_003_000_005），导出与查询不受限。
 

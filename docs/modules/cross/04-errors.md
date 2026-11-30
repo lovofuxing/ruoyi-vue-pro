@@ -1,4 +1,4 @@
-# 错误码总表（62 条）
+# 错误码总表（60 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -9,11 +9,9 @@
 | `EDU_IDEMPOTENT_REPEAT` | `1_003_000_002` | 请勿重复提交 | 通用 |
 | `TENANT_EXPIRED_READONLY` | `1_003_000_005` | 套餐已到期，当前为只读状态 | 通用 |
 | `STUDENT_NOT_EXISTS` | `1_003_001_000` | 学员不存在 | 学员 |
-| `STUDENT_NO_DUPLICATE` | `1_003_001_001` | 学员编号已存在 | 学员 |
 | `STUDENT_MOBILE_DUPLICATE` | `1_003_001_002` | 该手机号已有学员，请确认是否重复 | 学员 |
 | `STUDENT_STATUS_INVALID` | `1_003_001_003` | 学员当前状态不允许该操作 | 学员 |
 | `STUDENT_HAS_ACCOUNT` | `1_003_001_004` | 学员存在有效课时账户，不能删除 | 学员 |
-| `STUDENT_NO_YEAR_EXHAUSTED` | `1_003_001_005` | 本年度学员编号已用尽（9999） | 学员 |
 | `GUARDIAN_NOT_EXISTS` | `1_003_001_010` | 监护人不存在 | 学员 |
 | `GUARDIAN_PRIMARY_REQUIRED` | `1_003_001_011` | 至少保留一个主联系人 | 学员 |
 | `FOLLOW_UP_NOT_EXISTS` | `1_003_002_000` | 跟进记录不存在 | 线索 |

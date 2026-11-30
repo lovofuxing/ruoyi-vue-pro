@@ -42,8 +42,8 @@
 | AC-04-06 | 班级与分班 | 对已结课班级排课返回 `CLASS_STATUS_INVALID` 1_003_005_004。 |
 | AC-04-07 | 班级与分班 | 给未买课的学员分班可以成功；点名时按该行 `consume_course_id` 扣该课程账户，未配置时扣班级主课程账户。 |
 | AC-04-08 | 班级与分班 | `reason=2 补课` 的学员入满员班成功（不占容量）；`reason=1 报名` 入满员班返回 `CLASS_FULL` 1_003_005_002。 |
-| AC-04-10 | 班级与分班 | 班级 `deduct_lessons=0` 时点名按课程 `dec_lessons` 扣课；填 2 时同一课次扣 2 课时；`leave_deduct_mode` 填 3 保存返回 `EDU_PARAM_ERROR` 1_003_000_000。 |
 | AC-04-09 | 班级与分班 | 不做主班：同一学员可同时在多个班，入班不校验同课程唯一性；班级列表无主班标识，学员详情按班级逐条展示（D-28）。 |
+| AC-04-10 | 班级与分班 | 班级 `deduct_lessons=0` 时点名按课程 `dec_lessons` 扣课；填 2 时同一课次扣 2 课时；`leave_deduct_mode` 填 3 保存返回 `EDU_PARAM_ERROR` 1_003_000_000。 |
 | AC-05-01 | 排课与课次 | 结束时间早于开始时间返回 `EDU_PARAM_ERROR`。 |
 | AC-05-02 | 排课与课次 | 选择不存在的老师返回 `TEACHER_NOT_EXISTS`。 |
 | AC-05-03 | 排课与课次 | 默认 `all_warn` 下，老师同时间已有课，新课次保存成功且响应 `conflictWarnings` 非空。 |
