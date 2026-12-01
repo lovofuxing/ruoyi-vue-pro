@@ -57,14 +57,14 @@
 
 ## 5. 与现有前端框架的对应关系
 
-本节是 05 与 04 两个模块（以及后续 12 个模块）草图的统一实现基准，8 条均为可核对约定，逐条对应 `yudao-ui-admin-vben`（`apps/web-antd`）的现有代码：
+本节是 05 与 04 两个模块（以及后续 12 个模块）草图的统一实现基准，8 条均为可核对约定，逐条对应 `yudao-ui-admin-vben`（`apps/web-antd`）的现有代码。**本节的注册处是 [cross/12-ui-style.md](../../cross/12-ui-style.md)：全量扫描数据、8 条约定的唯一版本、新模块照抄 6 步都在那里，本节只保留与页面直接相关的表述，两者冲突以 12-ui-style 为准。**
 
 1. 页面骨架统一 `Page`（`@vben/common-ui`）+ `Card` + 内容组件；不自造布局容器（核对依据：`src/views/system/user/index.vue`）
 2. 列表一律 `useVbenVxeGrid`（`#/adapter/vxe-table`），是 vxe-table 而非 ant-design-vue `Table`（核对依据：同上）
 3. 搜索区由 `useGridFormSchema()` 生成，默认可展开/收起，不自绘筛选条（核对依据：同上）
 4. 新增/编辑用 `useVbenModal`（居中弹窗）+ `destroyOnClose: true`，不用右侧抽屉；抽屉只用于详情与工作台（核对依据：`src/views/system/user/modules/form.vue`）
-5. 表单用 `useVbenForm`，沿用 `commonConfig.labelWidth: 80` 与 `layout: 'horizontal'`，不逐页覆盖（核对依据：同上）
-6. 行操作用 `TableAction` + `ACTION_ICON`：`actions` 放 2–3 个高频动作，其余进 `drop-down-actions`「更多」；删除用 `danger` 并走 `confirm()`（核对依据：`src/views/system/user/index.vue`）
+5. 表单用 `useVbenForm`：`labelWidth: 100`、`layout: 'horizontal'`、字段容器 `wrapperClass: 'grid-cols-2'\`（≤12 项表单 2 列，>12 项 3 列；实测 labelWidth 分布 80/120/110/100，本项目固定 100）（核对依据：`src/views/system/user/modules/form.vue`）
+6. 行操作用 `TableAction` + `ACTION_ICON`：`actions` 放 1–3 个高频动作，其余进 `drop-down-actions`「更多」；操作列 `fixed: 'right'`、宽度 130–240px（本项目 04 列表 220px、05 计划 240px）；删除用 `danger` 并走 `confirm()`（核对依据：`src/views/system/user/index.vue`）
 7. 分页用 `VxeGrid` 内建底右分页器；空态、加载态、无权限态由框架给出，不自绘（核对依据：同上）
 8. 侧边栏宽度取框架默认 224px（`packages/@core/preferences/src/config.ts:101`）；内容区宽度 = 1440 − 224（核对依据：同上）
 
