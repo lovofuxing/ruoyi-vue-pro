@@ -46,7 +46,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 |
 |---|---|---|---|---|---|---|
-| API-060 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000；`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 |
+| API-060 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000；`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 |
 | API-061 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 |
 | API-062 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 |
 | API-063 | GET | `/admin-api/edu/lesson/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 |
@@ -59,7 +59,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List\<EduLessonConflictTodayRespVO\> | `EDU_PARAM_ERROR` 1_003_000_000 |
 | API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult\<EduLessonReserveRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000 |
 | API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent` / `minStudents`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_004；`EDU_PARAM_ERROR` 1_003_000_000；`TENANT_EXPIRED_READONLY` 1_003_000_005 |
-| API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000 |
+| API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 |
 | API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 |
 | API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 |
 | API-076 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | id: Long | EduSchedulePlanRespVO | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 |
@@ -67,7 +67,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | API-078 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011；`EDU_PARAM_ERROR` 1_003_000_000 |
 
 统一约定：`@Valid` 失败返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口必带 `@PreAuthorize("@ss.hasPermission('...')")`。
-本表相对 `design.md` §2 的补全（每条都对应 `prd.md` 的功能描述与 `../cross/04-errors.md` 的既有定义，均登记在 §8）：`API-060` / `API-061` / `API-066` 补 `LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013；`API-062` / `API-067` / `API-068` 补 `LESSON_HAS_ATTENDANCE` 与 `LESSON_STATUS_INVALID`；`API-073` / `API-074` / `API-075` 补 `EDU_PARAM_ERROR` 与 `SCHEDULE_PLAN_STATUS_INVALID`；`API-072` 的 `LESSON_STATUS_INVALID` 取 1_003_006_004。此外所有写接口在租户宽限期届满后统一返回 `TENANT_EXPIRED_READONLY` 1_003_000_005（不加在单条接口行里）。
+本表相对 `design.md` §2 的补全（每条都对应 `prd.md` 的功能描述与 `../cross/04-errors.md` 的既有定义，均登记在 §8）：`API-060` / `API-061` / `API-066` 补 `LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 与 `CLASS_COURSE_NOT_EXISTS` 1_003_005_006（班级课程集合范围校验，D-37）；`API-062` / `API-067` / `API-068` 补 `LESSON_HAS_ATTENDANCE` 与 `LESSON_STATUS_INVALID`；`API-073` / `API-074` / `API-075` 补 `EDU_PARAM_ERROR` 与 `SCHEDULE_PLAN_STATUS_INVALID`；`API-073` 另补 `CLASS_COURSE_NOT_EXISTS` 1_003_005_006；`API-072` 的 `LESSON_STATUS_INVALID` 取 1_003_006_004。此外所有写接口在租户宽限期届满后统一返回 `TENANT_EXPIRED_READONLY` 1_003_000_005（不加在单条接口行里）。
 
 ## 4. 数据模型与多租户口径
 

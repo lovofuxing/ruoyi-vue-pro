@@ -39,8 +39,10 @@
 | API-055 | POST | `/admin-api/edu/class/add-student` | `edu:class:update` | 班级add-student |
 | API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | 班级remove-student |
 | API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | 班级add-students |
-| API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | 班级关联课程列表（D-30） |
-| API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | 设置班级关联课程（全量覆盖） |
+| API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | 班级课程集合列表（D-30、D-37） |
+| API-079 | POST | `/admin-api/edu/class/transfer-student` | `edu:class:update` | 转班（同课程，D-38） |
+
+`API-059` `/admin-api/edu/class/update-courses` 已作废（D-37）：班级课程随 `API-048` / `API-049` 同事务提交，编号留空不复用。
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -50,7 +52,7 @@
 |---|---|---|---|---|
 | TBL-07 | `edu_class` | 班级 | `TenantBaseDO` | 无（一校区=一租户） |
 | TBL-08 | `edu_class_student` | 班级学员 | `TenantBaseDO` | 无（一校区=一租户） |
-| TBL-26 | `edu_class_course` | 班级关联课程 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-26 | `edu_class_course` | 班级课程集合（唯一班级—课程关系） | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 
