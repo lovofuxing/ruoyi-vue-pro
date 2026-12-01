@@ -35,6 +35,8 @@
 | `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
 | `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
 | `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+| `conflict_flag` | `bit(1)` | NO | `b'0'` | 是否带冲突保存：1 是（D-32） |
+| `conflict_detail` | `varchar(1000)` | YES | `NULL` | 冲突明细快照（老师/教室/学员） |
 
 | 类型 | 索引名 | 列 |
 |---|---|---|
@@ -111,23 +113,23 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-058 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 课次新增 |
-| API-059 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次修改 |
-| API-060 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次删除 |
-| API-061 | GET | `/admin-api/edu/lesson/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次查询详情 |
-| API-062 | GET | `/admin-api/edu/lesson/page` | `edu:lesson:query` | EduLessonPageReqVO | PageResult<EduLessonRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次分页查询 |
-| API-063 | GET | `/admin-api/edu/lesson/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO | List<EduLessonCalendarRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课次日历查询 |
-| API-064 | POST | `/admin-api/edu/lesson/batch-create` | `edu:lesson:create` | EduLessonBatchCreateReqVO | EduLessonBatchCreateRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次batch-create |
-| API-065 | PUT | `/admin-api/edu/lesson/cancel?id=` | `edu:lesson:update` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次取消 |
-| API-066 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | EduLessonRescheduleReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次调课 |
-| API-067 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次check-conflict |
-| API-068 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
-| API-069 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`EDU_PARAM_ERROR` 1_003_000_000 | 新建排课计划（含时段规则） |
-| API-070 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 修改排课计划与时段规则 |
-| API-071 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 删除排课计划（已生成课次时拒绝） |
-| API-072 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | id: Long | EduSchedulePlanRespVO | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 排课计划详情（含时段规则） |
-| API-073 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | EduSchedulePlanPageReqVO | PageResult<EduSchedulePlanRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 排课计划分页 |
-| API-074 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
+| API-060 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 课次新增 |
+| API-061 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次修改 |
+| API-062 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次删除 |
+| API-063 | GET | `/admin-api/edu/lesson/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次查询详情 |
+| API-064 | GET | `/admin-api/edu/lesson/page` | `edu:lesson:query` | EduLessonPageReqVO | PageResult<EduLessonRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次分页查询 |
+| API-065 | GET | `/admin-api/edu/lesson/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO | List<EduLessonCalendarRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课次日历查询 |
+| API-066 | POST | `/admin-api/edu/lesson/batch-create` | `edu:lesson:create` | EduLessonBatchCreateReqVO | EduLessonBatchCreateRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次batch-create |
+| API-067 | PUT | `/admin-api/edu/lesson/cancel?id=` | `edu:lesson:update` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次取消 |
+| API-068 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | EduLessonRescheduleReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次调课 |
+| API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次check-conflict |
+| API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
+| API-071 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`EDU_PARAM_ERROR` 1_003_000_000 | 新建排课计划（含时段规则） |
+| API-072 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 修改排课计划与时段规则 |
+| API-073 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 删除排课计划（已生成课次时拒绝） |
+| API-074 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | id: Long | EduSchedulePlanRespVO | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 排课计划详情（含时段规则） |
+| API-075 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | EduSchedulePlanPageReqVO | PageResult<EduSchedulePlanRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 排课计划分页 |
+| API-076 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

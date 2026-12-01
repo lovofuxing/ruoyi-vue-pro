@@ -25,6 +25,7 @@
 | FR-04-06 | 分班与订单解耦（v4.1 修正 4）：分班不校验订单、不要求先买后分；点名按该行 `consume_course_id` 决定扣哪门课的课时，未配置时回退班级主课程。 | AC-04-07 |
 | FR-04-07 | 入班原因：`reason` 取 1 报名 / 2 补课 / 3 试听 / 4 转班；补课与试听不占容量，报名与转班占容量。该字段是我们相对参考系统新增的口径（参考系统靠「报读课程」筛人、不记原因），保留理由是补课/试听不占容量与退班统计需要。 | AC-04-08 |
 | FR-04-08 | 不做主班标识：一个学员可同时在多个班；班级只表达归属，扣课以课次学员的实际消费课程为准（D-28）。 | AC-04-09 |
+| FR-04-10 | 多课程班（D-30）：一个班可关联多门课程，`edu_class_course` 保存 `(class_id, course_id)` 与可选的每次扣课数；`edu_class.course_id` 降为主课程，仅用于列表默认展示与排课默认值，不参与扣课判定。 | AC-04-11 |
 | FR-04-09 | 班级教学参数 8 项按「班级非 0 值覆盖课程默认值」取值：`deduct_lessons`、`teach_lessons`、`lesson_minutes`、`min_open_students`、`leave_deduct_mode`、`absent_deduct`、`allow_online_select`、`capacity_overflow`（D-29）；保存时校验范围，`lesson_minutes` 取 30–300、`min_open_students` 取 0–500、`leave_deduct_mode` 取 0/1/2。 | AC-04-10 |
 
 ## 4. 字段清单
@@ -34,7 +35,7 @@
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
-| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `course_id` | `bigint` | NO | `NULL` | 主课程编号；仅列表默认展示与排课默认值，多课程见 edu_class_course（D-30） |
 | `name` | `varchar(100)` | NO | `NULL` | 班级名称 |
 | `teacher_id` | `bigint` | YES | `NULL` | 班主任/授课老师 |
 | `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
@@ -62,6 +63,17 @@
 | `quit_date` | `date` | YES | `NULL` | 退班/转班日期 |
 | `status` | `tinyint` | NO | `1` | 状态：1在读 2已转班 3已退班 |
 
+### TBL-26 `edu_class_course`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `class_id` | `bigint` | NO | `NULL` | 班级编号 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `dec_lessons` | `decimal(4,1)` | NO | `0.0` | 该班该课程的每次扣课数；0 = 取课程 dec_lessons |
+| `is_primary` | `bit(1)` | NO | `b'0'` | 是否主课程：仅用于列表默认展示，不影响扣课 |
+| `sort` | `int` | NO | `0` | 排序 |
+
 ## 5. 流程
 
 ```mermaid
@@ -87,6 +99,7 @@ flowchart LR
 | AC-04-06 | 对已结课班级排课返回 `CLASS_STATUS_INVALID` 1_003_005_004。 |
 | AC-04-07 | 给未买课的学员分班可以成功；点名时按该行 `consume_course_id` 扣该课程账户，未配置时扣班级主课程账户。 |
 | AC-04-08 | `reason=2 补课` 的学员入满员班成功（不占容量）；`reason=1 报名` 入满员班返回 `CLASS_FULL` 1_003_005_002。 |
+| AC-04-11 | 给一个班关联数学与语文两门课成功；排课计划可选两门课中的任意一门；点名时按学员该行 `consume_course_id` 分别扣两门课的账户；重复关联同一课程返回 `CLASS_COURSE_DUPLICATE` 1_003_005_005。 |
 | AC-04-09 | 不做主班：同一学员可同时在多个班，入班不校验同课程唯一性；班级列表无主班标识，学员详情按班级逐条展示（D-28）。 |
 | AC-04-10 | 班级 `deduct_lessons=0` 时点名按课程 `dec_lessons` 扣课；填 2 时同一课次扣 2 课时；`leave_deduct_mode` 填 3 保存返回 `EDU_PARAM_ERROR` 1_003_000_000。 |
 
@@ -97,5 +110,5 @@ flowchart LR
 ## 8. 待决项与说明
 
 - v4.1 修正 4：撤销「订单-分班强制关联」，补 `consume_course_id` 与 `reason` 两列；不做主班标识（D-28；`OP-06` 已关闭）。
-- `OP-02`：是否开一张只读调研票去参考系统点一遍班级与分班页面（`#/educational/classMgr`、`#/educational/reservationMgr`）（负责人：Jonny）
+- `OP-02`：已关闭：ALTA-16（Stage 3 只读调研）已点过班级与约课页面，结论已回填，不再单独开票（负责人：已定）
 - `OP-03`：已关闭：私教形态由 Mika 2026-11-30 定案（不进班级、1v2/1v3、按老师级别定价、按次扣）（负责人：已定）

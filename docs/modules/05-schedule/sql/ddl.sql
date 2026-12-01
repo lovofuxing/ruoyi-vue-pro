@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS `edu_lesson` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `conflict_flag` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否带冲突保存：1 是（D-32）',
+  `conflict_detail` varchar(1000) NULL DEFAULT NULL COMMENT '冲突明细快照（老师/教室/学员）',
   PRIMARY KEY (`id`),
   KEY `idx_tenant_class_date` (`tenant_id`, `class_id`, `lesson_date`),
   KEY `idx_tenant_teacher_date` (`tenant_id`, `teacher_id`, `lesson_date`),

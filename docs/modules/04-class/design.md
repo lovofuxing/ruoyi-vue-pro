@@ -15,7 +15,7 @@
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
 | `id` | `bigint` | NO | `NULL` | 编号 |
-| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `course_id` | `bigint` | NO | `NULL` | 主课程编号；仅列表默认展示与排课默认值，多课程见 edu_class_course（D-30） |
 | `name` | `varchar(100)` | NO | `NULL` | 班级名称 |
 | `teacher_id` | `bigint` | YES | `NULL` | 班主任/授课老师 |
 | `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
@@ -73,6 +73,35 @@
 | 唯一 | `uk_tenant_class_student` | `tenant_id`, `class_id`, `student_id` |
 | 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
 
+### TBL-26 `edu_class_course`
+
+- 说明：班级关联课程
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`ClassCourseDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `class_id` | `bigint` | NO | `NULL` | 班级编号 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `dec_lessons` | `decimal(4,1)` | NO | `0.0` | 该班该课程的每次扣课数；0 = 取课程 dec_lessons |
+| `is_primary` | `bit(1)` | NO | `b'0'` | 是否主课程：仅用于列表默认展示，不影响扣课 |
+| `sort` | `int` | NO | `0` | 排序 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 唯一 | `uk_tenant_class_course` | `tenant_id`, `class_id`, `course_id` |
+| 普通 | `idx_tenant_course` | `tenant_id`, `course_id` |
+
 ## 2. 接口契约
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
@@ -87,6 +116,8 @@
 | API-055 | POST | `/admin-api/edu/class/add-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_FULL` 1_003_005_002；`CLASS_STUDENT_DUPLICATE` 1_003_005_001；`CLASS_STATUS_INVALID` 1_003_005_004；`EDU_PARAM_ERROR` 1_003_000_000 | 班级add-student |
 | API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | 班级remove-student |
 | API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | EduClassStudentBatchReqVO | EduClassStudentBatchRespVO | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_FULL` 1_003_005_002；`CLASS_STUDENT_DUPLICATE` 1_003_005_001；`CLASS_STATUS_INVALID` 1_003_005_004；`EDU_PARAM_ERROR` 1_003_000_000 | 班级add-students |
+| API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | classId: Long | List<EduClassCourseRespVO> | `CLASS_NOT_EXISTS` 1_003_005_000 | 班级关联课程列表（D-30） |
+| API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | EduClassCourseSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 设置班级关联课程（全量覆盖） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

@@ -4,7 +4,7 @@
 
 ## 1. 范围
 
-- 教育设置：17 项租户配置，按 8 组展示，保存即生效（下一笔业务生效，不回算存量）。
+- 教育设置：20 项租户配置，按 9 组展示，保存即生效（下一笔业务生效，不回算存量）。
 - 员工管理：复用 system 用户/角色/菜单（不新建页面、不新建权限点）。
 - 操作日志：复用 infra 操作日志（不新建页面）。
 - 租户开通初始化清单：本轮只登记、不实现（D-14）。
@@ -13,22 +13,22 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30141 | 教育设置 | `/setting/config` | `edu:config:query`（PERM-019） |
+| 30141 | 教育设置 | `/setting/config` | `edu:config:query`（PERM-020） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-071 | `edu:config:update` | 教育设置修改 |
+| PERM-075 | `edu:config:update` | 教育设置修改 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-122 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
-| API-123 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
-| API-124 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
-| API-125 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
+| API-126 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
+| API-127 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
+| API-128 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
+| API-129 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

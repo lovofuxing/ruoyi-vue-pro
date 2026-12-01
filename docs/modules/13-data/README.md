@@ -12,18 +12,18 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30131 | 经营汇总 | `/data/overview` | `edu:stat:query`（PERM-017） |
-| 30132 | 财务数据 | `/data/finance-data` | `edu:stat:finance`（PERM-018） |
+| 30131 | 经营汇总 | `/data/overview` | `edu:stat:query`（PERM-018） |
+| 30132 | 财务数据 | `/data/finance-data` | `edu:stat:finance`（PERM-019） |
 
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-126 | GET | `/admin-api/edu/stat/overview` | `edu:stat:query` | 统计总览 |
-| API-127 | GET | `/admin-api/edu/stat/student-trend` | `edu:stat:query` | 统计学员趋势 |
-| API-128 | GET | `/admin-api/edu/stat/lesson-consume` | `edu:stat:query` | 统计课消统计 |
-| API-129 | GET | `/admin-api/edu/stat/order-amount` | `edu:stat:query` | 统计订单金额统计 |
+| API-130 | GET | `/admin-api/edu/stat/overview` | `edu:stat:query` | 统计总览 |
+| API-131 | GET | `/admin-api/edu/stat/student-trend` | `edu:stat:query` | 统计学员趋势 |
+| API-132 | GET | `/admin-api/edu/stat/lesson-consume` | `edu:stat:query` | 统计课消统计 |
+| API-133 | GET | `/admin-api/edu/stat/order-amount` | `edu:stat:query` | 统计订单金额统计 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

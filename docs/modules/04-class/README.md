@@ -21,9 +21,9 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-040 | `edu:class:create` | 班级管理新增 |
-| PERM-042 | `edu:class:update` | 班级管理修改 |
-| PERM-041 | `edu:class:delete` | 班级管理删除 |
+| PERM-041 | `edu:class:create` | 班级管理新增 |
+| PERM-043 | `edu:class:update` | 班级管理修改 |
+| PERM-042 | `edu:class:delete` | 班级管理删除 |
 
 ## 3. 接口清单
 
@@ -39,6 +39,8 @@
 | API-055 | POST | `/admin-api/edu/class/add-student` | `edu:class:update` | 班级add-student |
 | API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | 班级remove-student |
 | API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | 班级add-students |
+| API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | 班级关联课程列表（D-30） |
+| API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | 设置班级关联课程（全量覆盖） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -48,6 +50,7 @@
 |---|---|---|---|---|
 | TBL-07 | `edu_class` | 班级 | `TenantBaseDO` | 无（一校区=一租户） |
 | TBL-08 | `edu_class_student` | 班级学员 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-26 | `edu_class_course` | 班级关联课程 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 

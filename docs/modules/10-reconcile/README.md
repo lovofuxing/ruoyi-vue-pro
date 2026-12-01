@@ -13,28 +13,28 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30125 | 课时对账 | `/finance/reconcile` | `edu:reconcile:query`（PERM-016） |
+| 30125 | 课时对账 | `/finance/reconcile` | `edu:reconcile:query`（PERM-017） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-069 | `edu:reconcile:generate` | 课时对账生成 |
-| PERM-067 | `edu:reconcile:confirm` | 课时对账确认 |
-| PERM-070 | `edu:reconcile:lock` | 课时对账锁定 |
-| PERM-068 | `edu:reconcile:export` | 课时对账导出 |
+| PERM-073 | `edu:reconcile:generate` | 课时对账生成 |
+| PERM-071 | `edu:reconcile:confirm` | 课时对账确认 |
+| PERM-074 | `edu:reconcile:lock` | 课时对账锁定 |
+| PERM-072 | `edu:reconcile:export` | 课时对账导出 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-115 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | 生成批次（按月，幂等：已有同 period 批次直接返回） |
-| API-116 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | 对账分页查询 |
-| API-117 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | 对账查询详情 |
-| API-118 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | 对账snapshot-page |
-| API-119 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | 对账确认 |
-| API-120 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | 对账锁定 |
-| API-121 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | 对账导出 |
+| API-119 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | 生成批次（按月，幂等：已有同 period 批次直接返回） |
+| API-120 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | 对账分页查询 |
+| API-121 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | 对账查询详情 |
+| API-122 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | 对账snapshot-page |
+| API-123 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | 对账确认 |
+| API-124 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | 对账锁定 |
+| API-125 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | 对账导出 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

@@ -5,7 +5,7 @@
 -- TBL-07 edu_class
 CREATE TABLE IF NOT EXISTS `edu_class` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `course_id` bigint NOT NULL COMMENT '课程编号',
+  `course_id` bigint NOT NULL COMMENT '主课程编号；仅列表默认展示与排课默认值，多课程见 edu_class_course（D-30）',
   `name` varchar(100) NOT NULL COMMENT '班级名称',
   `teacher_id` bigint NULL DEFAULT NULL COMMENT '班主任/授课老师',
   `classroom` varchar(50) NULL DEFAULT NULL COMMENT '教室',
@@ -50,3 +50,22 @@ CREATE TABLE IF NOT EXISTS `edu_class_student` (
   UNIQUE KEY `uk_tenant_class_student` (`tenant_id`, `class_id`, `student_id`),
   KEY `idx_tenant_student` (`tenant_id`, `student_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='班级学员';
+
+-- TBL-26 edu_class_course
+CREATE TABLE IF NOT EXISTS `edu_class_course` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `class_id` bigint NOT NULL COMMENT '班级编号',
+  `course_id` bigint NOT NULL COMMENT '课程编号',
+  `dec_lessons` decimal(4,1) NOT NULL DEFAULT 0.0 COMMENT '该班该课程的每次扣课数；0 = 取课程 dec_lessons',
+  `is_primary` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否主课程：仅用于列表默认展示，不影响扣课',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_class_course` (`tenant_id`, `class_id`, `course_id`),
+  KEY `idx_tenant_course` (`tenant_id`, `course_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='班级关联课程';

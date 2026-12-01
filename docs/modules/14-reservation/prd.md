@@ -1,0 +1,119 @@
+# 14 约课 · 需求（PRD）
+
+## 1. 业务目标
+
+约课计划：课程 + 老师 + 星期 + 时段 + 教室 + 生效起止 + 可约人数，发布后学员可约（D-31）。
+
+## 2. 范围
+
+- 约课计划：课程 + 老师 + 星期 + 时段 + 教室 + 生效起止 + 可约人数，发布后学员可约（D-31）。
+- 发布 / 关闭：草稿可编辑，发布后不接受计划改动，关闭后不再接受新约课，已约记录保留。
+- 机构代约：教务在后台为学员约课，校验可约人数、每名学员上限与重复约课。
+- 自助约课：按 `reservation.self.enabled` 开放分享链接/扫码，用免登录令牌进入，只看到可约时段并填姓名 + 手机号（OP-10）。
+- 老师可约时间：按星期维护可约时段，1v1 约课以此时段为前置校验。
+- 学员可约课程：按学员已购课时账户返回可约课程，未购买的课程不出现在自助页。
+- 与排课、点名、扣课打通：约课记录转课次后由点名扣课，扣课仍按 `lesson_student.consume_course_id` 与 `consume_teacher_id`。
+
+## 3. 功能清单
+
+| 编号 | 功能 | 对应验收 |
+|---|---|---|
+| FR-14-01 | 约课计划：课程必填且启用；老师可空（0 = 不限）；`week_day` 1-7；`start_time < end_time`；`start_date ≤ end_date`；`capacity` 1-500；`max_per_student` 1-10。 | AC-14-01 |
+| FR-14-02 | 发布与关闭：只有 `0 草稿` 可发布为 `1 已发布`；只有 `1 已发布` 可关闭为 `2 已关闭`；已发布计划不可改时段与课程，只能关闭后新建。 | AC-14-02 |
+| FR-14-03 | 机构代约：校验计划已发布、`reserve_date` 在生效期内、星期匹配、未满员、该学员未重复约同一时段；成功后 `status=0 待确认`。 | AC-14-03 |
+| FR-14-04 | 自助约课：`reservation.self.enabled=true` 时生成带令牌的分享链接；提交只写姓名 + 手机号 + 时段，学员按手机号匹配，匹配不到则建线索（`status=1 潜在`）。 | AC-14-04 |
+| FR-14-05 | 取消：开课前 `reservation.cancel-before-hours`（默认 4 小时）内可取消，超时返回 `RESERVATION_PLAN_STATUS_INVALID`；取消后名额释放。 | AC-14-05 |
+| FR-14-06 | 老师可约时间：按 `(teacher_id, week_day, start_time)` 唯一维护可约时段；同一老师时段重叠返回 `EDU_PARAM_ERROR`。 | AC-14-06 |
+| FR-14-07 | 转课次：约课记录可一键转课次，写 `lesson_id` 并把记录置 `3 已上课`；课次学员行由 `student_id` + 课程 + 老师生成，扣课在点名时发生。 | AC-14-07 |
+| FR-14-08 | 爽约：课次点名后该学员 `status=4 爽约` 时，约课记录置 `4 爽约`；爽约是否扣课沿用 `attendance.absent.deduct`。 | AC-14-08 |
+
+## 4. 字段清单
+
+### TBL-27 `edu_reservation_plan`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `name` | `varchar(100)` | NO | `NULL` | 计划名称 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `teacher_id` | `bigint` | NO | `0` | 老师编号，0 = 不限 |
+| `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
+| `week_day` | `tinyint` | NO | `1` | 星期：1-7 |
+| `start_time` | `time` | NO | `NULL` | 开始时间 |
+| `end_time` | `time` | NO | `NULL` | 结束时间 |
+| `start_date` | `date` | NO | `NULL` | 生效开始日期 |
+| `end_date` | `date` | NO | `NULL` | 生效结束日期 |
+| `capacity` | `int` | NO | `1` | 可约人数 |
+| `max_per_student` | `int` | NO | `1` | 每名学员可约次数上限 |
+| `status` | `tinyint` | NO | `0` | 状态：0草稿 1已发布 2已关闭 |
+| `publish_time` | `datetime` | YES | `NULL` | 发布时间 |
+| `close_time` | `datetime` | YES | `NULL` | 关闭时间 |
+| `remark` | `varchar(200)` | YES | `NULL` | 备注 |
+
+### TBL-28 `edu_reservation`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `plan_id` | `bigint` | NO | `NULL` | 约课计划编号 |
+| `student_id` | `bigint` | NO | `NULL` | 学员编号 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号（冗余） |
+| `teacher_id` | `bigint` | NO | `0` | 老师编号（冗余） |
+| `reserve_date` | `date` | NO | `NULL` | 约课日期 |
+| `start_time` | `time` | NO | `NULL` | 开始时间 |
+| `end_time` | `time` | NO | `NULL` | 结束时间 |
+| `source` | `tinyint` | NO | `1` | 来源：1机构代约 2分享链接自助 |
+| `status` | `tinyint` | NO | `0` | 状态：0待确认 1已确认 2已取消 3已上课 4爽约 |
+| `lesson_id` | `bigint` | NO | `0` | 关联课次，0 = 未生成 |
+| `cancel_time` | `datetime` | YES | `NULL` | 取消时间 |
+| `operator_id` | `bigint` | YES | `NULL` | 操作人 |
+| `remark` | `varchar(200)` | YES | `NULL` | 备注 |
+
+### TBL-29 `edu_teacher_available`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `teacher_id` | `bigint` | NO | `NULL` | 老师编号 |
+| `week_day` | `tinyint` | NO | `1` | 星期：1-7 |
+| `start_time` | `time` | NO | `NULL` | 开始时间 |
+| `end_time` | `time` | NO | `NULL` | 结束时间 |
+| `status` | `tinyint` | NO | `0` | 状态：0启用 1停用 |
+
+## 5. 流程
+
+```mermaid
+flowchart LR
+  A[建约课计划] --> B[发布]
+  B --> C{约课来源}
+  C -->|机构代约| D[教务选学员]
+  C -->|自助链接| E[家长填姓名手机号]
+  D --> F[待确认]
+  E --> F
+  F --> G[转课次]
+  G --> H[点名扣课]
+  F --> I[开课前取消]
+  B --> J[关闭计划]
+```
+
+## 6. 验收标准
+
+| 编号 | 验收标准 |
+|---|---|
+| AC-14-01 | 新建计划填 `start_time=18:00`、`end_time=17:00` 返回 `EDU_PARAM_ERROR` 1_003_000_000；`capacity=0` 同样被拒。 |
+| AC-14-02 | 草稿计划可改课程与时段；已发布计划改时段返回 `RESERVATION_PLAN_STATUS_INVALID` 1_003_014_001；关闭后新约课返回同一错误码。 |
+| AC-14-03 | 满员时段再约返回 `RESERVATION_FULL` 1_003_014_002；同一学员同一日期重复约返回 `RESERVATION_DUPLICATE` 1_003_014_003。 |
+| AC-14-04 | 关闭 `reservation.self.enabled` 后分享链接打开提示已关闭；开启时用手机号匹配到既有学员，不新建线索。 |
+| AC-14-05 | 开课前 5 小时可取消，取消后名额 -1；开课前 1 小时取消被拒。 |
+| AC-14-06 | 同一老师周三 18:00-19:00 与 18:30-19:30 两条时段保存返回 `EDU_PARAM_ERROR`。 |
+| AC-14-07 | 约课记录转课次后 `lesson_id` 非 0、记录状态为 3，课次学员行课程与老师与约课一致。 |
+| AC-14-08 | 点名把该学员标为缺勤且 `attendance.absent.deduct=true` 时扣 1 课时，约课记录状态变 4。 |
+
+## 7. 状态机
+
+见 `design.md` 第 3 节。
+
+## 8. 待决项与说明
+
+- M17：OP-08 裁决纳入首发，新增模块与 3 张表；菜单挂教务中心「约课管理」。
+- 自助约课载体按 `OP-10`：首发分享链接/扫码（免登录令牌），家长端小程序/公众号留后续。

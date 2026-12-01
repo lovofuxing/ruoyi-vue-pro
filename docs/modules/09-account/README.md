@@ -13,30 +13,30 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30124 | 课时账户 | `/finance/account` | `edu:account:query`（PERM-015） |
+| 30124 | 课时账户 | `/finance/account` | `edu:account:query`（PERM-016） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-063 | `edu:account:adjust` | 课时账户调整 |
-| PERM-065 | `edu:account:freeze` | 课时账户冻结 |
-| PERM-066 | `edu:account:unfreeze` | 课时账户解冻 |
-| PERM-064 | `edu:account:export` | 课时账户导出 |
+| PERM-067 | `edu:account:adjust` | 课时账户调整 |
+| PERM-069 | `edu:account:freeze` | 课时账户冻结 |
+| PERM-070 | `edu:account:unfreeze` | 课时账户解冻 |
+| PERM-068 | `edu:account:export` | 课时账户导出 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-106 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | 课时账户按学员列表 |
-| API-107 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | 课时账户查询详情 |
-| API-108 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | 课时账户分页查询 |
-| API-109 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | 流水分页 |
-| API-110 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
-| API-111 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
-| API-112 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
-| API-113 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-09-08`） |
-| API-114 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时学员清单导出（`FR-09-08`） |
+| API-110 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | 课时账户按学员列表 |
+| API-111 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | 课时账户查询详情 |
+| API-112 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | 课时账户分页查询 |
+| API-113 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | 流水分页 |
+| API-114 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
+| API-115 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
+| API-116 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
+| API-117 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-09-08`） |
+| API-118 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时学员清单导出（`FR-09-08`） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

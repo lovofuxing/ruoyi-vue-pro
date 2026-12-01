@@ -19,21 +19,21 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-046 | `edu:attendance:check` | 点名考勤点名 |
-| PERM-048 | `edu:attendance:update` | 点名考勤修改 |
-| PERM-047 | `edu:attendance:revoke` | 点名考勤撤销 |
+| PERM-047 | `edu:attendance:check` | 点名考勤点名 |
+| PERM-049 | `edu:attendance:update` | 点名考勤修改 |
+| PERM-048 | `edu:attendance:revoke` | 点名考勤撤销 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-075 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lesson-student按课次列表 |
-| API-076 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | 单个点名 |
-| API-077 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | 批量点名 |
-| API-078 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | 改状态（含冲正） |
-| API-079 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | 撤销 |
-| API-080 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | 课次学员记录 |
-| API-081 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
+| API-077 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lesson-student按课次列表 |
+| API-078 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | 单个点名 |
+| API-079 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | 批量点名 |
+| API-080 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | 改状态（含冲正） |
+| API-081 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | 撤销 |
+| API-082 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | 课次学员记录 |
+| API-083 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

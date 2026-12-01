@@ -20,20 +20,22 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-049 | `edu:teacher:create` | 老师管理新增 |
-| PERM-051 | `edu:teacher:update` | 老师管理修改 |
-| PERM-050 | `edu:teacher:delete` | 老师管理删除 |
+| PERM-050 | `edu:teacher:create` | 老师管理新增 |
+| PERM-052 | `edu:teacher:update` | 老师管理修改 |
+| PERM-051 | `edu:teacher:delete` | 老师管理删除 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-082 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | 老师新增 |
-| API-083 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | 老师修改 |
-| API-084 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | 老师删除 |
-| API-085 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | 老师查询详情 |
-| API-086 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | 老师分页查询 |
-| API-087 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | 老师下拉列表 |
+| API-084 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | 老师新增 |
+| API-085 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | 老师修改 |
+| API-086 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | 老师删除 |
+| API-087 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | 老师查询详情 |
+| API-088 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | 老师分页查询 |
+| API-089 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | 老师下拉列表 |
+| API-090 | GET | `/admin-api/edu/teacher-available/list?teacherId=` | `edu:teacher:query` | 老师可约时间列表 |
+| API-091 | POST | `/admin-api/edu/teacher-available/save` | `edu:teacher:update` | 保存老师可约时间（全量覆盖） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

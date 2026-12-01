@@ -1,4 +1,4 @@
-# 菜单树与菜单种子（82 行）
+# 菜单树与菜单种子（86 行）
 
 菜单为全局表 `system_menu`（无 `tenant_id`），租户可见范围由套餐 `system_tenant_package.menu_ids` 裁剪。本设计**不改套餐、不改 `TenantPackageServiceImpl`**；上线时由平台运营把下列菜单勾进教育套餐。
 
@@ -19,17 +19,18 @@
 |  | `30115` 点名考勤 | `/academic/attendance` | `edu/attendance/index` | `edu:attendance:query`（PERM-009） |
 |  | `30116` 老师管理 | `/academic/teacher` | `edu/teacher/index` | `edu:teacher:query`（PERM-010） |
 |  | `30117` 排课计划 | `/academic/schedule-plan` | `edu/schedule-plan/index` | `edu:schedule:query`（PERM-011） |
+|  | `30118` 约课管理 | `/academic/reservation` | `edu/reservation/index` | `edu:reservation:query`（PERM-012） |
 | `30120` 财务中心 | — | `/finance` | Layout | — |
-|  | `30121` 订单管理 | `/finance/order` | `edu/order/index` | `edu:order:query`（PERM-012） |
-|  | `30122` 收款管理 | `/finance/payment` | `edu/payment/index` | `edu:payment:query`（PERM-013） |
-|  | `30123` 退费管理 | `/finance/refund` | `edu/refund/index` | `edu:refund:query`（PERM-014） |
-|  | `30124` 课时账户 | `/finance/account` | `edu/account/index` | `edu:account:query`（PERM-015） |
-|  | `30125` 课时对账 | `/finance/reconcile` | `edu/reconcile/index` | `edu:reconcile:query`（PERM-016） |
+|  | `30121` 订单管理 | `/finance/order` | `edu/order/index` | `edu:order:query`（PERM-013） |
+|  | `30122` 收款管理 | `/finance/payment` | `edu/payment/index` | `edu:payment:query`（PERM-014） |
+|  | `30123` 退费管理 | `/finance/refund` | `edu/refund/index` | `edu:refund:query`（PERM-015） |
+|  | `30124` 课时账户 | `/finance/account` | `edu/account/index` | `edu:account:query`（PERM-016） |
+|  | `30125` 课时对账 | `/finance/reconcile` | `edu/reconcile/index` | `edu:reconcile:query`（PERM-017） |
 | `30130` 数据中心 | — | `/data` | Layout | — |
-|  | `30131` 经营汇总 | `/data/overview` | `edu/data/overview/index` | `edu:stat:query`（PERM-017） |
-|  | `30132` 财务数据 | `/data/finance-data` | `edu/data/finance/index` | `edu:stat:finance`（PERM-018） |
+|  | `30131` 经营汇总 | `/data/overview` | `edu/data/overview/index` | `edu:stat:query`（PERM-018） |
+|  | `30132` 财务数据 | `/data/finance-data` | `edu/data/finance/index` | `edu:stat:finance`（PERM-019） |
 | `30140` 机构设置 | — | `/setting` | Layout | — |
-|  | `30141` 教育设置 | `/setting/config` | `edu/setting/index` | `edu:config:query`（PERM-019） |
+|  | `30141` 教育设置 | `/setting/config` | `edu/setting/index` | `edu:config:query`（PERM-020） |
 | `30150` 首页 | — | `/dashboard` | `edu/dashboard/index` | 无独立权限点（聚合页，卡片按各自权限渲染） |
 | 隐藏路由 | 5 条详情页 | `/edu/*/detail/:id` | `edu/*/detail` | 继承列表页查询权限 |
 
@@ -38,7 +39,7 @@
 | 参考系统一级模块 | 本产品首发 | 说明 |
 |---|---|---|
 | 销售中心 | 做 | 线索/跟进/试听三个二级菜单 + 预警（P1） |
-| 教务中心 | 做 | 学员/课程/班级/排课/点名/老师六个二级菜单 |
+| 教务中心 | 做 | 学员/课程/班级/排课/点名/老师/约课七个二级菜单 |
 | 财务中心 | 做 | 订单/收款/退费/课时账户/对账五个二级菜单 |
 | 数据中心 | 做 | 经营汇总 + 财务数据（P1：招生·教务·销售） |
 | 机构设置 | 做 | 教育设置；员工/角色/日志复用 system、infra 既有页面 |
@@ -49,4 +50,4 @@
 
 ## 3. 种子 SQL
 
-见 `sql/V1__edu_menu_seed.sql`（82 行，含按钮）。
+见 `sql/V1__edu_menu_seed.sql`（86 行，含按钮）。
