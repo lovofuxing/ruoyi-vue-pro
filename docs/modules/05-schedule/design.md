@@ -1,0 +1,163 @@
+# 05 排课与课次 · 设计
+
+> 多租户口径：一个校区 = 一个租户（D-02）。本模块所有表继承 `TenantBaseDO`，由 `TenantLineInnerInterceptor` 自动追加 `tenant_id = ?`；无校区字段。
+
+## 1. 表设计
+
+### TBL-09 `edu_lesson`
+
+- 说明：课次
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`LessonDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `class_id` | `bigint` | YES | `NULL` | 班级编号；为空 = 私教课或临时课 |
+| `schedule_id` | `bigint` | YES | `NULL` | 排课计划编号；手工排课为空 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号（冗余） |
+| `dec_count` | `decimal(4,1)` | NO | `1.0` | 本次应扣课时数 |
+| `on_trial` | `bit(1)` | NO | `b'0'` | 是否试听课次 |
+| `teacher_id` | `bigint` | YES | `NULL` | 授课老师 |
+| `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
+| `lesson_date` | `date` | NO | `NULL` | 上课日期 |
+| `start_time` | `time` | NO | `NULL` | 开始时间 |
+| `end_time` | `time` | NO | `NULL` | 结束时间 |
+| `seq_no` | `int` | YES | `NULL` | 第几次课 |
+| `status` | `tinyint` | NO | `0` | 状态：0待上课 1已上课 2已取消 3已停课 |
+| `source` | `tinyint` | NO | `1` | 来源：1手工 2批量 3调课 |
+| `remark` | `varchar(500)` | YES | `NULL` | 备注 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+| `open_reserve` | `bit(1)` | NO | `b'0'` | 是否开放约课：1 开放（D-35） |
+| `reserve_capacity` | `int` | NO | `0` | 本课次可约人数上限；0 = 取班级容量 |
+| `max_per_student` | `int` | NO | `1` | 每名学员本课次可约次数上限 |
+| `min_students` | `int` | NO | `0` | 最低开课人数：0 = 取班级 min_open_students，1-500 覆盖（D-36） |
+| `conflict_flag` | `bit(1)` | NO | `b'0'` | 是否带冲突保存：1 是（D-32） |
+| `conflict_detail` | `varchar(1000)` | YES | `NULL` | 冲突明细快照（老师/教室/学员） |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 普通 | `idx_tenant_class_date` | `tenant_id`, `class_id`, `lesson_date` |
+| 普通 | `idx_tenant_teacher_date` | `tenant_id`, `teacher_id`, `lesson_date` |
+| 普通 | `idx_tenant_date_status` | `tenant_id`, `lesson_date`, `status` |
+
+### TBL-10 `edu_schedule_plan`
+
+- 说明：排课计划
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`SchedulePlanDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `class_id` | `bigint` | NO | `0` | 班级编号，0 = 私教/无班计划 |
+| `course_id` | `bigint` | NO | `NULL` | 课程编号 |
+| `name` | `varchar(100)` | NO | `NULL` | 计划名称 |
+| `start_date` | `date` | NO | `NULL` | 计划开始日期 |
+| `end_date` | `date` | NO | `NULL` | 计划结束日期 |
+| `dec_lessons` | `decimal(4,1)` | NO | `1.0` | 每次扣课时数（默认值，可逐课次调整） |
+| `lesson_count` | `int` | NO | `0` | 预排课次数量 |
+| `exclude_holiday` | `bit(1)` | NO | `b'0'` | 是否排除节假日 |
+| `conflict_result` | `varchar(1000)` | YES | `NULL` | 生成时冲突检查结果摘要 |
+| `status` | `tinyint` | NO | `0` | 状态：0草稿 1已生成 2已停用 |
+| `remark` | `varchar(500)` | YES | `NULL` | 备注 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 普通 | `idx_tenant_class` | `tenant_id`, `class_id`, `status` |
+| 普通 | `idx_tenant_course` | `tenant_id`, `course_id` |
+
+### TBL-11 `edu_schedule_rule`
+
+- 说明：排课时段规则
+- 主键：`id` bigint 自增
+- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
+- 校区字段：无（一校区 = 一个租户，D-02）
+- DO：`ScheduleRuleDO extends TenantBaseDO`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `plan_id` | `bigint` | NO | `NULL` | 排课计划编号 |
+| `week_day` | `tinyint` | NO | `1` | 星期几：1 周一 … 7 周日 |
+| `start_time` | `time` | NO | `NULL` | 开始时间 |
+| `end_time` | `time` | NO | `NULL` | 结束时间 |
+| `classroom` | `varchar(50)` | YES | `NULL` | 教室 |
+| `teacher_id` | `bigint` | YES | `NULL` | 授课老师 |
+| `creator` | `varchar(64)` | YES | `''` | 创建者 |
+| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
+| `updater` | `varchar(64)` | YES | `''` | 更新者 |
+| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
+| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+| 类型 | 索引名 | 列 |
+|---|---|---|
+| 主键 | `PRIMARY` | `id` |
+| 普通 | `idx_tenant_plan` | `tenant_id`, `plan_id` |
+
+## 2. 接口契约
+
+| 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
+|---|---|---|---|---|---|---|---|
+| API-060 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 课次新增 |
+| API-061 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次修改 |
+| API-062 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次删除 |
+| API-063 | GET | `/admin-api/edu/lesson/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次查询详情 |
+| API-064 | GET | `/admin-api/edu/lesson/page` | `edu:lesson:query` | EduLessonPageReqVO | PageResult<EduLessonRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次分页查询 |
+| API-065 | GET | `/admin-api/edu/lesson/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO | List<EduLessonCalendarRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课次日历查询 |
+| API-066 | POST | `/admin-api/edu/lesson/batch-create` | `edu:lesson:create` | EduLessonBatchCreateReqVO | EduLessonBatchCreateRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次batch-create |
+| API-067 | PUT | `/admin-api/edu/lesson/cancel?id=` | `edu:lesson:update` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次取消 |
+| API-068 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | EduLessonRescheduleReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次调课 |
+| API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次check-conflict |
+| API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
+| API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult<EduLessonReserveRespVO>（含 `openReserve`、`reserveCapacity`、`maxPerStudent`、`reservedCount`） | `CLASS_NOT_EXISTS` 1_003_005_000 | 可开放约课的课次分页（课次开放设置用，D-35） |
+| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_003；`EDU_PARAM_ERROR` 1_003_000_000 | 批量设置课次开放约课（课次开放设置，D-35） |
+| API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`EDU_PARAM_ERROR` 1_003_000_000 | 新建排课计划（含时段规则） |
+| API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 修改排课计划与时段规则 |
+| API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 删除排课计划（已生成课次时拒绝） |
+| API-076 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | id: Long | EduSchedulePlanRespVO | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 排课计划详情（含时段规则） |
+| API-077 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | EduSchedulePlanPageReqVO | PageResult<EduSchedulePlanRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 排课计划分页 |
+| API-078 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
+
+约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
+
+## 3. 状态机
+
+### 3.1 课次 `edu_lesson.status`
+
+| 状态值 | 名称 | 可迁移到 | 触发动作 |
+|---|---|---|---|
+| 0 | 待上课 | 1 / 2 / 3 | 点名完成 / 取消 / 停课 |
+| 1 | 已上课 | — | 终态（撤销点名回到 0） |
+| 2 | 已取消 | — | 终态 |
+| 3 | 已停课 | 0 | 复课 |
+
+## 4. 与其他模块的约束
+
+- 冲突模式默认值由 `teacher_hard` 改为 `all_warn`（D-09，Jonny 2026-11-29 裁决）。
+
+## 5. 生成课次规则（R4）
+
+1. 计划必须有至少一条时段规则，否则 `generate` 返回 `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012。
+2. 按 `start_date` 到 `end_date` 逐日匹配 `week_day`；`exclude_holiday=true` 时跳过节假日表日期。
+3. 每条课次写 `schedule_id`、`class_id`（计划为私教时为 NULL）、`course_id`、`teacher_id`、`classroom`、`dec_count`（取计划 `dec_lessons`）。
+4. 冲突检查按 `lesson.conflict.mode`：`all_warn` 写入 `conflict_result` 并返回告警；`teacher_hard` / `all_hard` 命中即整批不落库。
+5. 单次生成上限 200 条，超出返回 `EDU_PARAM_ERROR` 1_003_000_000，0 条落库。

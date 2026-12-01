@@ -1,0 +1,97 @@
+-- 09 课时账户 建表脚本（MySQL 8.0，utf8mb4_unicode_ci）
+-- 只登记 DDL 文本，本轮不在任何数据库执行。
+-- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
+
+-- TBL-19 edu_student_course
+CREATE TABLE IF NOT EXISTS `edu_student_course` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `student_id` bigint NOT NULL COMMENT '学员编号',
+  `course_id` bigint NOT NULL COMMENT '课程编号',
+  `teacher_id` bigint NOT NULL DEFAULT 0 COMMENT '授课老师；0 = 班课共用账户，私教课按老师各自建账（v4.1 修正 3）',
+  `sale_mode` tinyint NOT NULL DEFAULT 1 COMMENT '售卖形态：1课时包 2周期班 3一对一',
+  `total_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '累计入账课时（含赠送）',
+  `consumed_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '已消耗课时',
+  `refunded_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '退费作废课时',
+  `expired_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '过期作废课时',
+  `remaining_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '剩余课时（= 各有效批次剩余之和）',
+  `negative_since` date NULL DEFAULT NULL COMMENT '首次转负日期，余额回正时清空（`FR-09-08`）',
+  `unit_price` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT '最近一次实付单价',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：1有效 2已耗尽 3已过期 4已退 5冻结',
+  `version` int NOT NULL DEFAULT 0 COMMENT '乐观锁版本',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_student_course_teacher` (`tenant_id`, `student_id`, `course_id`, `teacher_id`),
+  KEY `idx_tenant_student` (`tenant_id`, `student_id`),
+  KEY `idx_tenant_valid` (`tenant_id`, `status`, `remaining_lessons`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学员课时账户';
+
+-- TBL-20 edu_account_batch
+CREATE TABLE IF NOT EXISTS `edu_account_batch` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `account_id` bigint NOT NULL COMMENT '课时账户编号',
+  `student_id` bigint NOT NULL COMMENT '学员编号（冗余）',
+  `course_id` bigint NOT NULL COMMENT '课程编号（冗余）',
+  `order_id` bigint NULL DEFAULT NULL COMMENT '来源订单',
+  `order_item_id` bigint NULL DEFAULT NULL COMMENT '来源订单明细',
+  `batch_no` varchar(32) NOT NULL COMMENT '批次号，租户内唯一',
+  `source` tinyint NOT NULL DEFAULT 1 COMMENT '来源：1报名 2赠送 3补差 4手工',
+  `purchased_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '购买课时',
+  `gift_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '赠送课时',
+  `consumed_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '已消耗课时',
+  `refunded_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '退费作废课时',
+  `expired_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '过期作废课时',
+  `remaining_lessons` decimal(8,1) NOT NULL DEFAULT 0.0 COMMENT '剩余课时',
+  `valid_from` date NULL DEFAULT NULL COMMENT '有效期起',
+  `valid_to` date NULL DEFAULT NULL COMMENT '有效期止，空=永久',
+  `unit_price` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT '实付单价',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：1有效 2已耗尽 3已过期 4已退',
+  `version` int NOT NULL DEFAULT 0 COMMENT '乐观锁版本',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_batch_no` (`tenant_id`, `batch_no`),
+  KEY `idx_tenant_account` (`tenant_id`, `account_id`, `status`, `valid_to`),
+  KEY `idx_tenant_order` (`tenant_id`, `order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课时入账批次';
+
+-- TBL-21 edu_lesson_consume
+CREATE TABLE IF NOT EXISTS `edu_lesson_consume` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `student_course_id` bigint NOT NULL COMMENT '课时账户编号',
+  `student_id` bigint NOT NULL COMMENT '学员编号（冗余）',
+  `course_id` bigint NOT NULL COMMENT '课程编号（冗余）',
+  `class_id` bigint NULL DEFAULT NULL COMMENT '班级编号',
+  `lesson_id` bigint NULL DEFAULT NULL COMMENT '课次编号',
+  `lesson_student_id` bigint NULL DEFAULT NULL COMMENT '课次学员编号（点名行）',
+  `type` tinyint NOT NULL COMMENT '类型：0购买 1上课扣减 2撤销 3调整 4赠送 5退费 6过期',
+  `lessons` decimal(8,1) NOT NULL COMMENT '变动课时，有符号：增为正、扣为负',
+  `before_lessons` decimal(8,1) NOT NULL COMMENT '变动前余额',
+  `after_lessons` decimal(8,1) NOT NULL COMMENT '变动后余额',
+  `occurred_time` datetime NOT NULL COMMENT '发生时间',
+  `operator_id` bigint NULL DEFAULT NULL COMMENT '操作人',
+  `remark` varchar(500) NULL DEFAULT NULL COMMENT '备注',
+  `revoke_of_id` bigint NULL DEFAULT NULL COMMENT '被撤销的原流水编号',
+  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：1有效 2已撤销',
+  `active_lesson_student_id` bigint NULL DEFAULT NULL COMMENT '有效行课次学员：status=1 时等于 lesson_student_id，用于部分唯一',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_active_lesson_student_type` (`tenant_id`, `active_lesson_student_id`, `type`),
+  KEY `idx_tenant_account_time` (`tenant_id`, `student_course_id`, `occurred_time`),
+  KEY `idx_tenant_student_time` (`tenant_id`, `student_id`, `occurred_time`),
+  KEY `idx_tenant_type_time` (`tenant_id`, `type`, `occurred_time`),
+  KEY `idx_tenant_batch_time` (`tenant_id`, `batch_id`, `occurred_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课消流水';
