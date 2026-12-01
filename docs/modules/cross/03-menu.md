@@ -1,4 +1,4 @@
-# 菜单树与菜单种子（87 行）
+# 菜单树与菜单种子（89 行）
 
 菜单为全局表 `system_menu`（无 `tenant_id`），租户可见范围由套餐 `system_tenant_package.menu_ids` 裁剪。本设计**不改套餐、不改 `TenantPackageServiceImpl`**；上线时由平台运营把下列菜单勾进教育套餐。
 
@@ -32,6 +32,7 @@
 |  | `30132` 财务数据 | `/data/finance-data` | `edu/data/finance/index` | `edu:stat:finance`（PERM-020） |
 | `30140` 机构设置 | — | `/setting` | Layout | — |
 |  | `30141` 教育设置 | `/setting/config` | `edu/setting/index` | `edu:config:query`（PERM-021） |
+|  | `30142` 节假日维护 | `/setting/holiday` | `edu/setting/holiday/index` | `edu:holiday:query`（PERM-077） |
 | `30150` 首页 | — | `/dashboard` | `edu/dashboard/index` | 无独立权限点（聚合页，卡片按各自权限渲染） |
 | 隐藏路由 | 5 条详情页 | `/edu/*/detail/:id` | `edu/*/detail` | 继承列表页查询权限 |
 
@@ -43,7 +44,7 @@
 | 教务中心 | 做 | 学员/课程/班级/排课/点名/老师/班级约课/私教约课八个二级菜单 |
 | 财务中心 | 做 | 订单/收款/退费/课时账户/对账五个二级菜单 |
 | 数据中心 | 做 | 经营汇总 + 财务数据（P1：招生·教务·销售） |
-| 机构设置 | 做 | 教育设置；员工/角色/日志复用 system、infra 既有页面 |
+| 机构设置 | 做 | 教育设置 + 节假日维护；员工/角色/日志复用 system、infra 既有页面 |
 | 家校互动 | 不做 | 首发不上菜单，靠套餐裁剪 |
 | 营销中心 | 不做 | 同上 |
 | 跨校管理 | 不做 | 一校区=一租户，跨校区能力不建 |
@@ -51,4 +52,4 @@
 
 ## 3. 种子 SQL
 
-见 `sql/V1__edu_menu_seed.sql`（87 行，含按钮）。
+见 `sql/V1__edu_menu_seed.sql`（89 行，含按钮）。

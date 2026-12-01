@@ -129,7 +129,7 @@
 | API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次check-conflict |
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
 | API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult<EduLessonReserveRespVO>（含 `openReserve`、`reserveCapacity`、`maxPerStudent`、`reservedCount`） | `CLASS_NOT_EXISTS` 1_003_005_000 | 可开放约课的课次分页（课次开放设置用，D-35） |
-| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_003；`EDU_PARAM_ERROR` 1_003_000_000 | 批量设置课次开放约课（课次开放设置，D-35） |
+| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent` / `minStudents`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_004；`EDU_PARAM_ERROR` 1_003_000_000 | 批量设置课次开放约课（课次开放设置，D-35） |
 | API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`EDU_PARAM_ERROR` 1_003_000_000 | 新建排课计划（含时段规则） |
 | API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 修改排课计划与时段规则 |
 | API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 删除排课计划（已生成课次时拒绝） |
@@ -157,7 +157,7 @@
 ## 5. 生成课次规则（R4）
 
 1. 计划必须有至少一条时段规则，否则 `generate` 返回 `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012。
-2. 按 `start_date` 到 `end_date` 逐日匹配 `week_day`；`exclude_holiday=true` 时跳过节假日表日期。
+2. 按 `start_date` 到 `end_date` 逐日匹配 `week_day`；`exclude_holiday=true` 时跳过 `TBL-29 edu_holiday` 中登记的日期（表归 11-setting 维护，05 只读，见 `../11-setting/design.md`）。
 3. 每条课次写 `schedule_id`、`class_id`（计划为私教时为 NULL）、`course_id`、`teacher_id`、`classroom`、`dec_count`（取计划 `dec_lessons`）。
 4. 冲突检查按 `lesson.conflict.mode`：`all_warn` 写入 `conflict_result` 并返回告警；`teacher_hard` / `all_hard` 命中即整批不落库。
 5. 单次生成上限 200 条，超出返回 `EDU_PARAM_ERROR` 1_003_000_000，0 条落库。

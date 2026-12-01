@@ -46,7 +46,7 @@ FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图
 | API-056 | PUT | `/admin-api/edu/class/remove-student` | `edu:class:update` | EduClassStudentReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_STUDENT_NOT_EXISTS` 1_003_005_003 |
 | API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | EduClassStudentBatchReqVO | EduClassStudentBatchRespVO | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_FULL` 1_003_005_002；`CLASS_STUDENT_DUPLICATE` 1_003_005_001；`CLASS_STATUS_INVALID` 1_003_005_004 |
 | API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | classId: Long | List\<EduClassCourseRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000 |
-| API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | EduClassCourseSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 |
+| API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | EduClassCourseSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006；`CLASS_COURSE_DUPLICATE` 1_003_005_005 |
 
 统一约定：`@Valid` 失败返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口必带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

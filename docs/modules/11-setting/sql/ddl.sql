@@ -40,3 +40,19 @@ CREATE TABLE IF NOT EXISTS `edu_import_log` (
   PRIMARY KEY (`id`),
   KEY `idx_tenant_biz_time` (`tenant_id`, `biz_type`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='导入日志';
+
+-- TBL-29 edu_holiday
+CREATE TABLE IF NOT EXISTS `edu_holiday` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `holiday_date` date NOT NULL COMMENT '停课日期',
+  `name` varchar(32) NOT NULL COMMENT '名称',
+  `type` tinyint NOT NULL DEFAULT 2 COMMENT '类型：1法定节假日 2机构自定义停课',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_date` (`tenant_id`, `holiday_date`, `deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节假日/停课日期';

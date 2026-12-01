@@ -19,6 +19,7 @@
 | FR-11-02 | 配置修改：校验取值范围，非法值返回 `EDU_PARAM_ERROR`；保存即生效，只影响之后发生的业务。 | AC-11-02 |
 | FR-11-03 | 配置项不存在返回 `CONFIG_KEY_NOT_EXISTS`；不在白名单的键不可写。 | AC-11-03 |
 | FR-11-04 | 导入日志：记录业务类型、文件名、总行数、成功/失败行数、失败明细（最多 500 条）。 | AC-11-04 |
+| FR-11-06 | 节假日维护：按年份列出本机构登记的停课日期，可新增/修改/删除；同一租户同一日期唯一，重复保存返回 `HOLIDAY_DATE_DUPLICATE` 1_003_012_003；`type` 区分 1 法定节假日、2 机构自定义停课。排课计划 `exclude_holiday=1` 生成课次时跳过本表日期（`../05-schedule/prd.md` FR-05-11）。 | AC-11-06 |
 | FR-11-05 | 租户开通初始化（本轮只登记）：5 个角色、角色-菜单授权、28 项配置由初始化接口写入，幂等不覆盖；菜单与字典为全局数据不复制。 | AC-11-05 |
 
 ## 4. 字段清单
@@ -48,6 +49,18 @@
 | `status` | `tinyint` | NO | `0` | 状态：0处理中 1成功 2部分失败 3失败 |
 | `operator_id` | `bigint` | YES | `NULL` | 操作人 |
 
+### TBL-29 `edu_holiday`
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | NO | `NULL` | 编号 |
+| `holiday_date` | `date` | NO | `NULL` | 停课日期 |
+| `name` | `varchar(32)` | NO | `NULL` | 名称（如 国庆节） |
+| `type` | `tinyint` | NO | `2` | 类型：1 法定节假日 2 机构自定义停课 |
+| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
+
+唯一键 `uk_tenant_date (tenant_id, holiday_date, deleted)`：同一租户同一天只允许一条停课记录。
+
 ## 5. 流程
 
 ```mermaid
@@ -69,6 +82,7 @@ flowchart LR
 | AC-11-03 | 写一个不存在的配置键返回 `CONFIG_KEY_NOT_EXISTS` 1_003_012_000。 |
 | AC-11-04 | 导入 10 行、失败 2 行，`edu_import_log` 记录 total=10/success=8/fail=2，失败明细 2 条。 |
 | AC-11-05 | 初始化接口连跑两次，第二次返回 skipped 计数且不覆盖已改配置。 |
+| AC-11-06 | 新增 10-01「国庆节」`type=1` 成功；再次保存同日期返回 `HOLIDAY_DATE_DUPLICATE` 1_003_012_003；删除后列表不再返回该日；该租户覆盖 10-01 的排课计划 `exclude_holiday=1` 生成课次时跳过 10-01，`exclude_holiday=0` 时照常生成。 |
 
 ## 7. 状态机
 
