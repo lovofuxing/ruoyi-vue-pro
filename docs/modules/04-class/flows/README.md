@@ -1,6 +1,6 @@
 # 04 班级与分班 · 功能流程图（flows）
 
-> 本目录只新增文档：不改 `prd.md` / `design.md` / `sql/`，不改 `src/`，不建表、不执行 SQL。
+> 本目录只写文档：不改 `src/`、不建表、不执行 SQL；`prd.md` / `design.md` / `sql/` 仅在 Jonny 2026-12-01 三项终裁（错误码统一 004、`exclude_holiday` 默认关、`TBL-29 edu_holiday`）范围内同步修改，改后与流程图完全一致。
 > 覆盖口径：索引表 A 的行数 = 本模块权限点数 = **4**（`../cross/02-permissions.md`：PERM-007 菜单 + PERM-042 / PERM-043 / PERM-044 按钮）。
 > 编号：接口 `API-`、数据表 `TBL-`、权限点 `PERM-`、设计决策 `D-`；与本模块 `design.md`、`../cross/` 总表一一对应。
 
