@@ -7,9 +7,10 @@
 - 约课计划：课程 + 老师 + 星期 + 时段 + 教室 + 生效起止 + 可约人数，发布后学员可约（D-31）。
 - 发布 / 关闭：草稿可编辑，发布后不接受计划改动，关闭后不再接受新约课，已约记录保留。
 - 机构代约：教务在后台为学员约课，校验可约人数、每名学员上限与重复约课。
-- 自助约课：按 `reservation.self.enabled` 开放分享链接/扫码，用免登录令牌进入，只看到可约时段并填姓名 + 手机号（OP-10）。
+- 来源渠道与操作者：预约单记 `channel`（1 机构代约 / 2 家长自助 / 3 小程序 / 4 开放接口）与 `operator_id` + `operator_type`（1 员工 / 2 家长 / 3 学员本人）；首发只产生 `channel=1`、`operator_type=1`，其余为枚举预留（D-33）。
+- 首发只做机构侧：教务、顾问、老师在后台为学员代约、代选班；家长端自助后期接入，本轮不做分享链接、二维码、免登录令牌、H5 报名页、家长端登录、在线支付、家长自助改期。
 - 老师可约时间：按星期维护可约时段，1v1 约课以此时段为前置校验。
-- 学员可约课程：按学员已购课时账户返回可约课程，未购买的课程不出现在自助页。
+- 学员可约课程：按学员已购课时账户返回可约课程，未购买的课程不可约。
 - 与排课、点名、扣课打通：约课记录转课次后由点名扣课，扣课仍按 `lesson_student.consume_course_id` 与 `consume_teacher_id`。
 
 ## 2. 菜单与权限点
@@ -22,9 +23,8 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-058 | `edu:reservation:update` | 约课管理修改 |
+| PERM-057 | `edu:reservation:update` | 约课管理修改 |
 | PERM-056 | `edu:reservation:publish` | 约课管理发布/关闭 |
-| PERM-057 | `edu:reservation:self` | 约课管理自助约课 |
 
 ## 3. 接口清单
 
@@ -42,7 +42,6 @@
 | API-143 | GET | `/admin-api/edu/reservation/page` | `edu:reservation:query` | 约课记录分页 |
 | API-144 | GET | `/admin-api/edu/reservation/get?id=` | `edu:reservation:query` | 约课记录详情 |
 | API-145 | GET | `/admin-api/edu/reservation/student-courses?studentId=` | `edu:reservation:query` | 学员可约课程（来自有效课时账户） |
-| API-146 | POST | `/admin-api/edu/reservation/self` | `edu:reservation:self` | 自助约课（分享链接免登录令牌） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -63,4 +62,4 @@
 ## 6. 说明
 
 - M17：OP-08 裁决纳入首发，新增模块与 3 张表；菜单挂教务中心「约课管理」。
-- 自助约课载体按 `OP-10`：首发分享链接/扫码（免登录令牌），家长端小程序/公众号留后续。
+- OP-10 已关闭（D-33）：首发只做机构侧代约/代选班，家长端后期接入；预留 `channel`、`operator_type` 与 `/edu/app-api/reservation/*` 契约占位，接入时不改表结构、不改管理端接口契约。

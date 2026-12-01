@@ -19,10 +19,10 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-067 | `edu:account:adjust` | 课时账户调整 |
-| PERM-069 | `edu:account:freeze` | 课时账户冻结 |
-| PERM-070 | `edu:account:unfreeze` | 课时账户解冻 |
-| PERM-068 | `edu:account:export` | 课时账户导出 |
+| PERM-066 | `edu:account:adjust` | 课时账户调整 |
+| PERM-068 | `edu:account:freeze` | 课时账户冻结 |
+| PERM-069 | `edu:account:unfreeze` | 课时账户解冻 |
+| PERM-067 | `edu:account:export` | 课时账户导出 |
 
 ## 3. 接口清单
 

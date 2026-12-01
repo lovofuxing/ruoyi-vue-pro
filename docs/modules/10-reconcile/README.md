@@ -19,10 +19,10 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-073 | `edu:reconcile:generate` | 课时对账生成 |
-| PERM-071 | `edu:reconcile:confirm` | 课时对账确认 |
-| PERM-074 | `edu:reconcile:lock` | 课时对账锁定 |
-| PERM-072 | `edu:reconcile:export` | 课时对账导出 |
+| PERM-072 | `edu:reconcile:generate` | 课时对账生成 |
+| PERM-070 | `edu:reconcile:confirm` | 课时对账确认 |
+| PERM-073 | `edu:reconcile:lock` | 课时对账锁定 |
+| PERM-071 | `edu:reconcile:export` | 课时对账导出 |
 
 ## 3. 接口清单
 

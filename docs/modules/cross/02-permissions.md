@@ -1,4 +1,4 @@
-# 权限点总表（PERM-001 – PERM-075）
+# 权限点总表（PERM-001 – PERM-074）
 
 规则：权限码格式 `edu:<资源>:<动作>`；权限点由菜单种子 `system_menu.permission` 唯一定义，接口上的 `@PreAuthorize("@ss.hasPermission('...')")` 必须与之一致。新增权限点须同时改本表、`03-menu.md` 与 `sql/V1__edu_menu_seed.sql`，三处不一致视为未定稿。
 
@@ -60,25 +60,24 @@
 | `PERM-054` | `edu:schedule:delete` | 删除 | 按钮 | `30234` |
 | `PERM-055` | `edu:schedule:update` | 修改 | 按钮 | `30235` |
 | `PERM-056` | `edu:reservation:publish` | 发布/关闭 | 按钮 | `30236` |
-| `PERM-057` | `edu:reservation:self` | 自助约课 | 按钮 | `30237` |
-| `PERM-058` | `edu:reservation:update` | 修改 | 按钮 | `30238` |
-| `PERM-059` | `edu:order:create` | 新增 | 按钮 | `30239` |
-| `PERM-060` | `edu:order:delete` | 删除 | 按钮 | `30240` |
-| `PERM-061` | `edu:order:export` | 导出 | 按钮 | `30241` |
-| `PERM-062` | `edu:order:update` | 修改 | 按钮 | `30242` |
-| `PERM-063` | `edu:payment:create` | 新增 | 按钮 | `30243` |
-| `PERM-064` | `edu:refund:cancel` | 取消 | 按钮 | `30244` |
-| `PERM-065` | `edu:refund:confirm` | 确认 | 按钮 | `30245` |
-| `PERM-066` | `edu:refund:create` | 新增 | 按钮 | `30246` |
-| `PERM-067` | `edu:account:adjust` | 调整 | 按钮 | `30247` |
-| `PERM-068` | `edu:account:export` | 导出 | 按钮 | `30248` |
-| `PERM-069` | `edu:account:freeze` | 冻结 | 按钮 | `30249` |
-| `PERM-070` | `edu:account:unfreeze` | 解冻 | 按钮 | `30250` |
-| `PERM-071` | `edu:reconcile:confirm` | 确认 | 按钮 | `30251` |
-| `PERM-072` | `edu:reconcile:export` | 导出 | 按钮 | `30252` |
-| `PERM-073` | `edu:reconcile:generate` | 生成 | 按钮 | `30253` |
-| `PERM-074` | `edu:reconcile:lock` | 锁定 | 按钮 | `30254` |
-| `PERM-075` | `edu:config:update` | 修改 | 按钮 | `30255` |
+| `PERM-057` | `edu:reservation:update` | 修改 | 按钮 | `30237` |
+| `PERM-058` | `edu:order:create` | 新增 | 按钮 | `30238` |
+| `PERM-059` | `edu:order:delete` | 删除 | 按钮 | `30239` |
+| `PERM-060` | `edu:order:export` | 导出 | 按钮 | `30240` |
+| `PERM-061` | `edu:order:update` | 修改 | 按钮 | `30241` |
+| `PERM-062` | `edu:payment:create` | 新增 | 按钮 | `30242` |
+| `PERM-063` | `edu:refund:cancel` | 取消 | 按钮 | `30243` |
+| `PERM-064` | `edu:refund:confirm` | 确认 | 按钮 | `30244` |
+| `PERM-065` | `edu:refund:create` | 新增 | 按钮 | `30245` |
+| `PERM-066` | `edu:account:adjust` | 调整 | 按钮 | `30246` |
+| `PERM-067` | `edu:account:export` | 导出 | 按钮 | `30247` |
+| `PERM-068` | `edu:account:freeze` | 冻结 | 按钮 | `30248` |
+| `PERM-069` | `edu:account:unfreeze` | 解冻 | 按钮 | `30249` |
+| `PERM-070` | `edu:reconcile:confirm` | 确认 | 按钮 | `30250` |
+| `PERM-071` | `edu:reconcile:export` | 导出 | 按钮 | `30251` |
+| `PERM-072` | `edu:reconcile:generate` | 生成 | 按钮 | `30252` |
+| `PERM-073` | `edu:reconcile:lock` | 锁定 | 按钮 | `30253` |
+| `PERM-074` | `edu:config:update` | 修改 | 按钮 | `30254` |
 
 ## 角色矩阵
 

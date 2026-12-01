@@ -7,7 +7,7 @@
 ## 2. 范围
 
 - 班级：课程、名称、班主任、教室、容量、状态；不含计划起止日期（实际由排课与结课决定，「预排课次」是展示值不作计划字段）。
-- 班级级教学参数 8 项：每次扣减课时、每次授课课时、单次时长、开课人数下限、请假扣课模式、未到是否扣课、是否支持在线选班、是否可超额；取值为 0 时回退课程默认值，班级级非 0 值覆盖课程级。
+- 班级级教学参数 8 项：每次扣减课时、每次授课课时、单次时长、开课人数下限、请假扣课模式、未到是否扣课、是否允许被约/被选、是否可超额；取值为 0 时回退课程默认值，班级级非 0 值覆盖课程级。
 - 分班：学员加入/移出班级、容量校验、重复校验；转班、退班、结课。
 - 分班与订单解耦（v4.1 修正 4）：入班只表达「谁在这个班上这门课」，不校验是否买过、买了多少。
 - `edu_class_student` 增 `consume_course_id`（默认消费课程，点名按它扣课）与 `reason`（报名/补课/试听/转班）。
@@ -26,7 +26,7 @@
 | FR-04-07 | 入班原因：`reason` 取 1 报名 / 2 补课 / 3 试听 / 4 转班；补课与试听不占容量，报名与转班占容量。该字段是我们相对参考系统新增的口径（参考系统靠「报读课程」筛人、不记原因），保留理由是补课/试听不占容量与退班统计需要。 | AC-04-08 |
 | FR-04-08 | 不做主班标识：一个学员可同时在多个班；班级只表达归属，扣课以课次学员的实际消费课程为准（D-28）。 | AC-04-09 |
 | FR-04-10 | 多课程班（D-30）：一个班可关联多门课程，`edu_class_course` 保存 `(class_id, course_id)` 与可选的每次扣课数；`edu_class.course_id` 降为主课程，仅用于列表默认展示与排课默认值，不参与扣课判定。 | AC-04-11 |
-| FR-04-09 | 班级教学参数 8 项按「班级非 0 值覆盖课程默认值」取值：`deduct_lessons`、`teach_lessons`、`lesson_minutes`、`min_open_students`、`leave_deduct_mode`、`absent_deduct`、`allow_online_select`、`capacity_overflow`（D-29）；保存时校验范围，`lesson_minutes` 取 30–300、`min_open_students` 取 0–500、`leave_deduct_mode` 取 0/1/2。 | AC-04-10 |
+| FR-04-09 | 班级教学参数 8 项按「班级非 0 值覆盖课程默认值」取值：`deduct_lessons`、`teach_lessons`、`lesson_minutes`、`min_open_students`、`leave_deduct_mode`、`absent_deduct`、`allow_online_select`（语义：该班是否允许被约/被选，D-33）、`capacity_overflow`（D-29）；保存时校验范围，`lesson_minutes` 取 30–300、`min_open_students` 取 0–500、`leave_deduct_mode` 取 0/1/2。 | AC-04-10 |
 
 ## 4. 字段清单
 
@@ -46,7 +46,7 @@
 | `min_open_students` | `int` | NO | `0` | 开课人数下限；0 = 不限制 |
 | `leave_deduct_mode` | `tinyint` | NO | `0` | 请假扣课时：0 不扣 1 扣 2 部分免扣（免扣比例取课程） |
 | `absent_deduct` | `bit(1)` | NO | `b'1'` | 未到是否扣课时：1 扣 0 不扣 |
-| `allow_online_select` | `bit(1)` | NO | `b'0'` | 是否支持在线选班：1 支持 0 不支持 |
+| `allow_online_select` | `bit(1)` | NO | `b'0'` | 该班是否允许被约/被选：1 允许 0 不允许（后台代选与将来家长端同一判定，D-33） |
 | `capacity_overflow` | `tinyint` | NO | `0` | 超额限制：0 不可超额 1 可超额（超额比例取课程） |
 | `status` | `tinyint` | NO | `0` | 状态：0招生中 1开课中 2已结课 3已取消 |
 

@@ -61,11 +61,12 @@
 | `reserve_date` | `date` | NO | `NULL` | 约课日期 |
 | `start_time` | `time` | NO | `NULL` | 开始时间 |
 | `end_time` | `time` | NO | `NULL` | 结束时间 |
-| `source` | `tinyint` | NO | `1` | 来源：1机构代约 2分享链接自助 |
+| `channel` | `tinyint` | NO | `1` | 来源渠道：1机构代约 2家长自助 3小程序 4开放接口（首发只产生 1，D-33） |
 | `status` | `tinyint` | NO | `0` | 状态：0待确认 1已确认 2已取消 3已上课 4爽约 |
 | `lesson_id` | `bigint` | NO | `0` | 关联课次，0 = 未生成 |
 | `cancel_time` | `datetime` | YES | `NULL` | 取消时间 |
-| `operator_id` | `bigint` | YES | `NULL` | 操作人 |
+| `operator_id` | `bigint` | NO | `0` | 操作人编号（员工/家长/学员，随 operator_type） |
+| `operator_type` | `tinyint` | NO | `1` | 操作者身份：1员工 2家长 3学员本人（首发只产生 1，D-33） |
 | `remark` | `varchar(200)` | YES | `NULL` | 备注 |
 | `creator` | `varchar(64)` | YES | `''` | 创建者 |
 | `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
@@ -126,7 +127,6 @@
 | API-143 | GET | `/admin-api/edu/reservation/page` | `edu:reservation:query` | EduReservationPageReqVO | PageResult<EduReservationRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 约课记录分页 |
 | API-144 | GET | `/admin-api/edu/reservation/get?id=` | `edu:reservation:query` | id: Long | EduReservationRespVO | `RESERVATION_NOT_EXISTS` 1_003_014_004 | 约课记录详情 |
 | API-145 | GET | `/admin-api/edu/reservation/student-courses?studentId=` | `edu:reservation:query` | studentId: Long | List<EduReservationCourseRespVO> | `STUDENT_NOT_EXISTS` 1_003_001_000 | 学员可约课程（来自有效课时账户） |
-| API-146 | POST | `/admin-api/edu/reservation/self` | `edu:reservation:self` | EduReservationSelfReqVO（含 token） | EduReservationSelfRespVO | `RESERVATION_PLAN_STATUS_INVALID` 1_003_014_001；`RESERVATION_FULL` 1_003_014_002；`RESERVATION_DUPLICATE` 1_003_014_003 | 自助约课（分享链接免登录令牌） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 
@@ -153,4 +153,40 @@
 ## 4. 与其他模块的约束
 
 - M17：OP-08 裁决纳入首发，新增模块与 3 张表；菜单挂教务中心「约课管理」。
-- 自助约课载体按 `OP-10`：首发分享链接/扫码（免登录令牌），家长端小程序/公众号留后续。
+- OP-10 已关闭（D-33）：首发只做机构侧代约/代选班，家长端后期接入；预留 `channel`、`operator_type` 与 `/edu/app-api/reservation/*` 契约占位，接入时不改表结构、不改管理端接口契约。
+
+## 5. 家长端接入预留（D-33，本轮不做）
+
+首发只做机构侧：教务、顾问、老师在后台为学员代约、代选班；家长端自助后期接入。本节列出已预留的落点与后期要补的四项，**接入时不改表结构、不改管理端接口契约**。
+
+### 5.1 已预留（首发已落库）
+
+| 预留项 | 落点 | 首发取值 | 后期用法 |
+|---|---|---|---|
+| 来源渠道 | `edu_reservation.channel` | `1` 机构代约 | `2` 家长自助 / `3` 小程序 / `4` 开放接口 |
+| 操作者身份 | `edu_reservation.operator_id` + `operator_type` | `1` 员工 | `2` 家长 / `3` 学员本人 |
+| 班级可约开关 | `edu_class.allow_online_select` | 机构侧代选与将来家长端同一判定 | 不改语义、不加字段 |
+| 接口分层 | `/edu/reservation/*`（管理端） | 已实现 | `/edu/app-api/reservation/*`（家长端，占位） |
+
+### 5.2 后期要补的四项（本轮不做）
+
+| # | 项 | 说明 | 是否改表 |
+|---|---|---|---|
+| 1 | `edu_parent_student` 家长-学员关系 | 家长账号与学员的多对多关系，含关系类型与主联系人 | 新增表，不改既有表 |
+| 2 | 家长登录态 | 家长端登录、令牌与租户绑定 | 不改表 |
+| 3 | 消息通知 | 约课成功 / 取消 / 改期通知，本轮只写站内消息与操作日志 | 新增通知模板配置，不改表 |
+| 4 | 在线支付 | 家长端自助购课支付，复用支付模块（当前未启用） | 不改表 |
+
+### 5.3 家长端契约占位（未实现）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `POST` | `/edu/app-api/reservation/create` | 家长为本人子女约课（未实现 · 家长端版本提供） |
+| `POST` | `/edu/app-api/reservation/cancel` | 家长取消约课（未实现 · 家长端版本提供） |
+| `GET` | `/edu/app-api/reservation/page` | 家长查看本人子女约课记录（未实现 · 家长端版本提供） |
+
+占位接口**不建菜单、不建角色、不建权限点，也不计入 `API-` 编号**；家长端接入时再按 `API-` 规范编号，管理端 `/edu/reservation/*` 契约不变。
+
+### 5.4 本轮不做清单（7 项）
+
+分享链接、二维码、免登录令牌、H5 报名页、家长端登录、在线支付、家长自助改期。

@@ -21,14 +21,14 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-059 | `edu:order:create` | 订单管理新增 |
-| PERM-062 | `edu:order:update` | 订单管理修改 |
-| PERM-060 | `edu:order:delete` | 订单管理删除 |
-| PERM-061 | `edu:order:export` | 订单管理导出 |
-| PERM-063 | `edu:payment:create` | 收款管理新增 |
-| PERM-066 | `edu:refund:create` | 退费管理新增 |
-| PERM-065 | `edu:refund:confirm` | 退费管理确认 |
-| PERM-064 | `edu:refund:cancel` | 退费管理取消 |
+| PERM-058 | `edu:order:create` | 订单管理新增 |
+| PERM-061 | `edu:order:update` | 订单管理修改 |
+| PERM-059 | `edu:order:delete` | 订单管理删除 |
+| PERM-060 | `edu:order:export` | 订单管理导出 |
+| PERM-062 | `edu:payment:create` | 收款管理新增 |
+| PERM-065 | `edu:refund:create` | 退费管理新增 |
+| PERM-064 | `edu:refund:confirm` | 退费管理确认 |
+| PERM-063 | `edu:refund:cancel` | 退费管理取消 |
 
 ## 3. 接口清单
 

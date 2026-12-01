@@ -2,7 +2,7 @@
 
 本轮依据《需求重梳任务书 v4》（2026-11-30，Mika 下发，Jonny 拍板）与 Mika 2026-11-30《班级与分班 · 重构方案》+《私教课三项已定》。旧目录 `docs/architecture/ALTA-11-education-saas/`（17 篇 Markdown + 4 个 SQL）整体作废，改为本目录的模块化结构。旧目录在基线分支 `master-jdk25` 上本来就不存在（它只存在于 `docs/alta-11-design` 分支），因此本 PR 不产生删除记录，历史版本见分支 `docs/alta-11-design` 与已关闭的 PR #1。
 
-## 1. M1–M18 落点
+## 1. M1–M19 落点
 
 | # | 变更 | 落点 | 影响 |
 |---|---|---|---|
@@ -22,8 +22,9 @@
 | M15 | 班级教学参数 8 项（扣减课时、授课课时、单次时长、开课人数、请假扣课模式、未到扣课、在线选班、可超额）+ 删除计划起止日期 | `04-class/design.md` `TBL-07`；`04-class/prd.md` §3 `FR-04-09`；`cross/07-decisions.md` D-29 | 班级表加 8 列、删 2 列 |
 | M16 | Stage 3 参考系统调研结论：新增 `OP-07`–`OP-09`、`12-tutoring` 增加「与参考系统的差异及理由」 | `cross/09-open-questions.md`；`12-tutoring/prd.md` §10 | 不改模型，只登记待决与差异说明 |
 | M14 | 点名并入课次学员：`edu_lesson_student` 承载名单/签到/实扣/消费课程；支持补课生与一课多师 | `06-attendance/prd.md` 与 `design.md` `TBL-12`/`TBL-13`；`API-075`–`API-081`；`cross/07-decisions.md` D-26 | 删 `edu_attendance`，新增 2 张表（`edu_lesson_student` / `edu_lesson_teacher`）；扣课唯一键改挂 `lesson_student_id` |
-| M17 | 一个班可挂多门课（Jonny 2026-12-01 裁决 `OP-07`）：新增班级-课程关联表 `edu_class_course`；`edu_class.course_id` 降为主课程 | `04-class/design.md` `TBL-26`；`04-class/prd.md` `FR-04-10` / `AC-04-11`；`API-130` / `API-131`；`cross/07-decisions.md` D-30；错误码 `CLASS_COURSE_DUPLICATE` / `CLASS_COURSE_NOT_EXISTS` | 新增 1 张表、2 个接口、2 条错误码；分班仍按 `edu_class_student.consume_course_id`，扣课仍按 `lesson_student.consume_course_id` |
-| M18 | 约课 / 在线选班纳入首发（`OP-08`，D-31）+ 排课保存即校验、冲突二次确认（`OP-09`，D-32） | 新模块 `14-reservation/`（`TBL-27`/`TBL-28`/`TBL-29`，`API-132`–`API-146`）；`05-schedule/prd.md` `FR-05-11` / `AC-05-11`；`edu_lesson.conflict_flag` / `conflict_detail`；`cross/07-decisions.md` D-31 / D-32；错误码 `LESSON_CONFLICT_UNCONFIRMED` 与约课 5 条 | 新增 3 张表、17 个接口、约课菜单 1 个与 3 个按钮权限点、租户配置 3 项（约课组）、错误码 6 条；`OP-02` 关闭 |
+| M17 | 一个班可挂多门课（Jonny 2026-12-01 裁决 `OP-07`）：新增班级-课程关联表 `edu_class_course`；`edu_class.course_id` 降为主课程 | `04-class/design.md` `TBL-26`；`04-class/prd.md` `FR-04-10` / `AC-04-11`；`API-058` / `API-059`；`cross/07-decisions.md` D-30；错误码 `CLASS_COURSE_DUPLICATE` / `CLASS_COURSE_NOT_EXISTS` | 新增 1 张表、2 个接口、2 条错误码；分班仍按 `edu_class_student.consume_course_id`，扣课仍按 `lesson_student.consume_course_id` |
+| M18 | 约课 / 在线选班纳入首发（`OP-08`，D-31）+ 排课保存即校验、冲突二次确认（`OP-09`，D-32） | 新模块 `14-reservation/`（`TBL-27`/`TBL-28`/`TBL-29`，`API-134`–`API-145`）；`05-schedule/prd.md` `FR-05-11` / `AC-05-11`；`edu_lesson.conflict_flag` / `conflict_detail`；`cross/07-decisions.md` D-31 / D-32；错误码 `LESSON_CONFLICT_UNCONFIRMED` 与约课 5 条 | 新增 3 张表、14 个接口（约课 12 + 老师可约时间 2）、约课菜单 1 个与 2 个按钮权限点、租户配置 2 项（约课组）、错误码 6 条；`OP-02` 关闭 |
+| M19 | 约课首发只做机构侧、家长端预留（`OP-10`，D-33）：预约单加 `channel` 与 `operator_type`；删除自助约课接口与 `edu:reservation:self`；`/edu/app-api/reservation/*` 只留契约占位；`edu_class.allow_online_select` 语义改为「该班是否允许被约/被选」 | `14-reservation/design.md` §5「家长端接入预留」；`14-reservation/sql/ddl.sql`；`14-reservation/prd.md` `FR-14-04` / `AC-14-04`；`cross/07-decisions.md` D-33；`cross/09-open-questions.md` `OP-10`（已关闭）；`cross/06-acceptance.md` 真实场景第 4 步 | 接口 146 → 145、权限点 75 → 74、菜单行 86 → 85、租户配置 20 → 19；不新建表、不改管理端接口契约 |
 
 ## 2. 目录处置
 
@@ -44,12 +45,12 @@
 | 项 | 旧（`docs/alta-11-design`） | 新（本目录） | 原因 |
 |---|---|---|---|
 | 数据表 | 22 | 29 | −1 `edu_attendance` +4 排课与课次学员 +1 `edu_class_course` +3 约课表 |
-| 接口 | 127 | 146 | 删字典 8 + 加收费标准 4 + 排课计划 6 + 多课程班 2 + 约课 17 |
-| 权限点 | 67 | 75 | 删字典 2 + 账户导出/解冻 2 + 排课计划 4 + 约课 4 |
-| 菜单行 | 73 | 86 | 5 目录 + 首页 + 20 页面 + 5 隐藏 + 54 按钮 + 约课管理 1 页 |
+| 接口 | 127 | 145 | 删字典 8 + 加收费标准 4 + 排课计划 6 + 多课程班 2 + 约课 12 + 老师可约时间 2（另有 1 个家长端契约占位未实现，不计入编号） |
+| 权限点 | 67 | 74 | 删字典 2 + 账户导出/解冻 2 + 排课计划 4 + 约课 3 |
+| 菜单行 | 73 | 85 | 5 目录 + 首页 + 20 页面 + 5 隐藏 + 53 按钮 + 约课管理 1 页 |
 | 错误码 | 55 | 68 | 删字典 4 + 新增 24（编号/价目/形态/批次/老师账号/班级状态/排课计划/课次学员/多课程班/排课冲突/约课） |
-| 租户配置 | 18 | 20 | 删除 `student.no.rule`，新增约课 3 项（`reservation.*`） |
-| 决策 | 18 | 32 | 新增 D-15 至 D-32（字典、账户粒度、形态互斥、老师账号、编号、菜单、分班、私教、枚举、路由前缀、排课分层、点名并入、私教形态、主班、多课程班、约课纳首发、排课冲突软拦截） |
+| 租户配置 | 18 | 19 | 删除 `student.no.rule`，新增约课 2 项（`reservation.max-advance-days` / `reservation.cancel-before-hours`） |
+| 决策 | 18 | 33 | 新增 D-15 至 D-33（字典、账户粒度、形态互斥、老师账号、编号、菜单、分班、私教、枚举、路由前缀、排课分层、点名并入、私教形态、主班、多课程班、约课纳首发、排课冲突软拦截、约课首发范围） |
 
 ## 5. 本轮不做
 
@@ -57,5 +58,5 @@
 - 不实现租户开通初始化（只在 `11-setting/prd.md` §9 登记清单）。
 - 不做页面级交互与字段级校验（下一轮逐模块细化）。
 - 不改套餐、不改 `TenantPackageServiceImpl`、不改 `sql/mysql/ruoyi-vue-pro.sql`。
-- `OP-05`（`/dashboard` 与上游路由冲突核对）未拍板前不进拆票；`OP-10`（在线选班载体）由 Mika 确认后定稿。
-- `OP-01` / `OP-02` / `OP-03` / `OP-04` / `OP-06` / `OP-07` / `OP-08` / `OP-09` 已关闭，条目保留只为编号连续。
+- `OP-05`（`/dashboard` 与上游路由冲突核对）未拍板前不进拆票。
+- `OP-01`–`OP-04`、`OP-06`–`OP-10` 已关闭，条目保留只为编号连续。

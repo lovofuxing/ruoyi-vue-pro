@@ -26,7 +26,7 @@
 | `min_open_students` | `int` | NO | `0` | 开课人数下限；0 = 不限制 |
 | `leave_deduct_mode` | `tinyint` | NO | `0` | 请假扣课时：0 不扣 1 扣 2 部分免扣（免扣比例取课程） |
 | `absent_deduct` | `bit(1)` | NO | `b'1'` | 未到是否扣课时：1 扣 0 不扣 |
-| `allow_online_select` | `bit(1)` | NO | `b'0'` | 是否支持在线选班：1 支持 0 不支持 |
+| `allow_online_select` | `bit(1)` | NO | `b'0'` | 该班是否允许被约/被选：1 允许 0 不允许（后台代选与将来家长端同一判定，D-33） |
 | `capacity_overflow` | `tinyint` | NO | `0` | 超额限制：0 不可超额 1 可超额（超额比例取课程） |
 | `status` | `tinyint` | NO | `0` | 状态：0招生中 1开课中 2已结课 3已取消 |
 | `creator` | `varchar(64)` | YES | `''` | 创建者 |
