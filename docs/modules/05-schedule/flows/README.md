@@ -42,11 +42,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 
 逐行取自 `design.md` §2；`design.md` 未列的错误码按 `../cross/04-errors.md` 总表补齐，补的那几个在 §8 缺陷清单第 5、6、9、10 条逐条登记。
 
-`LESSON_STATUS_INVALID` 在本目录有两个来源码，按接口区分，不由本目录统一：
-- `API-072`：照抄 `design.md` §2 的 `1_003_006_003`（`AC-C` 要求以 `design.md` 为准）。
-- 其余接口（`API-062` / `API-067` / `API-068`）：`design.md` 未列该码，按总表取 `1_003_006_004`。
-
-两个码指向同一个错误名，属文档缺陷（第 2 条），需 PRD/设计维护人定稿后一次性收敛。
+错误码取值规则：**码值一律以 `../cross/04-errors.md` 为唯一登记处**，一个错误名只对应一个码，不按接口分叉。`design.md` §2 API-072 行把 `LESSON_STATUS_INVALID` 写成 `1_003_006_003`，与总表里 `LESSON_HAS_ATTENDANCE` 的 `1_003_006_003` 撞号；本目录不照抄该行，`LESSON_STATUS_INVALID` 全模块统一取总表的 `1_003_006_004`，并把 `design.md` 这处登记为缺陷第 2 条，待维护人修正。
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -62,7 +58,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `EDU_PARAM_ERROR` 1_003_000_000 |
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List\<EduLessonConflictTodayRespVO\> | `EDU_PARAM_ERROR` 1_003_000_000 |
 | API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult\<EduLessonReserveRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000 |
-| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent` / `minStudents`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_003（照抄 `design.md`）；`EDU_PARAM_ERROR` 1_003_000_000；`TENANT_EXPIRED_READONLY` 1_003_000_005 |
+| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent` / `minStudents`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_004（按总表，`design.md` 行见缺陷第 2 条）；`EDU_PARAM_ERROR` 1_003_000_000；`TENANT_EXPIRED_READONLY` 1_003_000_005 |
 | API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000 |
 | API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 |
 | API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 |
@@ -71,7 +67,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | API-078 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011；`EDU_PARAM_ERROR` 1_003_000_000 |
 
 统一约定：`@Valid` 失败返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口必带 `@PreAuthorize("@ss.hasPermission('...')")`。
-本表相对 `design.md` §2 的补全（每条都对应 `prd.md` 的功能描述与 `../cross/04-errors.md` 的既有定义，均登记在 §8）：`API-060` / `API-061` / `API-066` 补 `LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013；`API-062` / `API-067` / `API-068` 补 `LESSON_HAS_ATTENDANCE` 与 `LESSON_STATUS_INVALID`；`API-073` / `API-074` / `API-075` 补 `EDU_PARAM_ERROR` 与 `SCHEDULE_PLAN_STATUS_INVALID`；`API-072` 的 `LESSON_STATUS_INVALID` 按总表纠正为 1_003_006_004。此外所有写接口在租户宽限期届满后统一返回 `TENANT_EXPIRED_READONLY` 1_003_000_005（不加在单条接口行里）。
+本表相对 `design.md` §2 的补全（每条都对应 `prd.md` 的功能描述与 `../cross/04-errors.md` 的既有定义，均登记在 §8）：`API-060` / `API-061` / `API-066` 补 `LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013；`API-062` / `API-067` / `API-068` 补 `LESSON_HAS_ATTENDANCE` 与 `LESSON_STATUS_INVALID`；`API-073` / `API-074` / `API-075` 补 `EDU_PARAM_ERROR` 与 `SCHEDULE_PLAN_STATUS_INVALID`；`API-072` 的 `LESSON_STATUS_INVALID` 取总表 1_003_006_004（`design.md` 该行写 1_003_006_003，与 `LESSON_HAS_ATTENDANCE` 撞号，见缺陷第 2 条）。此外所有写接口在租户宽限期届满后统一返回 `TENANT_EXPIRED_READONLY` 1_003_000_005（不加在单条接口行里）。
 
 ## 4. 数据模型与多租户口径
 
@@ -140,7 +136,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | # | 缺陷 | 证据 | 本目录的处理 |
 |---|---|---|---|
 | 1 | 05 README 把 PERM-051 `edu:reservation:update` 的用途写成「点名考勤修改」 | `README.md` §2 权限点表 | 按 `design.md` API-072 写为「课次开放约课设置」 |
-| 2 | `LESSON_STATUS_INVALID` 的编码与 `LESSON_HAS_ATTENDANCE` 串号：`prd.md` FR-05-12 / `cross/06-acceptance.md` AC-05-12 / `14-reservation` FR-14-01 与 AC-14-01 写 1_003_006_003；`design.md` §2 API-072 也写 1_003_006_003；但 `../cross/04-errors.md` 定义 `LESSON_HAS_ATTENDANCE` = 1_003_006_003、`LESSON_STATUS_INVALID` = 1_003_006_004 | `../cross/04-errors.md` 第 35–36 行 | `API-072` 按 `AC-C`「以 `design.md` 为准」写 1_003_006_003；`design.md` 未列该码的接口（`API-062` / `API-067` / `API-068`）按总表写 1_003_006_004。两者需维护人定稿后一并收敛 |
+| 2 | `LESSON_STATUS_INVALID` 的编码与 `LESSON_HAS_ATTENDANCE` 串号：`prd.md` FR-05-12 / `cross/06-acceptance.md` AC-05-12 / `14-reservation` FR-14-01 与 AC-14-01 写 1_003_006_003；`design.md` §2 API-072 也写 1_003_006_003；但 `../cross/04-errors.md` 定义 `LESSON_HAS_ATTENDANCE` = 1_003_006_003、`LESSON_STATUS_INVALID` = 1_003_006_004 | `../cross/04-errors.md` 第 35–36 行 | 全模块统一按总表写 `LESSON_STATUS_INVALID` = 1_003_006_004、`LESSON_HAS_ATTENDANCE` = 1_003_006_003；`design.md` §2 API-072 行、`prd.md` FR-05-12、`cross/06-acceptance.md` AC-05-12、`14-reservation` 两处共 5 个文件写 003 的 `LESSON_STATUS_INVALID` 需维护人改为 004（错误码是全局唯一登记，不能一码两名） |
 | 3 | `exclude_holiday` 默认值冲突：正文说「默认开」，字段表说 `DEFAULT b'0'` | `prd.md` FR-05-11 vs `prd.md` §4 / `design.md` §1 / `sql/ddl.sql:50` | 按 `design.md` 定「默认关」，记入 D-05-05 |
 | 4 | 节假日表缺失：`design.md` §5 第 2 条引用「节假日表日期」，但全仓无该表 DDL、字段与 `TBL-` 编号；`../cross/README.md:27` 的 `TBL-` 编号表上限为 28，且 `TBL-27` 已属 `14-reservation.edu_reservation`、`TBL-28` 属 `12-tutoring.edu_teacher_available`，无空号可分配 | `design.md` §5；`../cross/README.md:27`；`../14-reservation/design.md:7`；`../12-tutoring/design.md:7` | 记入 RISK-05-01 与 D-05-04，图中不出现该表的 `TBL-` 编号；编号需由文档维护人扩号后分配 |
 | 5 | `API-060` / `API-061` 未列 `LESSON_CONFLICT_UNCONFIRMED`，但 FR-05-11 要求返回该错误码 | `design.md` §2 vs `prd.md` FR-05-11 | 接口表补齐该错误码 |
@@ -156,7 +152,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 
 - AC-A：本模块权限点 9 个（PERM-008、011、045、046、047、051、055、056、057），索引表 A 行数 9。
 - AC-B：索引表 A 的 9 行指向 9 个 `.md`，每个文件含 ```mermaid `flowchart TD` 代码块。
-- AC-C：抽查「约课设置」图（`FR-05-12-课次开放约课设置.md`）与 `design.md` API-071 / API-072 一致（含 `LESSON_STATUS_INVALID` 1_003_006_003、入参含 `minStudents`）；「新增课次」图与 API-060 / TBL-09 / 1_003_006_013 一致。
+- AC-C：抽查「约课设置」图（`FR-05-12-课次开放约课设置.md`）的 `API-071` / `API-072` 路径、方法、入参（含 `minStudents`）与 `design.md` §2 一致；错误码按总表 `LESSON_STATUS_INVALID` 1_003_006_004（`design.md` 该行的 003 撞号，见缺陷第 2 条）。「新增课次」图与 API-060 / TBL-09 / 1_003_006_013 一致。
 - AC-D：`grep -rL "mermaid" docs/modules/05-schedule/flows/*.md` 输出为空。
 
 ## 10. 附录 A：本目录新增设计决策（D-）与风险（RISK-）
@@ -182,9 +178,16 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 
 | 审查条目 | 处置 |
 |---|---|
-| `README.md:41` 称「与 `design.md` §2 一致」，但 `API-072` 的 `LESSON_STATUS_INVALID` 写了 1_003_006_004 | §3 标题去掉「一致」并写明两码来源规则；`API-072` 与 `FR-05-12` 改回 `design.md` 的 1_003_006_003；缺陷第 2 条重写为「按接口分别取值，待维护人收敛」 |
+| `README.md:41` 称「与 `design.md` §2 一致」，但 `API-072` 的 `LESSON_STATUS_INVALID` 写了 1_003_006_004 | §3 标题去掉「一致」并写明错误码取值规则（第一轮曾按 `design.md` 取 1_003_006_003，第二轮按错误码唯一登记处统一为 1_003_006_004，见本节末「第二轮」） |
 | `API-072` 入参漏 `minStudents` | 接口表补 `minStudents`；与 `prd.md` FR-05-12、`FR-05-12` 图、`edu_lesson.min_students` 四者对齐 |
 | 建议新增 `TBL-27 edu_holiday` 与总表 `TBL-27 edu_reservation` 撞号 | 删掉该编号：节假日表改标「`TBL-` 编号未分配（编号表上限 28 且无空号）」，D-05-04、RISK-05-01、缺陷第 4 条同步改口径，并写明需维护人扩号 |
 | `D-40–D-46` / `RISK-01–02` 绕过总表唯一编号 | 全部改模块局部号 `D-05-01…D-05-07` / `RISK-05-01`、`RISK-05-02`，含图内节点文本；§10 增编号规则说明 |
 | `README.md:117` 课表日历错挂 `NFR-01` | 去掉 `NFR-` 编号，改标自定目标，登记缺陷第 11 条 |
 | 排课计划 ≤ 2,000 条未进总表 | 标注为推导值并登记缺陷第 12 条；单租户课次 30,000 条仍引 `../cross/05-nfr.md:25` |
+
+### 第二轮（审查乙 2026-12-01，HEAD a7d11f96a2）
+
+| 审查条目 | 处置 |
+|---|---|
+| `README.md:65` 与 `:74` 对 `LESSON_STATUS_INVALID` 给出两个码、互相否定 | 取消「按接口分叉」的写法，§3 改成单一规则：错误码一律以 `../cross/04-errors.md` 为唯一登记处，`LESSON_STATUS_INVALID` 全模块统一 1_003_006_004；接口行、补全说明、`FR-05-12` 的图/节点表/AC/口径注四处同步为 004，`design.md` 的 003 只作为缺陷记录 |
+| `FR-05-12:28,42,54,57` 与总表漂移 | 同上，四处全改 004；末条口径注写明「不照抄 `design.md` 撞号行，登记为缺陷第 2 条」 |

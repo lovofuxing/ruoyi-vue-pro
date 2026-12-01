@@ -31,7 +31,7 @@
 FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图，落点写在 FR-04-02 的「数据变化」节。
 抽屉内的次要按钮（返回、取消、重置）并入各自主图，不单独出图。
 
-## 3. 接口契约（本模块全量 12 个，与 `design.md` §2 一致）
+## 3. 接口契约（本模块全量 12 个）
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -49,6 +49,8 @@ FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图
 | API-059 | PUT | `/admin-api/edu/class/update-courses` | `edu:class:update` | EduClassCourseSaveReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 |
 
 统一约定：`@Valid` 失败返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口必带 `@PreAuthorize("@ss.hasPermission('...')")`。
+
+本表相对 `design.md` §2 的补全（每条都能在 `../cross/04-errors.md` 找到唯一定义，均登记在 §8）：`API-049` 补 `CLASS_STATUS_INVALID` 1_003_005_004（总表 `:31`，`design.md` 该行只列 `CLASS_NOT_EXISTS`）；`API-055` / `API-057` 补 `CLASS_STATUS_INVALID` 1_003_005_004（同因）；`API-056` 补 `CLASS_STUDENT_NOT_EXISTS` 1_003_005_003（总表 `:30`，`design.md` 该行只列 `CLASS_NOT_EXISTS`）；`API-059` 补 `CLASS_COURSE_NOT_EXISTS` 1_003_005_006（总表 `:68`）与 `CLASS_COURSE_DUPLICATE` 1_003_005_005（总表 `:67`，`design.md` 该行未列）。补的都是总表已定义的码，本目录不新造任何错误码。此外所有写接口在租户宽限期届满后统一返回 `TENANT_EXPIRED_READONLY` 1_003_000_005（不加在单条接口行里）。
 
 ## 4. 数据模型与多租户口径
 
@@ -97,8 +99,8 @@ FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图
 |---|---|
 | 班级分页 `API-052` | P95 ≤ 500ms，P99 ≤ 800ms（本模块自定目标；`../cross/05-nfr.md:7` 的 `NFR-01` 是学员列表分页，不适用，见缺陷清单第 6 条） |
 | 班级学员分页 `API-054` | P95 ≤ 500ms |
-| 单租户班级数上限 | 2,000（一个班 20 人 → 支撑在读学员 5,000 上限） |
-| 单班级容量 | 1–500（`capacity`），默认 20 |
+| 单租户班级数上限 | 2,000（按一个班 20 人、支撑在读学员 5,000 上限推导；`../cross/05-nfr.md` 未登记，见缺陷清单第 7 条） |
+| 单班级容量 | 1–500（`capacity`），默认 20（来自 `prd.md` FR-04-01，已登记，非本目录自定） |
 | 并发 | 50 VU × 10min 错误率 < 0.1%（NFR-07）；同一 `(class_id, student_id)` 并发分班只落 1 条（唯一键 `uk_tenant_class_student`） |
 
 ## 7. 禁止改动区（本模块实现时同样适用）
@@ -118,6 +120,7 @@ FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图
 | 4 | `design.md` 未定义删除班级的前置条件与级联范围 | `design.md` §2 API-050 只列 `CLASS_NOT_EXISTS` | 按本目录 D-04-03 定：仅终态班级可删、逻辑删除、不级联删子表 |
 | 5 | `design.md` API-048 入参只有 `EduClassSaveReqVO`，不含关联课程列表；`prd.md` FR-04-01 也没说新增时是否一并勾选关联课程 | `design.md` §2 API-048 行 vs `prd.md` §3 FR-04-01 | 按 `design.md` 定：新增班级只写 `TBL-07`，关联课程是详情页的独立动作（`FR-04-10` / `API-059`），记入 D-04-04 |
 | 6 | 班级分页 `API-052`、班级学员分页 `API-054` 在 `../cross/05-nfr.md` 中无对应 `NFR-` 编号（`NFR-01` 是学员列表分页 `GET /admin-api/edu/student/page`） | `../cross/05-nfr.md:7-14` | 本目录只写自定目标，不挂 `NFR-` 编号；需维护人补号 |
+| 7 | 单租户班级数上限 2,000 是本目录推导值，`../cross/05-nfr.md` 的单租户上限里没有该行 | `../cross/05-nfr.md:25` | 标注为推导值，不冒充已登记指标；需维护人确认或补号 |
 
 ## 9. 验收自检
 
@@ -144,3 +147,13 @@ FR-04-08（不做主班标识）是范围约束、没有按钮，不单独出图
 | `FR-04-01a` 画成 `API-048` 后再调 `API-059`，两接口组合事务未定义 | 图为单表写入：`API-048` 只写 `TBL-07`，关联课程属 `FR-04-10` 的独立动作，记入 D-04-04；索引表 A 第 2 行的「涉及表 / 涉及接口」同步改为 `TBL-07` / `API-048` |
 | `README.md:98` 班级分页错挂 `NFR-01`（总表 `NFR-01` 是学员列表分页） | 去掉 `NFR-` 编号，改标「本模块自定目标」，并登记缺陷清单第 6 条（班级分页、班级学员分页均无总表编号） |
 | `class.default-capacity` 未纳入统一治理 | 经查已登记：租户配置种子 `../cross/sql/V3__edu_config_seed.sql:21`、`../11-setting/prd.md:128`；本目录补明归属（租户配置 `edu_tenant_config`，11-setting 维护，04 只读），不另立配置 |
+
+### 第二轮（审查乙 2026-12-01，HEAD a7d11f96a2）
+
+| 审查条目 | 处置 |
+|---|---|
+| `README.md:34` 标题称「与 `design.md` §2 一致」，但表内补了 `design.md` 未列的码 | 标题删掉「一致」；表后新增「补全清单」，逐条列出 `API-049`/`API-055`/`API-057` 的 `CLASS_STATUS_INVALID`、`API-056` 的 `CLASS_STUDENT_NOT_EXISTS`、`API-059` 的 `CLASS_COURSE_NOT_EXISTS`/`CLASS_COURSE_DUPLICATE`，每条都给 `../cross/04-errors.md` 行号 |
+| `CLASS_COURSE_DUPLICATE 1_003_005_005` 无唯一定义处 | 与事实不符：`../cross/04-errors.md:67` 已定义 `CLASS_COURSE_DUPLICATE` = 1_003_005_005。缺的是 `design.md` §2 的 API-059 行未列该码，补全清单已注明「`design.md` 该行未列」，不新造编号 |
+| 04 未像 05 那样登记「按总表补齐」的差异清单 | 已补：见 §3 表后「本表相对 `design.md` §2 的补全」，与 05 §3 同一写法 |
+| `README.md:98-101` 非功能数字来源不在唯一登记处 | 与 05 口径对齐：`API-052`/`API-054` 标「本模块自定目标」（缺陷第 6 条）；班级数上限 2,000 标「推导值」（新增缺陷第 7 条）；单班容量 1–500 注明来自 `prd.md` FR-04-01 已登记，不再算自定 |
+| `FR-04-01a:56` 验收点要求 `edu_class_course` 落 2 行，与单表写入矛盾 | AC-04-11 按 D-04-04 收窄为「`edu_class` 落 1 行、`edu_class_course` 不新增行」，关联课程落库改由 `FR-04-10` 验收 |
