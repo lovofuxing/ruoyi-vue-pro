@@ -2,41 +2,11 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-27 edu_reservation_plan
-CREATE TABLE IF NOT EXISTS `edu_reservation_plan` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
-  `name` varchar(100) NOT NULL COMMENT '名额设置名称',
-  `class_id` bigint NOT NULL DEFAULT 0 COMMENT '班级编号：必填，0 视为未指定，接口层拒绝',
-  `classroom` varchar(50) NULL DEFAULT NULL COMMENT '教室',
-  `week_day` tinyint NOT NULL DEFAULT 1 COMMENT '星期：1-7',
-  `start_time` time NOT NULL COMMENT '开始时间',
-  `end_time` time NOT NULL COMMENT '结束时间',
-  `start_date` date NOT NULL COMMENT '生效开始日期',
-  `end_date` date NOT NULL COMMENT '生效结束日期',
-  `capacity` int NOT NULL DEFAULT 1 COMMENT '可约人数',
-  `max_per_student` int NOT NULL DEFAULT 1 COMMENT '每名学员可约次数上限',
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布 2已关闭',
-  `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间',
-  `close_time` datetime NULL DEFAULT NULL COMMENT '关闭时间',
-  `remark` varchar(200) NULL DEFAULT NULL COMMENT '备注',
-  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
-  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
-  PRIMARY KEY (`id`),
-  KEY `idx_tenant_class_time` (`tenant_id`, `class_id`, `week_day`, `start_time`),
-  KEY `idx_tenant_class_status` (`tenant_id`, `class_id`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='班级约课名额设置';
-
--- TBL-28 edu_reservation
+-- TBL-27 edu_reservation
 CREATE TABLE IF NOT EXISTS `edu_reservation` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `biz_type` tinyint NOT NULL DEFAULT 1 COMMENT '约课类型：1 班级约课 2 私教约课（D-34）',
-  `plan_id` bigint NOT NULL DEFAULT 0 COMMENT '班级约课名额设置编号；私教约课为 0',
-  `class_id` bigint NULL DEFAULT NULL COMMENT '班级编号：班级约课必填，私教约课为空',
-  `teacher_available_id` bigint NULL DEFAULT NULL COMMENT '私教可约时段编号：私教约课必填，班级约课为空',
+  `target_id` bigint NOT NULL DEFAULT 0 COMMENT '约课目标：biz_type=1 指向课次 edu_lesson.id，biz_type=2 指向可约时段 edu_teacher_available.id（D-35）',
   `student_id` bigint NOT NULL COMMENT '学员编号',
   `course_id` bigint NOT NULL DEFAULT 0 COMMENT '课程编号：班级约课取该班课程，私教约课取学员所购课程',
   `teacher_id` bigint NOT NULL DEFAULT 0 COMMENT '老师编号：私教约课必填，班级约课取课次老师',
@@ -44,8 +14,9 @@ CREATE TABLE IF NOT EXISTS `edu_reservation` (
   `start_time` time NOT NULL COMMENT '开始时间',
   `end_time` time NOT NULL COMMENT '结束时间',
   `channel` tinyint NOT NULL DEFAULT 1 COMMENT '来源渠道：1机构代约 2家长自助 3小程序 4开放接口（首发只产生 1，D-33）',
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0待确认 1已确认 2已取消 3已上课 4爽约',
-  `lesson_id` bigint NOT NULL DEFAULT 0 COMMENT '关联课次，0 = 未生成',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0待确认 1已确认 2已取消 3已上课 4爽约 5待审核（仅 reservation.auto-join-lesson=false）',
+  `lesson_id` bigint NOT NULL DEFAULT 0 COMMENT '成课后生成的课次：私教约课达最低人数时生成；班级约课等于 target_id',
+  `approve_time` datetime NULL DEFAULT NULL COMMENT '审核通过时间；未开启审核为空',
   `cancel_time` datetime NULL DEFAULT NULL COMMENT '取消时间',
   `operator_id` bigint NOT NULL DEFAULT 0 COMMENT '操作人编号（员工/家长/学员，随 operator_type）',
   `operator_type` tinyint NOT NULL DEFAULT 1 COMMENT '操作者身份：1员工 2家长 3学员本人（首发只产生 1，D-33）',
@@ -57,7 +28,7 @@ CREATE TABLE IF NOT EXISTS `edu_reservation` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_biz_student_slot` (`tenant_id`, `biz_type`, `plan_id`, `teacher_available_id`, `student_id`, `reserve_date`, `start_time`),
+  UNIQUE KEY `uk_tenant_biz_target_student` (`tenant_id`, `biz_type`, `target_id`, `student_id`),
   KEY `idx_tenant_student` (`tenant_id`, `student_id`, `reserve_date`),
   KEY `idx_tenant_biz_date` (`tenant_id`, `biz_type`, `reserve_date`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='约课记录';

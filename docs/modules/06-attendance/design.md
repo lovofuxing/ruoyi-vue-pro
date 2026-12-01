@@ -21,6 +21,7 @@
 | `consume_course_id` | `bigint` | NO | `0` | 实际消费课程：扣课账户由此决定 |
 | `consume_teacher_id` | `bigint` | NO | `0` | 实际消费老师：私教账户维度，班课为 0 |
 | `status` | `tinyint` | NO | `0` | 状态：0未点名 1出勤 2缺勤 3请假 4补课 |
+| `join_reason` | `tinyint` | NO | `1` | 加入原因：1班级名单 2约课 3补课 4调课（D-35） |
 | `dec_lessons` | `decimal(4,1)` | NO | `0.0` | 实扣课时数 |
 | `deducted` | `bit(1)` | NO | `b'0'` | 是否已扣课 |
 | `check_time` | `datetime` | YES | `NULL` | 点名时间 |
@@ -74,13 +75,13 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-077 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lessonId: Long | List<EduLessonStudentRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | lesson-student按课次列表 |
-| API-078 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | EduLessonStudentCheckReqVO | EduLessonStudentCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 单个点名 |
-| API-079 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | EduLessonStudentBatchCheckReqVO | EduLessonStudentBatchCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 批量点名 |
-| API-080 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | EduLessonStudentUpdateStatusReqVO | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 改状态（含冲正） |
-| API-081 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | EduLessonStudentRevokeReqVO | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 撤销 |
-| API-082 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | EduLessonStudentPageReqVO | PageResult<EduLessonStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次学员记录 |
-| API-083 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | EduLessonStudentPageReqVO | PageResult<EduLessonStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 学员上课记录 |
+| API-079 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lessonId: Long | List<EduLessonStudentRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | lesson-student按课次列表 |
+| API-080 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | EduLessonStudentCheckReqVO | EduLessonStudentCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 单个点名 |
+| API-081 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | EduLessonStudentBatchCheckReqVO | EduLessonStudentBatchCheckRespVO | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 批量点名 |
+| API-082 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | EduLessonStudentUpdateStatusReqVO | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 改状态（含冲正） |
+| API-083 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | EduLessonStudentRevokeReqVO | Boolean | `ATTENDANCE_NOT_EXISTS` 1_003_007_000；`EDU_PARAM_ERROR` 1_003_000_000 | 撤销 |
+| API-084 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | EduLessonStudentPageReqVO | PageResult<EduLessonStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次学员记录 |
+| API-085 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | EduLessonStudentPageReqVO | PageResult<EduLessonStudentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 学员上课记录 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

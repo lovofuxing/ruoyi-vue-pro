@@ -76,13 +76,13 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-117 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | period: String | EduReconcileBatchRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 生成批次（按月，幂等：已有同 period 批次直接返回） |
-| API-118 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | EduReconcileBatchPageReqVO | PageResult<EduReconcileBatchRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 对账分页查询 |
-| API-119 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | period: String | EduReconcileBatchRespVO | `RECONCILE_NOT_EXISTS` 1_003_011_000 | 对账查询详情 |
-| API-120 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | period: String | PageResult<EduReconcileSnapshotRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 对账snapshot-page |
-| API-121 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | 对账确认 |
-| API-122 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | 对账锁定 |
-| API-123 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | EduReconcileBatchPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 对账导出 |
+| API-119 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | period: String | EduReconcileBatchRespVO | `EDU_PARAM_ERROR` 1_003_000_000 | 生成批次（按月，幂等：已有同 period 批次直接返回） |
+| API-120 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | EduReconcileBatchPageReqVO | PageResult<EduReconcileBatchRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 对账分页查询 |
+| API-121 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | period: String | EduReconcileBatchRespVO | `RECONCILE_NOT_EXISTS` 1_003_011_000 | 对账查询详情 |
+| API-122 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | period: String | PageResult<EduReconcileSnapshotRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 对账snapshot-page |
+| API-123 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | 对账确认 |
+| API-124 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | period: String | Boolean | `RECONCILE_NOT_EXISTS` 1_003_011_000；`EDU_PARAM_ERROR` 1_003_000_000 | 对账锁定 |
+| API-125 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | EduReconcileBatchPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 对账导出 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

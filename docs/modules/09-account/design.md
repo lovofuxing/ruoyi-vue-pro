@@ -132,15 +132,15 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-108 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | studentId: Long | List<EduStudentCourseRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课时账户按学员列表 |
-| API-109 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | id: Long | EduStudentCourseRespVO | `ACCOUNT_NOT_EXISTS` 1_003_010_000 | 课时账户查询详情 |
-| API-110 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | EduStudentCoursePageReqVO | PageResult<EduStudentCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课时账户分页查询 |
-| API-111 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
-| API-112 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
-| API-113 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
-| API-114 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
-| API-115 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-09-08`） |
-| API-116 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时学员清单导出（`FR-09-08`） |
+| API-110 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | studentId: Long | List<EduStudentCourseRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课时账户按学员列表 |
+| API-111 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | id: Long | EduStudentCourseRespVO | `ACCOUNT_NOT_EXISTS` 1_003_010_000 | 课时账户查询详情 |
+| API-112 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | EduStudentCoursePageReqVO | PageResult<EduStudentCourseRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课时账户分页查询 |
+| API-113 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | EduLessonConsumePageReqVO | PageResult<EduLessonConsumeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 流水分页 |
+| API-114 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | EduAccountAdjustReqVO | Long（流水 id） | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 手工调整（只写流水） |
+| API-115 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户freeze |
+| API-116 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | id: Long | Boolean | `ACCOUNT_NOT_EXISTS` 1_003_010_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课时账户unfreeze |
+| API-117 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | EduAccountNegativePageReqVO | PageResult<EduAccountNegativeRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 欠课时学员清单（`FR-09-08`） |
+| API-118 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | EduAccountNegativePageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 欠课时学员清单导出（`FR-09-08`） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

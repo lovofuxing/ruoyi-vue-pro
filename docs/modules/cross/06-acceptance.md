@@ -1,4 +1,4 @@
-# 验收矩阵总表（114 条 AC + 8 条 NFR）
+# 验收矩阵总表（116 条 AC + 8 条 NFR）
 
 每条 `FR-` 至少挂 1 条 `AC-`；验收时逐条给命令或截图，不接受「测试全绿」作为证据。
 
@@ -52,6 +52,7 @@
 | AC-05-05 | 排课与课次 | 冲突告警元素含 `type`、`lessonId`、`startTime`、`endTime`、`name` 五个字段。 |
 | AC-05-06 | 排课与课次 | 排课计划没有时段规则时点生成返回 `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012，0 条课次落库。 |
 | AC-05-11 | 排课与课次 | 同一老师同一时段新建课次，首次保存返回 `LESSON_CONFLICT_UNCONFIRMED` 与冲突课次明细；带 `confirmConflict=true` 重试成功，课次 `conflict_flag=1`；关闭「排除节假日」后国庆当周仍生成课次。 |
+| AC-05-12 | 排课与课次 | 对已开课课次设置 `open_reserve=1` 返回 `LESSON_STATUS_INVALID` 1_003_006_003；`reserve_capacity=0` 保存后按班级容量计算可约人数；`max_per_student=11` 被拒。 |
 | AC-05-10 | 排课与课次 | 一条「每周三 18:00」计划生成 8 周课次，每条 `schedule_id` 指向该计划且 `dec_count=1.0`。 |
 | AC-05-07 | 排课与课次 | 已点名课次调课返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003。 |
 | AC-05-08 | 排课与课次 | 停已点名课次返回 `LESSON_STATUS_INVALID` 1_003_006_004。 |
@@ -95,7 +96,7 @@
 | AC-10-04 | 课时对账 | 锁定后重算返回 `RECONCILE_LOCKED` 1_003_011_001。 |
 | AC-10-05 | 课时对账 | 确认成功后批次状态为 `2 已确认`，再次确认返回 `RECONCILE_LOCKED`。 |
 | AC-10-06 | 课时对账 | 导出 2001 行明细返回 `EXPORT_ROWS_EXCEED`。 |
-| AC-11-01 | 机构设置 | 教育设置页 9 组 19 项全部渲染，缺省值与本文档一致。 |
+| AC-11-01 | 机构设置 | 教育设置页 10 组 28 项全部渲染，缺省值与本文档一致。 |
 | AC-11-02 | 机构设置 | 把 `student.recycle.days` 改为 0 保存返回 `EDU_PARAM_ERROR`（取值 1–365）。 |
 | AC-11-03 | 机构设置 | 写一个不存在的配置键返回 `CONFIG_KEY_NOT_EXISTS` 1_003_012_000。 |
 | AC-11-04 | 机构设置 | 导入 10 行、失败 2 行，`edu_import_log` 记录 total=10/success=8/fail=2，失败明细 2 条。 |
@@ -104,22 +105,23 @@
 | AC-12-02 | 私教约课 | 时段上座上限 2、已确认 1 条时查询返回剩余 1；再确认 1 条后该时段不再出现在可约列表。 |
 | AC-12-03 | 私教约课 | 用不存在或已停用的时段约课返回 `TEACHER_AVAILABLE_NOT_EXISTS` 1_003_014_005；满员再约返回 `RESERVATION_FULL`；同一学员同一时段重复约返回 `RESERVATION_DUPLICATE`；未购课学员预约被拒。 |
 | AC-12-04 | 私教约课 | 老师级别 1 与级别 2 的同一课程开单，取到不同价目行；点名扣课按课次 `dec_count` 写负流水，与班级课扣课流水结构一致。 |
-| AC-12-05 | 私教约课 | 私教预约转课次后 `edu_lesson.class_id` 为空、`teacher_id` 等于时段老师、`lesson_student` 行的 `consume_teacher_id` 等于该老师。 |
+| AC-12-05 | 私教约课 | `tutoring.min-students=1` 时首个预约确认即生成课次：`edu_lesson.class_id` 为空、`teacher_id` 等于时段老师、`lesson_student` 行的 `consume_teacher_id` 等于该老师且 `join_reason=2`；改为 `2` 后单人预约不生成课次，第二人确认时才生成。 |
 | AC-12-06 | 私教约课 | 开课前 5 小时取消释放名额；点名缺勤且 `attendance.absent.deduct=true` 时扣 1 课时，预约记录状态为 4。 |
 | AC-12-07 | 私教约课 | 机构代约落库后 `channel=1`、`operator_type=1`；显式传 `channel=2` 或 `operator_type=2` 返回 `EDU_PARAM_ERROR` 1_003_000_000。 |
+| AC-12-08 | 私教约课 | `tutoring.under-capacity-policy=2`、`min-students=2`、时段只约到 1 人时，到 `tutoring.hold-hours` 判定点课次与预约置已取消并写 1 条 `type=2` 冲正流水；`=1` 时 1 人也开课并按实际 1 人扣课。 |
 | AC-13-01 | 数据中心 | 构造 1 万学员数据，经营汇总接口 P95 ≤ 800ms。 |
 | AC-13-02 | 数据中心 | 顾问账号登录后财务卡片不显示；校长账号显示全量。 |
 | AC-13-03 | 数据中心 | P1 验收：三种维度合计与收款/退费流水合计一致。 |
 | AC-13-04 | 数据中心 | 导出 2001 行返回 `EXPORT_ROWS_EXCEED`。 |
-| AC-14-01 | 班级约课 | 新建名额设置不填班级返回 `EDU_PARAM_ERROR`；填已结课班级返回 `CLASS_STATUS_INVALID` 1_003_005_004；`start_time=18:00`、`end_time=17:00` 返回 `EDU_PARAM_ERROR`；`capacity=0` 同样被拒。 |
-| AC-14-02 | 班级约课 | 草稿可改班级与时段；已发布改时段返回 `RESERVATION_PLAN_STATUS_INVALID` 1_003_014_001；关闭后新约课返回同一错误码。 |
-| AC-14-03 | 班级约课 | 满员时段再约返回 `RESERVATION_FULL` 1_003_014_002；同一学员同一日期重复约返回 `RESERVATION_DUPLICATE` 1_003_014_003；约不属于该班的课程被拒。 |
-| AC-14-04 | 班级约课 | 机构代约落库后 `channel=1`、`operator_type=1`、`operator_id` 为当前登录用户；显式传 `channel=2` 或 `operator_type=2` 返回 `EDU_PARAM_ERROR` 1_003_000_000；`/edu/app-api/reservation/*` 本轮无实现（契约占位）。 |
-| AC-14-05 | 班级约课 | 开课前 5 小时可取消，取消后名额 -1；开课前 1 小时取消被拒。 |
-| AC-14-06 | 班级约课 | 学员只买了该班两门课中的一门时，可约课程列表只返回已购那一门；一门未买时列表为空且无法提交预约。 |
-| AC-14-07 | 班级约课 | 约课记录转课次后 `lesson_id` 非 0、记录状态为 3、课次 `class_id` 等于名额设置的班级，课次学员行课程与所选课程一致。 |
-| AC-14-08 | 班级约课 | 点名把该学员标为缺勤且 `attendance.absent.deduct=true` 时扣 1 课时，约课记录状态变 4。 |
-| AC-14-09 | 班级约课 | 提交 `bizType=1` 但不传 `classId` 返回 `EDU_PARAM_ERROR`；提交 `bizType=1` 同时传 `teacherAvailableId` 同样返回 `EDU_PARAM_ERROR`。 |
+| AC-14-01 | 班级约课 | 对已开课课次批量开放约课返回 `LESSON_STATUS_INVALID` 1_003_006_003；`reserve_capacity=0` 保存后按班级容量 20 计算；`max_per_student=11` 被拒。 |
+| AC-14-02 | 班级约课 | `reservation.enabled=false` 时约课返回 `RESERVATION_NOT_OPEN` 1_003_014_006；`open_reserve=0` 的课次同样返回该错误码。 |
+| AC-14-03 | 班级约课 | `reserve_capacity=2` 的课次已有 2 条已确认预约，第 3 条返回 `RESERVATION_FULL` 1_003_014_002；同一学员第 2 次约同一课次（`max_per_student=1`）返回 `RESERVATION_DUPLICATE` 1_003_014_003。 |
+| AC-14-04 | 班级约课 | 同一学员同一课次并发提交 5 次，库层唯一键只留 1 条，其余返回 `RESERVATION_DUPLICATE`。 |
+| AC-14-05 | 班级约课 | `auto-join-lesson=true` 时代约成功即生成 1 行 `edu_lesson_student`（`join_reason=2`）；改为 `false` 后新预约状态为 `5 待审核`，未经审核不产生课次学员行，审核后状态为 `1 已确认`。 |
+| AC-14-06 | 班级约课 | 约一门该班未关联的课程被拒；学员该课程账户 `remaining_lessons=0` 时同样被拒。 |
+| AC-14-07 | 班级约课 | 开课前 5 小时（`cancel-before-hours=4`）可取消并释放名额；开课前 1 小时取消返回 `RESERVATION_STATUS_INVALID`；已点名后取消返回同一错误码。 |
+| AC-14-08 | 班级约课 | `attendance.absent.deduct=true` 且 `reservation.no-show-deduct=true` 时点名缺勤扣 `dec_count`；任一为 `false` 时不扣，预约仍置 `4 爽约`。 |
+| AC-14-09 | 班级约课 | `under-capacity-policy=1` 时 1 人预约照常上课；`=2` 且 `min-students` 未达时课次置已取消、预约置已取消、写 1 条 `type=2` 冲正流水；`=3` 时只发提醒，课次与预约状态不变。 |
 
 ## 2. 非功能验收
 

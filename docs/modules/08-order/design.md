@@ -163,24 +163,24 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-090 | POST | `/admin-api/edu/order/create` | `edu:order:create` | EduOrderSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 订单新增 |
-| API-091 | PUT | `/admin-api/edu/order/update` | `edu:order:update` | EduOrderSaveReqVO | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款/部分收款可改 |
-| API-092 | DELETE | `/admin-api/edu/order/delete?id=` | `edu:order:delete` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款未收款 |
-| API-093 | GET | `/admin-api/edu/order/get?id=` | `edu:order:query` | id: Long | EduOrderRespVO | `ORDER_NOT_EXISTS` 1_003_008_000 | 订单查询详情 |
-| API-094 | GET | `/admin-api/edu/order/page` | `edu:order:query` | EduOrderPageReqVO | PageResult<EduOrderRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 订单分页查询 |
-| API-095 | PUT | `/admin-api/edu/order/cancel?id=` | `edu:order:update` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | 订单取消 |
-| API-096 | GET | `/admin-api/edu/order/export` | `edu:order:export` | EduOrderPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 订单导出 |
-| API-097 | POST | `/admin-api/edu/order/calculate` | `edu:order:query` | EduOrderCalculateReqVO | EduOrderCalculateRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | 试算应收 |
-| API-098 | POST | `/admin-api/edu/payment/create` | `edu:payment:create` | EduPaymentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 收款新增 |
-| API-099 | GET | `/admin-api/edu/payment/page` | `edu:payment:query` | EduPaymentPageReqVO | PageResult<EduPaymentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 收款分页查询 |
-| API-100 | GET | `/admin-api/edu/payment/list-by-order?orderId=` | `edu:payment:query` | orderId: Long | List<EduPaymentRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 收款按订单列表 |
-| API-101 | GET | `/admin-api/edu/payment/get?id=` | `edu:payment:query` | id: Long | EduPaymentRespVO | `PAYMENT_NOT_EXISTS` 1_003_009_000 | 收款查询详情 |
-| API-102 | POST | `/admin-api/edu/refund/create` | `edu:refund:create` | EduRefundSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 退费新增 |
-| API-103 | POST | `/admin-api/edu/refund/preview` | `edu:refund:query` | EduRefundPreviewReqVO | EduRefundPreviewRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`REFUND_LESSON_EXCEED` 1_003_009_003；`EDU_PARAM_ERROR` 1_003_000_000 | 试算可退金额 |
-| API-104 | PUT | `/admin-api/edu/refund/confirm?id=` | `edu:refund:confirm` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | 退费确认 |
-| API-105 | PUT | `/admin-api/edu/refund/cancel?id=` | `edu:refund:cancel` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | 退费取消 |
-| API-106 | GET | `/admin-api/edu/refund/page` | `edu:refund:query` | EduRefundPageReqVO | PageResult<EduRefundRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 退费分页查询 |
-| API-107 | GET | `/admin-api/edu/refund/get?id=` | `edu:refund:query` | id: Long | EduRefundRespVO | `REFUND_NOT_EXISTS` 1_003_009_004 | 退费查询详情 |
+| API-092 | POST | `/admin-api/edu/order/create` | `edu:order:create` | EduOrderSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 订单新增 |
+| API-093 | PUT | `/admin-api/edu/order/update` | `edu:order:update` | EduOrderSaveReqVO | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款/部分收款可改 |
+| API-094 | DELETE | `/admin-api/edu/order/delete?id=` | `edu:order:delete` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000 | 仅待收款未收款 |
+| API-095 | GET | `/admin-api/edu/order/get?id=` | `edu:order:query` | id: Long | EduOrderRespVO | `ORDER_NOT_EXISTS` 1_003_008_000 | 订单查询详情 |
+| API-096 | GET | `/admin-api/edu/order/page` | `edu:order:query` | EduOrderPageReqVO | PageResult<EduOrderRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 订单分页查询 |
+| API-097 | PUT | `/admin-api/edu/order/cancel?id=` | `edu:order:update` | id: Long | Boolean | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | 订单取消 |
+| API-098 | GET | `/admin-api/edu/order/export` | `edu:order:export` | EduOrderPageReqVO | void（Excel 流） | `EXPORT_ROWS_EXCEED` 1_003_012_002 | 订单导出 |
+| API-099 | POST | `/admin-api/edu/order/calculate` | `edu:order:query` | EduOrderCalculateReqVO | EduOrderCalculateRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`EDU_PARAM_ERROR` 1_003_000_000 | 试算应收 |
+| API-100 | POST | `/admin-api/edu/payment/create` | `edu:payment:create` | EduPaymentSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 收款新增 |
+| API-101 | GET | `/admin-api/edu/payment/page` | `edu:payment:query` | EduPaymentPageReqVO | PageResult<EduPaymentRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 收款分页查询 |
+| API-102 | GET | `/admin-api/edu/payment/list-by-order?orderId=` | `edu:payment:query` | orderId: Long | List<EduPaymentRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 收款按订单列表 |
+| API-103 | GET | `/admin-api/edu/payment/get?id=` | `edu:payment:query` | id: Long | EduPaymentRespVO | `PAYMENT_NOT_EXISTS` 1_003_009_000 | 收款查询详情 |
+| API-104 | POST | `/admin-api/edu/refund/create` | `edu:refund:create` | EduRefundSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000 | 退费新增 |
+| API-105 | POST | `/admin-api/edu/refund/preview` | `edu:refund:query` | EduRefundPreviewReqVO | EduRefundPreviewRespVO | `ORDER_NOT_EXISTS` 1_003_008_000；`REFUND_LESSON_EXCEED` 1_003_009_003；`EDU_PARAM_ERROR` 1_003_000_000 | 试算可退金额 |
+| API-106 | PUT | `/admin-api/edu/refund/confirm?id=` | `edu:refund:confirm` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | 退费确认 |
+| API-107 | PUT | `/admin-api/edu/refund/cancel?id=` | `edu:refund:cancel` | id: Long | Boolean | `REFUND_NOT_EXISTS` 1_003_009_004；`EDU_PARAM_ERROR` 1_003_000_000 | 退费取消 |
+| API-108 | GET | `/admin-api/edu/refund/page` | `edu:refund:query` | EduRefundPageReqVO | PageResult<EduRefundRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 退费分页查询 |
+| API-109 | GET | `/admin-api/edu/refund/get?id=` | `edu:refund:query` | id: Long | EduRefundRespVO | `REFUND_NOT_EXISTS` 1_003_009_004 | 退费查询详情 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

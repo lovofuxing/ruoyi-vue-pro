@@ -28,15 +28,15 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-108 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | 课时账户按学员列表 |
-| API-109 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | 课时账户查询详情 |
-| API-110 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | 课时账户分页查询 |
-| API-111 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | 流水分页 |
-| API-112 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
-| API-113 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
-| API-114 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
-| API-115 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-09-08`） |
-| API-116 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时学员清单导出（`FR-09-08`） |
+| API-110 | GET | `/admin-api/edu/student-course/list-by-student?studentId=` | `edu:account:query` | 课时账户按学员列表 |
+| API-111 | GET | `/admin-api/edu/student-course/get?id=` | `edu:account:query` | 课时账户查询详情 |
+| API-112 | GET | `/admin-api/edu/student-course/page` | `edu:account:query` | 课时账户分页查询 |
+| API-113 | GET | `/admin-api/edu/student-course/consume-page` | `edu:account:query` | 流水分页 |
+| API-114 | POST | `/admin-api/edu/student-course/adjust` | `edu:account:adjust` | 手工调整（只写流水） |
+| API-115 | PUT | `/admin-api/edu/student-course/freeze?id=` | `edu:account:freeze` | 课时账户freeze |
+| API-116 | PUT | `/admin-api/edu/student-course/unfreeze?id=` | `edu:account:unfreeze` | 课时账户unfreeze |
+| API-117 | GET | `/admin-api/edu/account/negative-page` | `edu:account:query` | 欠课时学员清单（`FR-09-08`） |
+| API-118 | GET | `/admin-api/edu/account/negative-export` | `edu:account:export` | 欠课时学员清单导出（`FR-09-08`） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

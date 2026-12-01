@@ -42,12 +42,12 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
-| API-084 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | EduTeacherSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；TEACHER_REFERENCED（删除时） | 老师新增 |
-| API-085 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | EduTeacherSaveReqVO | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000 | 老师修改 |
-| API-086 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | id: Long | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000；TEACHER_REFERENCED（删除时） | 老师删除 |
-| API-087 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | id: Long | EduTeacherRespVO | `TEACHER_NOT_EXISTS` 1_003_013_000 | 老师查询详情 |
-| API-088 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | EduTeacherPageReqVO | PageResult<EduTeacherRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 老师分页查询 |
-| API-089 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | EduTeacherSimpleReqVO（可空） | List<EduTeacherSimpleRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 老师下拉列表 |
+| API-086 | POST | `/admin-api/edu/teacher/create` | `edu:teacher:create` | EduTeacherSaveReqVO | Long（新建主键） | `EDU_PARAM_ERROR` 1_003_000_000；TEACHER_REFERENCED（删除时） | 老师新增 |
+| API-087 | PUT | `/admin-api/edu/teacher/update` | `edu:teacher:update` | EduTeacherSaveReqVO | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000 | 老师修改 |
+| API-088 | DELETE | `/admin-api/edu/teacher/delete?id=` | `edu:teacher:delete` | id: Long | Boolean | `TEACHER_NOT_EXISTS` 1_003_013_000；TEACHER_REFERENCED（删除时） | 老师删除 |
+| API-089 | GET | `/admin-api/edu/teacher/get?id=` | `edu:teacher:query` | id: Long | EduTeacherRespVO | `TEACHER_NOT_EXISTS` 1_003_013_000 | 老师查询详情 |
+| API-090 | GET | `/admin-api/edu/teacher/page` | `edu:teacher:query` | EduTeacherPageReqVO | PageResult<EduTeacherRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 老师分页查询 |
+| API-091 | GET | `/admin-api/edu/teacher/simple-list` | `edu:teacher:query` | EduTeacherSimpleReqVO（可空） | List<EduTeacherSimpleRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 老师下拉列表 |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 

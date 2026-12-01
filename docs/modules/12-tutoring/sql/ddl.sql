@@ -2,7 +2,7 @@
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
--- TBL-29 edu_teacher_available
+-- TBL-28 edu_teacher_available
 CREATE TABLE IF NOT EXISTS `edu_teacher_available` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `teacher_id` bigint NOT NULL COMMENT '老师编号',

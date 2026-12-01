@@ -35,6 +35,7 @@
 | `consume_course_id` | `bigint` | NO | `0` | 实际消费课程：扣课账户由此决定 |
 | `consume_teacher_id` | `bigint` | NO | `0` | 实际消费老师：私教账户维度，班课为 0 |
 | `status` | `tinyint` | NO | `0` | 状态：0未点名 1出勤 2缺勤 3请假 4补课 |
+| `join_reason` | `tinyint` | NO | `1` | 加入原因：1班级名单 2约课 3补课 4调课（D-35） |
 | `dec_lessons` | `decimal(4,1)` | NO | `0.0` | 实扣课时数 |
 | `deducted` | `bit(1)` | NO | `b'0'` | 是否已扣课 |
 | `check_time` | `datetime` | YES | `NULL` | 点名时间 |

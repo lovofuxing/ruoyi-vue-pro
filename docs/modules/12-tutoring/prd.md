@@ -21,13 +21,14 @@
 | FR-12-02 | 可约时段查询：按老师 + 日期返回该日可用时段与剩余名额（`max_students` 减当日已确认与待确认预约数），停用时段与已满时段不返回。 | AC-12-02 |
 | FR-12-03 | 私教预约（`biz_type=2`）：时段必须存在且启用（否则 `TEACHER_AVAILABLE_NOT_EXISTS` 1_003_014_005）；上座已满返回 `RESERVATION_FULL` 1_003_014_002；同一学员同一时段重复约返回 `RESERVATION_DUPLICATE` 1_003_014_003；学员必须已购该课程。 | AC-12-03 |
 | FR-12-04 | 价格与扣课：开单选价取 `edu_course_price.teacher_level` 对应档位；点名扣课取课次 `dec_count`（默认课程 `dec_lessons`），与班级课同一套扣课链（D-04）。 | AC-12-04 |
-| FR-12-05 | 转课次：私教预约确认后生成 `edu_lesson`（`class_id` 为空、`schedule_id` 为空、`teacher_id` 取时段老师），并写 `lesson_student.consume_course_id` / `consume_teacher_id`；预约记录置 `3 已上课`。 | AC-12-05 |
+| FR-12-05 | 成课规则（D-35）：预约确认后判断该时段已确认人数是否达 `tutoring.min-students`（默认 1，约到就开）；达标记为生成课次——`edu_lesson`（`class_id` 为空、`schedule_id` 为空、`teacher_id` 取时段老师、`dec_count` 取课程 `dec_lessons`）+ `edu_lesson_student` 1-3 行（`join_reason=2`）；未达时按 `tutoring.under-capacity-policy`（空则继承 `reservation.under-capacity-policy`）在开课前 `tutoring.hold-hours` 做最终判定；预约记录 `lesson_id` 写生成的课次。 | AC-12-05 |
 | FR-12-06 | 取消与爽约：开课前 `reservation.cancel-before-hours`（默认 4 小时）内可取消并释放名额；点名缺勤按 `attendance.absent.deduct` 决定是否扣课，预约记录置 `4 爽约`。与班级约课同一套规则。 | AC-12-06 |
 | FR-12-07 | 来源渠道与操作者：与班级约课同表同规则，首发只允许 `channel=1`（机构代约）且 `operator_type=1`（员工），其它值返回 `EDU_PARAM_ERROR` 1_003_000_000（D-33）。 | AC-12-07 |
+| FR-12-08 | 人数不满：`tutoring.under-capacity-policy` 覆盖租户值；取 2 时未达最低人数则时段对应课次置已取消、预约置已取消并写 `type=2` 冲正流水退课时；取 1 时按实际上座点名扣课（`OP-12` 默认 1，待 Jonny 拍板）。 | AC-12-08 |
 
 ## 4. 字段清单
 
-### TBL-29 `edu_teacher_available`
+### TBL-28 `edu_teacher_available`
 
 | 字段名 | 类型 | 可空 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -61,9 +62,10 @@ flowchart LR
 | AC-12-02 | 时段上座上限 2、已确认 1 条时查询返回剩余 1；再确认 1 条后该时段不再出现在可约列表。 |
 | AC-12-03 | 用不存在或已停用的时段约课返回 `TEACHER_AVAILABLE_NOT_EXISTS` 1_003_014_005；满员再约返回 `RESERVATION_FULL`；同一学员同一时段重复约返回 `RESERVATION_DUPLICATE`；未购课学员预约被拒。 |
 | AC-12-04 | 老师级别 1 与级别 2 的同一课程开单，取到不同价目行；点名扣课按课次 `dec_count` 写负流水，与班级课扣课流水结构一致。 |
-| AC-12-05 | 私教预约转课次后 `edu_lesson.class_id` 为空、`teacher_id` 等于时段老师、`lesson_student` 行的 `consume_teacher_id` 等于该老师。 |
+| AC-12-05 | `tutoring.min-students=1` 时首个预约确认即生成课次：`edu_lesson.class_id` 为空、`teacher_id` 等于时段老师、`lesson_student` 行的 `consume_teacher_id` 等于该老师且 `join_reason=2`；改为 `2` 后单人预约不生成课次，第二人确认时才生成。 |
 | AC-12-06 | 开课前 5 小时取消释放名额；点名缺勤且 `attendance.absent.deduct=true` 时扣 1 课时，预约记录状态为 4。 |
 | AC-12-07 | 机构代约落库后 `channel=1`、`operator_type=1`；显式传 `channel=2` 或 `operator_type=2` 返回 `EDU_PARAM_ERROR` 1_003_000_000。 |
+| AC-12-08 | `tutoring.under-capacity-policy=2`、`min-students=2`、时段只约到 1 人时，到 `tutoring.hold-hours` 判定点课次与预约置已取消并写 1 条 `type=2` 冲正流水；`=1` 时 1 人也开课并按实际 1 人扣课。 |
 
 ## 7. 状态机
 
@@ -73,8 +75,8 @@ flowchart LR
 
 - `OP-03`（私教形态）已关闭：不进班级、1v2/1v3、按老师级别定价、按次扣课（D-22 / D-27）。
 - `D-34`：班级约课与私教约课是两个模块，预约单共用一张表、用 `biz_type` 分流。
-- `OP-11`：名额设置 `edu_reservation_plan` 与排课计划 `edu_schedule_plan` 是否合并待 Jonny 拍板，文档按「保留两张」写。
-- `OP-11`：班级约课的名额设置 `edu_reservation_plan` 与排课计划 `edu_schedule_plan` 字段重叠：A 合并（排课计划上加开放选班/容量/每生上限/发布关闭，删掉名额设置表，表数 -1）；B 保留两张（排课管上课、约课管名额，靠 `class_id` + 时段对齐）。文档按 B 写，待 Jonny 拍板（负责人：待 Jonny 拍板（不阻塞））
+- `OP-11` 已关闭（D-35）：约课挂已存在课次，不再有独立的名额设置表。
+- `OP-12`：私教 1v2/1v3 时段只约到 1 人时是否开课：A 开课（`tutoring.min-students` 默认 1，按实际上座扣课）；B 等满才开（`min-students` = 上座上限，未满按 `tutoring.under-capacity-policy` 处理）。文档按 A 写，待 Jonny 拍板（负责人：待 Jonny 拍板（不阻塞））
 
 ## 9. 六问逐条分析（Mika 2026-11-30 已定案）
 

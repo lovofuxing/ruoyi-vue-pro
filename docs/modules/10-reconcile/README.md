@@ -28,13 +28,13 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-117 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | 生成批次（按月，幂等：已有同 period 批次直接返回） |
-| API-118 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | 对账分页查询 |
-| API-119 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | 对账查询详情 |
-| API-120 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | 对账snapshot-page |
-| API-121 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | 对账确认 |
-| API-122 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | 对账锁定 |
-| API-123 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | 对账导出 |
+| API-119 | POST | `/admin-api/edu/reconcile/generate` | `edu:reconcile:generate` | 生成批次（按月，幂等：已有同 period 批次直接返回） |
+| API-120 | GET | `/admin-api/edu/reconcile/page` | `edu:reconcile:query` | 对账分页查询 |
+| API-121 | GET | `/admin-api/edu/reconcile/get?period=` | `edu:reconcile:query` | 对账查询详情 |
+| API-122 | GET | `/admin-api/edu/reconcile/snapshot-page?period=` | `edu:reconcile:query` | 对账snapshot-page |
+| API-123 | PUT | `/admin-api/edu/reconcile/confirm?period=` | `edu:reconcile:confirm` | 对账确认 |
+| API-124 | PUT | `/admin-api/edu/reconcile/lock?period=` | `edu:reconcile:lock` | 对账锁定 |
+| API-125 | GET | `/admin-api/edu/reconcile/export?period=` | `edu:reconcile:export` | 对账导出 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

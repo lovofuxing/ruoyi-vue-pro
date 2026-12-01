@@ -23,6 +23,7 @@
 | FR-05-05 | 调课：修改时间/老师/教室，已点名课次返回 `LESSON_HAS_ATTENDANCE`。 | AC-05-07 |
 | FR-05-06 | 停课：状态置 `3 已停课`，已点名课次不可停。 | AC-05-08 |
 | FR-05-11 | 排课保存即校验（D-32）：新建/修改课次与生成课次时校验老师冲突、教室冲突、学员冲突；有冲突时返回 `LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 与冲突明细，请求带 `confirmConflict=true` 时允许落库并写 `conflict_flag=1`、`conflict_detail`；排课抽屉的「排除节假日」开关默认开（`exclude_holiday`）。 | AC-05-11 |
+| FR-05-12 | 课次开放约课设置（D-35）：课次上维护 `open_reserve`（0/1）、`reserve_capacity`（0 = 取班级容量，1-500）、`max_per_student`（1-10）；约课管理与排课页共用同一接口，已开课课次不允许修改（`LESSON_STATUS_INVALID` 1_003_006_003）。 | AC-05-12 |
 | FR-05-07 | 今日冲突课次：判据为同日且（同老师 或 同教室）且时段重叠；课酬按点名去重（`FR-02`）。 | AC-05-09 |
 
 ## 4. 字段清单
@@ -46,6 +47,9 @@
 | `status` | `tinyint` | NO | `0` | 状态：0待上课 1已上课 2已取消 3已停课 |
 | `source` | `tinyint` | NO | `1` | 来源：1手工 2批量 3调课 |
 | `remark` | `varchar(500)` | YES | `NULL` | 备注 |
+| `open_reserve` | `bit(1)` | NO | `b'0'` | 是否开放约课：1 开放（D-35） |
+| `reserve_capacity` | `int` | NO | `0` | 本课次可约人数上限；0 = 取班级容量 |
+| `max_per_student` | `int` | NO | `1` | 每名学员本课次可约次数上限 |
 | `conflict_flag` | `bit(1)` | NO | `b'0'` | 是否带冲突保存：1 是（D-32） |
 | `conflict_detail` | `varchar(1000)` | YES | `NULL` | 冲突明细快照（老师/教室/学员） |
 
@@ -104,6 +108,7 @@ flowchart LR
 | AC-05-05 | 冲突告警元素含 `type`、`lessonId`、`startTime`、`endTime`、`name` 五个字段。 |
 | AC-05-06 | 排课计划没有时段规则时点生成返回 `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012，0 条课次落库。 |
 | AC-05-11 | 同一老师同一时段新建课次，首次保存返回 `LESSON_CONFLICT_UNCONFIRMED` 与冲突课次明细；带 `confirmConflict=true` 重试成功，课次 `conflict_flag=1`；关闭「排除节假日」后国庆当周仍生成课次。 |
+| AC-05-12 | 对已开课课次设置 `open_reserve=1` 返回 `LESSON_STATUS_INVALID` 1_003_006_003；`reserve_capacity=0` 保存后按班级容量计算可约人数；`max_per_student=11` 被拒。 |
 | AC-05-10 | 一条「每周三 18:00」计划生成 8 周课次，每条 `schedule_id` 指向该计划且 `dec_count=1.0`。 |
 | AC-05-07 | 已点名课次调课返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003。 |
 | AC-05-08 | 停已点名课次返回 `LESSON_STATUS_INVALID` 1_003_006_004。 |

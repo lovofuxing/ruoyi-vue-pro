@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `edu_lesson_student` (
   `consume_course_id` bigint NOT NULL DEFAULT 0 COMMENT '实际消费课程：扣课账户由此决定',
   `consume_teacher_id` bigint NOT NULL DEFAULT 0 COMMENT '实际消费老师：私教账户维度，班课为 0',
   `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0未点名 1出勤 2缺勤 3请假 4补课',
+  `join_reason` tinyint NOT NULL DEFAULT 1 COMMENT '加入原因：1班级名单 2约课 3补课 4调课（D-35）',
   `dec_lessons` decimal(4,1) NOT NULL DEFAULT 0.0 COMMENT '实扣课时数',
   `deducted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否已扣课',
   `check_time` datetime NULL DEFAULT NULL COMMENT '点名时间',

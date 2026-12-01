@@ -27,13 +27,13 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-077 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lesson-student按课次列表 |
-| API-078 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | 单个点名 |
-| API-079 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | 批量点名 |
-| API-080 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | 改状态（含冲正） |
-| API-081 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | 撤销 |
-| API-082 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | 课次学员记录 |
-| API-083 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
+| API-079 | GET | `/admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query` | lesson-student按课次列表 |
+| API-080 | POST | `/admin-api/edu/lesson-student/check` | `edu:attendance:check` | 单个点名 |
+| API-081 | POST | `/admin-api/edu/lesson-student/batch-check` | `edu:attendance:check` | 批量点名 |
+| API-082 | PUT | `/admin-api/edu/lesson-student/update-status` | `edu:attendance:update` | 改状态（含冲正） |
+| API-083 | PUT | `/admin-api/edu/lesson-student/revoke` | `edu:attendance:revoke` | 撤销 |
+| API-084 | GET | `/admin-api/edu/lesson-student/page` | `edu:attendance:query` | 课次学员记录 |
+| API-085 | GET | `/admin-api/edu/lesson-student/student-page?studentId=` | `edu:attendance:query` | 学员上课记录 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

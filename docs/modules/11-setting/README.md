@@ -4,7 +4,7 @@
 
 ## 1. 范围
 
-- 教育设置：19 项租户配置，按 9 组展示，保存即生效（下一笔业务生效，不回算存量）。
+- 教育设置：28 项租户配置，按 10 组展示，保存即生效（下一笔业务生效，不回算存量）。
 - 员工管理：复用 system 用户/角色/菜单（不新建页面、不新建权限点）。
 - 操作日志：复用 infra 操作日志（不新建页面）。
 - 租户开通初始化清单：本轮只登记、不实现（D-14）。
@@ -25,10 +25,10 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-124 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
-| API-125 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
-| API-126 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
-| API-127 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
+| API-126 | GET | `/admin-api/edu/config/list` | `edu:config:query` | 教育设置列表查询 |
+| API-127 | PUT | `/admin-api/edu/config/update` | `edu:config:update` | 教育设置修改 |
+| API-128 | POST | `/admin-api/edu/tenant/init` | `edu:config:update` | 幂等初始化当前租户（角色/授权/配置/字典） |
+| API-129 | GET | `/admin-api/edu/tenant/init-status` | `edu:config:query` | 查询初始化状态 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -48,4 +48,4 @@
 ## 6. 说明
 
 - 字典统一走全局 `system_dict_*`（D-15），本模块不再提供字典维护页面与接口。
-- 租户开通初始化接口保留登记（`API-126` 初始化 / `API-127` 状态查询），实现排期见 D-14。
+- 租户开通初始化接口保留登记（`API-128` 初始化 / `API-129` 状态查询），实现排期见 D-14。

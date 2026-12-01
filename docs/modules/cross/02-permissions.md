@@ -54,14 +54,14 @@
 | `PERM-048` | `edu:attendance:check` | 点名 | 按钮 | `30227` |
 | `PERM-049` | `edu:attendance:revoke` | 撤销 | 按钮 | `30228` |
 | `PERM-050` | `edu:attendance:update` | 修改 | 按钮 | `30229` |
-| `PERM-051` | `edu:teacher:create` | 新增 | 按钮 | `30230` |
-| `PERM-052` | `edu:teacher:delete` | 删除 | 按钮 | `30231` |
-| `PERM-053` | `edu:teacher:update` | 修改 | 按钮 | `30232` |
-| `PERM-054` | `edu:schedule:create` | 新增 | 按钮 | `30233` |
-| `PERM-055` | `edu:schedule:delete` | 删除 | 按钮 | `30234` |
-| `PERM-056` | `edu:schedule:update` | 修改 | 按钮 | `30235` |
-| `PERM-057` | `edu:reservation:publish` | 发布/关闭 | 按钮 | `30236` |
-| `PERM-058` | `edu:reservation:update` | 修改 | 按钮 | `30237` |
+| `PERM-051` | `edu:reservation:update` | 修改 | 按钮 | `30230` |
+| `PERM-052` | `edu:teacher:create` | 新增 | 按钮 | `30231` |
+| `PERM-053` | `edu:teacher:delete` | 删除 | 按钮 | `30232` |
+| `PERM-054` | `edu:teacher:update` | 修改 | 按钮 | `30233` |
+| `PERM-055` | `edu:schedule:create` | 新增 | 按钮 | `30234` |
+| `PERM-056` | `edu:schedule:delete` | 删除 | 按钮 | `30235` |
+| `PERM-057` | `edu:schedule:update` | 修改 | 按钮 | `30236` |
+| `PERM-058` | `edu:reservation:approve` | approve | 按钮 | `30237` |
 | `PERM-059` | `edu:tutoring:update` | 修改 | 按钮 | `30238` |
 | `PERM-060` | `edu:order:create` | 新增 | 按钮 | `30239` |
 | `PERM-061` | `edu:order:delete` | 删除 | 按钮 | `30240` |
@@ -105,6 +105,7 @@
 | `edu:config:query` | 校长 |
 | `edu:stat:query` | 校长/财务 |
 | `edu:reservation:query` | 校长/教务/顾问 |
+| `edu:reservation:approve` | 校长/教务 |
 | `edu:tutoring:query` | 校长/教务/顾问 |
 | `edu:stat:finance` | 校长/财务（P1 页面，本轮无接口） |
 

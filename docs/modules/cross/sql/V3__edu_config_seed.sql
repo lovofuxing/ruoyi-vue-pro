@@ -1,8 +1,8 @@
 -- =============================================================
--- 教育模块租户配置种子 V3（19 项）
+-- 教育模块租户配置种子 V3（28 项）
 -- 目标表：edu_tenant_config（租户表，含 tenant_id）
 -- 可重复执行：ON DUPLICATE KEY UPDATE 只刷 remark，不覆盖租户改过的 value
--- 用法：SET @tenant_id = <租户编号>; 或由开通初始化接口 API-126 调用
+-- 用法：SET @tenant_id = <租户编号>; 或由开通初始化接口 API-128 调用
 -- 本脚本尚未在任何数据库执行
 -- =============================================================
 
@@ -26,8 +26,17 @@ INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`c
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('refund.max-days','退费','90','成交后多少天内可退费','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('refund.base','退费','paid','退费基数：实收 / 应收','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('trial.remind.hours','试听提醒','24','试听前多少小时提醒','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
-INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.max-advance-days','约课设置','30','可提前多少天约课','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
-INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.cancel-before-hours','约课设置','4','开课前多少小时停止取消','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.enabled','约课设置','false','是否启用约课；关闭后课次「开放约课」不生效','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.cancel-before-hours','约课设置','4','开课前多少小时可取消（0 = 不限制）','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.auto-join-lesson','约课设置','true','预约成功即入课；false 则进待审核（需 edu:reservation:approve）','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.max-per-student-per-day','约课设置','2','每名学员每天最多约几节','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.remind-hours','约课设置','24','开课前多少小时提醒（0 = 不提醒）','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.no-show-deduct','约课设置','true','爽约是否扣课（与 attendance.absent.deduct 取交集，两个都开才扣）','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.under-capacity-policy','约课设置','1','人数不满：1 照常上课 2 自动取消并退课时 3 只提醒不取消','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('reservation.under-capacity-check-hours','约课设置','4','开课前多少小时做人数判定','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('tutoring.min-students','私教设置','1','私教 1v2/1v3 时段最低开课人数','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('tutoring.hold-hours','私教设置','2','未达最低人数时开课前多少小时做最终判定','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
+INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('tutoring.under-capacity-policy','私教设置','','私教人数不满策略，覆盖 reservation.under-capacity-policy','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 INSERT INTO `edu_tenant_config` (`config_key`,`config_group`,`value`,`remark`,`creator`,`create_time`,`updater`,`update_time`,`deleted`,`tenant_id`) VALUES ('dashboard.show-finance','工作台展示','edu_principal:all,edu_finance:all,edu_consultant:self','财务卡片可见范围','admin',NOW(),'admin',NOW(),b'0',@tenant_id) ON DUPLICATE KEY UPDATE `remark`=VALUES(`remark`);
 
--- 校验：SELECT COUNT(*) FROM edu_tenant_config WHERE tenant_id = @tenant_id;  -- 期望 19
+-- 校验：SELECT COUNT(*) FROM edu_tenant_config WHERE tenant_id = @tenant_id;  -- 期望 28

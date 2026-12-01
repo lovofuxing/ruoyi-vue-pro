@@ -1,4 +1,4 @@
-# 待决项（OP-01 – OP-11）
+# 待决项（OP-01 – OP-12）
 
 未清零不进下一阶段（`dispatch` 闸门核对）。每条给出本轮默认执行方案，Jonny 一句话即可推翻。
 
@@ -14,4 +14,5 @@
 | `OP-08` | 已关闭：Jonny 2026-12-01 裁决纳入首发，落 `14-reservation`（班级约课）、`12-tutoring`（私教约课）与 `D-31` | 已定 |
 | `OP-09` | 已关闭：Jonny 2026-12-01 裁决排课保存即校验、冲突二次确认后允许保存，落 `D-32` | 已定 |
 | `OP-10` | 已关闭：Jonny 2026-12-01 定案首发只做机构侧代约/代选班，不做分享链接、二维码、免登录令牌与 H5 报名页；家长端后期接入，预留 channel、operator_type 与 /edu/app-api/reservation/* 契约占位（D-33） | 已定 |
-| `OP-11` | 班级约课的名额设置 `edu_reservation_plan` 与排课计划 `edu_schedule_plan` 字段重叠：A 合并（排课计划上加开放选班/容量/每生上限/发布关闭，删掉名额设置表，表数 -1）；B 保留两张（排课管上课、约课管名额，靠 `class_id` + 时段对齐）。文档按 B 写，待 Jonny 拍板 | 待 Jonny 拍板（不阻塞） |
+| `OP-11` | 已关闭：Jonny 定案 A 约课挂课次（删除 `edu_reservation_plan`，`edu_lesson` 加三列，落 `D-35`） | 已定 |
+| `OP-12` | 私教 1v2/1v3 时段只约到 1 人时是否开课：A 开课（`tutoring.min-students` 默认 1，按实际上座扣课）；B 等满才开（`min-students` = 上座上限，未满按 `tutoring.under-capacity-policy` 处理）。文档按 A 写，待 Jonny 拍板 | 待 Jonny 拍板（不阻塞） |

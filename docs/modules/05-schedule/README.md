@@ -23,9 +23,10 @@
 | PERM-045 | `edu:lesson:create` | 排课管理新增 |
 | PERM-047 | `edu:lesson:update` | 排课管理修改 |
 | PERM-046 | `edu:lesson:delete` | 排课管理删除 |
-| PERM-054 | `edu:schedule:create` | 排课计划新增 |
-| PERM-056 | `edu:schedule:update` | 排课计划修改 |
-| PERM-055 | `edu:schedule:delete` | 排课计划删除 |
+| PERM-051 | `edu:reservation:update` | 点名考勤修改 |
+| PERM-055 | `edu:schedule:create` | 排课计划新增 |
+| PERM-057 | `edu:schedule:update` | 排课计划修改 |
+| PERM-056 | `edu:schedule:delete` | 排课计划删除 |
 
 ## 3. 接口清单
 
@@ -42,12 +43,14 @@
 | API-068 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | 课次调课 |
 | API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | 课次check-conflict |
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | 今日冲突课次（`FR-02`） |
-| API-071 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | 新建排课计划（含时段规则） |
-| API-072 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | 修改排课计划与时段规则 |
-| API-073 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | 删除排课计划（已生成课次时拒绝） |
-| API-074 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | 排课计划详情（含时段规则） |
-| API-075 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | 排课计划分页 |
-| API-076 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
+| API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | 可开放约课的课次分页（课次开放设置用，D-35） |
+| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | 批量设置课次开放约课（课次开放设置，D-35） |
+| API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | 新建排课计划（含时段规则） |
+| API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | 修改排课计划与时段规则 |
+| API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | 删除排课计划（已生成课次时拒绝） |
+| API-076 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | 排课计划详情（含时段规则） |
+| API-077 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | 排课计划分页 |
+| API-078 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

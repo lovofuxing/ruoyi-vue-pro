@@ -27,9 +27,9 @@
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-128 | GET | `/admin-api/edu/teacher-available/list?teacherId=` | `edu:tutoring:query` | 私教可约时间列表 |
-| API-129 | POST | `/admin-api/edu/teacher-available/save` | `edu:tutoring:update` | 保存私教可约时间（全量覆盖，上座上限 1-3） |
-| API-130 | GET | `/admin-api/edu/teacher-available/slots?teacherId=&date=` | `edu:tutoring:query` | 某日可约时段与剩余名额（私教约课） |
+| API-130 | GET | `/admin-api/edu/teacher-available/list?teacherId=` | `edu:tutoring:query` | 私教可约时间列表 |
+| API-131 | POST | `/admin-api/edu/teacher-available/save` | `edu:tutoring:update` | 保存私教可约时间（全量覆盖，上座上限 1-3） |
+| API-132 | GET | `/admin-api/edu/teacher-available/slots?teacherId=&date=` | `edu:tutoring:query` | 某日可约时段与剩余名额（私教约课） |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 
@@ -37,7 +37,7 @@
 
 | 编号 | 表名 | 说明 | 继承基类 | 校区字段 |
 |---|---|---|---|---|
-| TBL-29 | `edu_teacher_available` | 老师可约时间 | `TenantBaseDO` | 无（一校区=一租户） |
+| TBL-28 | `edu_teacher_available` | 老师可约时间 | `TenantBaseDO` | 无（一校区=一租户） |
 
 字段、索引与多租户说明见本模块 `design.md` 第 1 节与 `prd.md` 第 4 节。
 
@@ -49,4 +49,4 @@
 
 - `OP-03`（私教形态）已关闭：不进班级、1v2/1v3、按老师级别定价、按次扣课（D-22 / D-27）。
 - `D-34`：班级约课与私教约课是两个模块，预约单共用一张表、用 `biz_type` 分流。
-- `OP-11`：名额设置 `edu_reservation_plan` 与排课计划 `edu_schedule_plan` 是否合并待 Jonny 拍板，文档按「保留两张」写。
+- `OP-11` 已关闭（D-35）：约课挂已存在课次，不再有独立的名额设置表。

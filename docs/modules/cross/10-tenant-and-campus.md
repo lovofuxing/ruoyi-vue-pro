@@ -8,7 +8,7 @@
 
 | 层面 | 做法 |
 |---|---|
-| 表 | 29 张业务表全部含 `tenant_id` bigint NOT NULL DEFAULT 0 |
+| 表 | 28 张业务表全部含 `tenant_id` bigint NOT NULL DEFAULT 0 |
 | DO | 全部继承 `TenantBaseDO`，禁止继承 `BaseDO`；不写 `@TenantIgnore` |
 | 唯一键 | 一律 `(tenant_id, 业务键)` 前缀，例如 `uk_tenant_student_course(tenant_id, student_id, course_id)` |
 | 普通索引 | 一律 `(tenant_id, ...)` 前缀，保证租户内查询走索引 |
@@ -30,13 +30,13 @@
 
 ## 5. 开通与套餐
 
-- 开通初始化：`API-126 POST /edu/tenant/init`，写 5 个角色、角色-菜单授权、19 项配置；菜单与字典是全局数据不复制。
+- 开通初始化：`API-128 POST /edu/tenant/init`，写 5 个角色、角色-菜单授权、28 项配置；菜单与字典是全局数据不复制。
 - 菜单可见范围由套餐 `system_tenant_package.menu_ids` 裁剪；本设计不改套餐、不改 `TenantPackageServiceImpl`。
 - 套餐到期：宽限 7 天后只读（写接口返回 `TENANT_EXPIRED_READONLY` 1_003_000_005），导出与查询不受限。
 
 ## 6. 为什么不做租户内校区
 
 1. 参考系统的「跨校管理」是独立一级模块，属首发不做范围。
-2. 租户内多校区会让 29 张表全部增加 `campus_id`，唯一键、索引、权限、报表都要加一维，改动量超过本期全部设计。
+2. 租户内多校区会让 28 张表全部增加 `campus_id`，唯一键、索引、权限、报表都要加一维，改动量超过本期全部设计。
 3. 一校区一租户可用现有套餐、到期、授权能力直接售卖，不需要新模型。
 4. 若未来要做集团多校区，新增 `tenant_group` 并把 `tenant_id` 聚合即可，不动业务表。
