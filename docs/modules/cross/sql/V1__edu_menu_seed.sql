@@ -1,5 +1,5 @@
 -- =============================================================
--- 教育模块菜单种子 V1（87 行）
+-- 教育模块菜单种子 V1（89 行）
 -- 目标表：system_menu（全局表，无 tenant_id）
 -- 可重复执行：ON DUPLICATE KEY UPDATE 只刷名称/权限/路由，不动 status
 -- id 段：30100-30199 目录与页面，30201+ 按钮；上游 system_menu 最大 id 25380，不冲突
@@ -96,5 +96,8 @@ INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`p
 INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES (30254,'锁定','edu:reconcile:lock',3,1,30125,NULL,NULL,NULL,NULL,0,1,1,1,'admin',NOW(),'admin',NOW(),b'0') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=VALUES(`visible`);
 INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES (30255,'修改','edu:config:update',3,1,30141,NULL,NULL,NULL,NULL,0,1,1,1,'admin',NOW(),'admin',NOW(),b'0') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=VALUES(`visible`);
 
+INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES (30142,'节假日维护','edu:holiday:query',2,18,30140,'/setting/holiday','ep:calendar','edu/setting/holiday/index','EduHoliday',0,1,1,1,'admin',NOW(),'admin',NOW(),b'0') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=VALUES(`visible`);
+INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES (30256,'修改','edu:holiday:update',3,1,30142,NULL,NULL,NULL,NULL,0,1,1,1,'admin',NOW(),'admin',NOW(),b'0') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=VALUES(`visible`);
+
 -- 校验：SELECT COUNT(*) FROM system_menu WHERE id BETWEEN 30100 AND 30400;
--- 期望：87
+-- 期望：89

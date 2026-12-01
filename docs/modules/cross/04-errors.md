@@ -1,4 +1,4 @@
-# 错误码总表（68 条）
+# 错误码总表（69 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -61,6 +61,7 @@
 | `CONFIG_KEY_NOT_EXISTS` | `1_003_012_000` | 配置项不存在 | 设置 |
 | `IMPORT_ROW_ERROR` | `1_003_012_001` | 第 {} 行：{} | 设置 |
 | `EXPORT_ROWS_EXCEED` | `1_003_012_002` | 导出数据超过 2000 行，请缩小范围 | 设置 |
+| `HOLIDAY_DATE_DUPLICATE` | `1_003_012_003` | 该日期已登记为停课日期 | 设置 |
 | `TEACHER_NOT_EXISTS` | `1_003_013_000` | 老师不存在 | 老师 |
 | `TEACHER_REFERENCED` | `1_003_013_001` | 老师已有排课，不能删除 | 老师 |
 | `TEACHER_USER_DUPLICATE` | `1_003_013_002` | 该用户已绑定其他老师档案 | 老师 |

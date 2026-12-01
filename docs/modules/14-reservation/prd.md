@@ -19,7 +19,7 @@
 
 | 编号 | 功能 | 对应验收 |
 |---|---|---|
-| FR-14-01 | 课次开放设置：在课次上写 `open_reserve`（0/1）、`reserve_capacity`（0 = 取班级容量，1-500）、`max_per_student`（1-10）；批量设置按班级 + 日期范围筛选课次，已开课的课次不允许改（返回 `LESSON_STATUS_INVALID` 1_003_006_003）。 | AC-14-01 |
+| FR-14-01 | 课次开放设置：在课次上写 `open_reserve`（0/1）、`reserve_capacity`（0 = 取班级容量，1-500）、`max_per_student`（1-10）；批量设置按班级 + 日期范围筛选课次，已开课的课次不允许改（返回 `LESSON_STATUS_INVALID` 1_003_006_004）。 | AC-14-01 |
 | FR-14-02 | 可约前置校验：`reservation.enabled=true`（否则返回 `RESERVATION_NOT_OPEN` 1_003_014_006）；课次 `open_reserve=1`、`status=0 待上课`、开课时间未过；任一不满足返回 `RESERVATION_NOT_OPEN`。 | AC-14-02 |
 | FR-14-03 | 容量与每生上限：已占名额 = 该课次 `status in (0,1,5)` 的预约数，达到 `reserve_capacity`（0 时取班级 `capacity`）返回 `RESERVATION_FULL` 1_003_014_002；同一学员该课次已达 `max_per_student` 返回 `RESERVATION_DUPLICATE` 1_003_014_003。 | AC-14-03 |
 | FR-14-04 | 重复约课由库层兜底：唯一键 `uk_tenant_biz_target_student(tenant_id, biz_type, target_id, student_id)` 命中即返回 `RESERVATION_DUPLICATE`。 | AC-14-04 |
@@ -75,7 +75,7 @@ flowchart TD
 
 | 编号 | 验收标准 |
 |---|---|
-| AC-14-01 | 对已开课课次批量开放约课返回 `LESSON_STATUS_INVALID` 1_003_006_003；`reserve_capacity=0` 保存后按班级容量 20 计算；`max_per_student=11` 被拒。 |
+| AC-14-01 | 对已开课课次批量开放约课返回 `LESSON_STATUS_INVALID` 1_003_006_004；`reserve_capacity=0` 保存后按班级容量 20 计算；`max_per_student=11` 被拒。 |
 | AC-14-02 | `reservation.enabled=false` 时约课返回 `RESERVATION_NOT_OPEN` 1_003_014_006；`open_reserve=0` 的课次同样返回该错误码。 |
 | AC-14-03 | `reserve_capacity=2` 的课次已有 2 条已确认预约，第 3 条返回 `RESERVATION_FULL` 1_003_014_002；同一学员第 2 次约同一课次（`max_per_student=1`）返回 `RESERVATION_DUPLICATE` 1_003_014_003。 |
 | AC-14-04 | 同一学员同一课次并发提交 5 次，库层唯一键只留 1 条，其余返回 `RESERVATION_DUPLICATE`。 |

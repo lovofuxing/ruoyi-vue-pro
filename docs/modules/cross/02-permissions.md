@@ -1,4 +1,4 @@
-# 权限点总表（PERM-001 – PERM-076）
+# 权限点总表（PERM-001 – PERM-078）
 
 规则：权限码格式 `edu:<资源>:<动作>`；权限点由菜单种子 `system_menu.permission` 唯一定义，接口上的 `@PreAuthorize("@ss.hasPermission('...')")` 必须与之一致。新增权限点须同时改本表、`03-menu.md` 与 `sql/V1__edu_menu_seed.sql`，三处不一致视为未定稿。
 
@@ -80,6 +80,8 @@
 | `PERM-074` | `edu:reconcile:generate` | 生成 | 按钮 | `30253` |
 | `PERM-075` | `edu:reconcile:lock` | 锁定 | 按钮 | `30254` |
 | `PERM-076` | `edu:config:update` | 修改 | 按钮 | `30255` |
+| `PERM-077` | `edu:holiday:query` | 节假日维护 | 菜单 | `30142` |
+| `PERM-078` | `edu:holiday:update` | 修改 | 按钮 | `30256` |
 
 ## 角色矩阵
 
@@ -103,10 +105,12 @@
 | `edu:account:query` | 校长/教务/财务 |
 | `edu:reconcile:query` | 校长/财务 |
 | `edu:config:query` | 校长 |
+| `edu:holiday:query` | 校长/教务 |
 | `edu:stat:query` | 校长/财务 |
 | `edu:reservation:query` | 校长/教务/顾问 |
 | `edu:reservation:approve` | 校长/教务 |
 | `edu:tutoring:query` | 校长/教务/顾问 |
 | `edu:stat:finance` | 校长/财务（P1 页面，本轮无接口） |
+| `edu:holiday:update` | 校长/教务 |
 
-> 说明：`edu:warning:query`（PERM-004）、`edu:stat:finance`（PERM-020） 只绑菜单、不对应接口（页面 P1 或由其他接口聚合），仅用于控制菜单可见性；其余 74 个权限点均在 `API-` 契约中引用。
+> 说明：`edu:warning:query`（PERM-004）、`edu:stat:finance`（PERM-020） 只绑菜单、不对应接口（页面 P1 或由其他接口聚合），仅用于控制菜单可见性；其余 76 个权限点均在 `API-` 契约中引用。写权限 `edu:holiday:update` 给校长/教务。
