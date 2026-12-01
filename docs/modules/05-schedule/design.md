@@ -38,6 +38,7 @@
 | `open_reserve` | `bit(1)` | NO | `b'0'` | 是否开放约课：1 开放（D-35） |
 | `reserve_capacity` | `int` | NO | `0` | 本课次可约人数上限；0 = 取班级容量 |
 | `max_per_student` | `int` | NO | `1` | 每名学员本课次可约次数上限 |
+| `min_students` | `int` | NO | `0` | 最低开课人数：0 = 取班级 min_open_students，1-500 覆盖（D-36） |
 | `conflict_flag` | `bit(1)` | NO | `b'0'` | 是否带冲突保存：1 是（D-32） |
 | `conflict_detail` | `varchar(1000)` | YES | `NULL` | 冲突明细快照（老师/教室/学员） |
 

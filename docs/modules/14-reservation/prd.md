@@ -27,7 +27,7 @@
 | FR-14-06 | 可约课程：只允许该班关联课程（`edu_class_course`）中、学员有有效课时账户（`edu_student_course.remaining_lessons > 0`）的课程；未购买的课程不可选。 | AC-14-06 |
 | FR-14-07 | 取消：开课前 `reservation.cancel-before-hours` 小时外可取消（0 = 不限制），取消后置 `2 已取消` 并释放名额；已入课且未点名的同时删除对应 `edu_lesson_student` 行，已点名的返回 `RESERVATION_STATUS_INVALID` 1_003_014_001。 | AC-14-07 |
 | FR-14-08 | 爽约与扣课：点名把该学员置 `4 缺勤` 时预约置 `4 爽约`；是否扣课取 `attendance.absent.deduct` 与 `reservation.no-show-deduct` 的交集，两个都开才扣。 | AC-14-08 |
-| FR-14-09 | 人数不满三档（D-36）：到开课前 `reservation.under-capacity-check-hours` 时统计已确认人数，`1` 照常上课、`2` 课次置 `2 已取消`、已约学员置 `2 已取消` 并写 `type=2` 冲正流水退课时、发站内通知、`3` 只发提醒不改状态；两类约课共用预约单，`biz_type=1` 时 `target_id` 必须是存在的课次，`biz_type=2` 时必须是可约时段（`12-tutoring` 校验）。 | AC-14-09 |
+| FR-14-09 | 人数不满三档（D-36）：到开课前 `reservation.under-capacity-check-hours` 时统计已确认人数，比较基准为课次 `min_students`（0 时取班级 `min_open_students`）；`1` 照常上课、`2` 课次置 `2 已取消`、已约学员置 `2 已取消` 并写 `type=2` 冲正流水退课时、发站内通知、`3` 只发提醒不改状态；两类约课共用预约单，`biz_type=1` 时 `target_id` 必须是存在的课次，`biz_type=2` 时必须是可约时段（`12-tutoring` 校验）。 | AC-14-09 |
 
 ## 4. 字段清单
 
@@ -83,7 +83,7 @@ flowchart TD
 | AC-14-06 | 约一门该班未关联的课程被拒；学员该课程账户 `remaining_lessons=0` 时同样被拒。 |
 | AC-14-07 | 开课前 5 小时（`cancel-before-hours=4`）可取消并释放名额；开课前 1 小时取消返回 `RESERVATION_STATUS_INVALID`；已点名后取消返回同一错误码。 |
 | AC-14-08 | `attendance.absent.deduct=true` 且 `reservation.no-show-deduct=true` 时点名缺勤扣 `dec_count`；任一为 `false` 时不扣，预约仍置 `4 爽约`。 |
-| AC-14-09 | `under-capacity-policy=1` 时 1 人预约照常上课；`=2` 且 `min-students` 未达时课次置已取消、预约置已取消、写 1 条 `type=2` 冲正流水；`=3` 时只发提醒，课次与预约状态不变。 |
+| AC-14-09 | `under-capacity-policy=1` 时 1 人预约照常上课（课次 `min_students=0` 回退班级 `min_open_students=1`）；`=2` 且 `min-students` 未达时课次置已取消、预约置已取消、写 1 条 `type=2` 冲正流水；`=3` 时只发提醒，课次与预约状态不变。 |
 
 ## 7. 状态机
 
