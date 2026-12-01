@@ -19,12 +19,12 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-029 | `edu:student:create` | 学员管理新增 |
-| PERM-034 | `edu:student:update` | 学员管理修改 |
-| PERM-030 | `edu:student:delete` | 学员管理删除 |
-| PERM-033 | `edu:student:status` | 学员管理状态变更 |
-| PERM-031 | `edu:student:export` | 学员管理导出 |
-| PERM-032 | `edu:student:import` | 学员管理导入 |
+| PERM-030 | `edu:student:create` | 学员管理新增 |
+| PERM-035 | `edu:student:update` | 学员管理修改 |
+| PERM-031 | `edu:student:delete` | 学员管理删除 |
+| PERM-034 | `edu:student:status` | 学员管理状态变更 |
+| PERM-032 | `edu:student:export` | 学员管理导出 |
+| PERM-033 | `edu:student:import` | 学员管理导入 |
 
 ## 3. 接口清单
 

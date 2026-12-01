@@ -21,9 +21,9 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-041 | `edu:class:create` | 班级管理新增 |
-| PERM-043 | `edu:class:update` | 班级管理修改 |
-| PERM-042 | `edu:class:delete` | 班级管理删除 |
+| PERM-042 | `edu:class:create` | 班级管理新增 |
+| PERM-044 | `edu:class:update` | 班级管理修改 |
+| PERM-043 | `edu:class:delete` | 班级管理删除 |
 
 ## 3. 接口清单
 

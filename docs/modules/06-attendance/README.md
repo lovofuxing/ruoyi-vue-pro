@@ -19,9 +19,9 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-047 | `edu:attendance:check` | 点名考勤点名 |
-| PERM-049 | `edu:attendance:update` | 点名考勤修改 |
-| PERM-048 | `edu:attendance:revoke` | 点名考勤撤销 |
+| PERM-048 | `edu:attendance:check` | 点名考勤点名 |
+| PERM-050 | `edu:attendance:update` | 点名考勤修改 |
+| PERM-049 | `edu:attendance:revoke` | 点名考勤撤销 |
 
 ## 3. 接口清单
 

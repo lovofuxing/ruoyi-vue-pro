@@ -16,7 +16,7 @@
 |---|---|
 | `yudao-module-system/**` | 用户、角色、菜单、租户、字典属平台能力；教育模块只读不改 |
 | `yudao-module-infra/**` | 文件、配置、日志、定时任务属平台能力；教育模块只读不改 |
-| `TenantServiceImpl` | 租户开通主流程；本设计用 `API-124` 显式初始化 + 补偿任务，不改它 |
+| `TenantServiceImpl` | 租户开通主流程；本设计用 `API-126` 显式初始化 + 补偿任务，不改它 |
 | `TenantPackageServiceImpl` | 改套餐会重写该套餐下全部租户的 `TENANT_ADMIN` 菜单（RISK-12） |
 | `sql/mysql/ruoyi-vue-pro.sql`、`sql/mysql/quartz.sql` | 上游种子与结构快照；教育菜单与字典走独立种子脚本 |
 

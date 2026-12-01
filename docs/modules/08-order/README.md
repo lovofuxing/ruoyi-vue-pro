@@ -13,45 +13,45 @@
 
 | 菜单 id | 菜单名 | 路由 | 页面权限点 |
 |---|---|---|---|
-| 30121 | 订单管理 | `/finance/order` | `edu:order:query`（PERM-013） |
-| 30122 | 收款管理 | `/finance/payment` | `edu:payment:query`（PERM-014） |
-| 30123 | 退费管理 | `/finance/refund` | `edu:refund:query`（PERM-015） |
+| 30121 | 订单管理 | `/finance/order` | `edu:order:query`（PERM-014） |
+| 30122 | 收款管理 | `/finance/payment` | `edu:payment:query`（PERM-015） |
+| 30123 | 退费管理 | `/finance/refund` | `edu:refund:query`（PERM-016） |
 
 按钮权限点见 `../cross/02-permissions.md`；本模块涉及：
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-058 | `edu:order:create` | 订单管理新增 |
-| PERM-061 | `edu:order:update` | 订单管理修改 |
-| PERM-059 | `edu:order:delete` | 订单管理删除 |
-| PERM-060 | `edu:order:export` | 订单管理导出 |
-| PERM-062 | `edu:payment:create` | 收款管理新增 |
-| PERM-065 | `edu:refund:create` | 退费管理新增 |
-| PERM-064 | `edu:refund:confirm` | 退费管理确认 |
-| PERM-063 | `edu:refund:cancel` | 退费管理取消 |
+| PERM-060 | `edu:order:create` | 订单管理新增 |
+| PERM-063 | `edu:order:update` | 订单管理修改 |
+| PERM-061 | `edu:order:delete` | 订单管理删除 |
+| PERM-062 | `edu:order:export` | 订单管理导出 |
+| PERM-064 | `edu:payment:create` | 收款管理新增 |
+| PERM-067 | `edu:refund:create` | 退费管理新增 |
+| PERM-066 | `edu:refund:confirm` | 退费管理确认 |
+| PERM-065 | `edu:refund:cancel` | 退费管理取消 |
 
 ## 3. 接口清单
 
 | 编号 | 方法 | 路径 | 权限点 | 说明 |
 |---|---|---|---|---|
-| API-092 | POST | `/admin-api/edu/order/create` | `edu:order:create` | 订单新增 |
-| API-093 | PUT | `/admin-api/edu/order/update` | `edu:order:update` | 仅待收款/部分收款可改 |
-| API-094 | DELETE | `/admin-api/edu/order/delete?id=` | `edu:order:delete` | 仅待收款未收款 |
-| API-095 | GET | `/admin-api/edu/order/get?id=` | `edu:order:query` | 订单查询详情 |
-| API-096 | GET | `/admin-api/edu/order/page` | `edu:order:query` | 订单分页查询 |
-| API-097 | PUT | `/admin-api/edu/order/cancel?id=` | `edu:order:update` | 订单取消 |
-| API-098 | GET | `/admin-api/edu/order/export` | `edu:order:export` | 订单导出 |
-| API-099 | POST | `/admin-api/edu/order/calculate` | `edu:order:query` | 试算应收 |
-| API-100 | POST | `/admin-api/edu/payment/create` | `edu:payment:create` | 收款新增 |
-| API-101 | GET | `/admin-api/edu/payment/page` | `edu:payment:query` | 收款分页查询 |
-| API-102 | GET | `/admin-api/edu/payment/list-by-order?orderId=` | `edu:payment:query` | 收款按订单列表 |
-| API-103 | GET | `/admin-api/edu/payment/get?id=` | `edu:payment:query` | 收款查询详情 |
-| API-104 | POST | `/admin-api/edu/refund/create` | `edu:refund:create` | 退费新增 |
-| API-105 | POST | `/admin-api/edu/refund/preview` | `edu:refund:query` | 试算可退金额 |
-| API-106 | PUT | `/admin-api/edu/refund/confirm?id=` | `edu:refund:confirm` | 退费确认 |
-| API-107 | PUT | `/admin-api/edu/refund/cancel?id=` | `edu:refund:cancel` | 退费取消 |
-| API-108 | GET | `/admin-api/edu/refund/page` | `edu:refund:query` | 退费分页查询 |
-| API-109 | GET | `/admin-api/edu/refund/get?id=` | `edu:refund:query` | 退费查询详情 |
+| API-090 | POST | `/admin-api/edu/order/create` | `edu:order:create` | 订单新增 |
+| API-091 | PUT | `/admin-api/edu/order/update` | `edu:order:update` | 仅待收款/部分收款可改 |
+| API-092 | DELETE | `/admin-api/edu/order/delete?id=` | `edu:order:delete` | 仅待收款未收款 |
+| API-093 | GET | `/admin-api/edu/order/get?id=` | `edu:order:query` | 订单查询详情 |
+| API-094 | GET | `/admin-api/edu/order/page` | `edu:order:query` | 订单分页查询 |
+| API-095 | PUT | `/admin-api/edu/order/cancel?id=` | `edu:order:update` | 订单取消 |
+| API-096 | GET | `/admin-api/edu/order/export` | `edu:order:export` | 订单导出 |
+| API-097 | POST | `/admin-api/edu/order/calculate` | `edu:order:query` | 试算应收 |
+| API-098 | POST | `/admin-api/edu/payment/create` | `edu:payment:create` | 收款新增 |
+| API-099 | GET | `/admin-api/edu/payment/page` | `edu:payment:query` | 收款分页查询 |
+| API-100 | GET | `/admin-api/edu/payment/list-by-order?orderId=` | `edu:payment:query` | 收款按订单列表 |
+| API-101 | GET | `/admin-api/edu/payment/get?id=` | `edu:payment:query` | 收款查询详情 |
+| API-102 | POST | `/admin-api/edu/refund/create` | `edu:refund:create` | 退费新增 |
+| API-103 | POST | `/admin-api/edu/refund/preview` | `edu:refund:query` | 试算可退金额 |
+| API-104 | PUT | `/admin-api/edu/refund/confirm?id=` | `edu:refund:confirm` | 退费确认 |
+| API-105 | PUT | `/admin-api/edu/refund/cancel?id=` | `edu:refund:cancel` | 退费取消 |
+| API-106 | GET | `/admin-api/edu/refund/page` | `edu:refund:query` | 退费分页查询 |
+| API-107 | GET | `/admin-api/edu/refund/get?id=` | `edu:refund:query` | 退费查询详情 |
 
 完整入参、出参与错误码见本模块 `design.md` 第 2 节。
 

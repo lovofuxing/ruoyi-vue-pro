@@ -1,4 +1,4 @@
-# 错误码总表（68 条）
+# 错误码总表（69 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -67,8 +67,9 @@
 | `CLASS_COURSE_DUPLICATE` | `1_003_005_005` | 该课程已关联本班 | 班级 |
 | `CLASS_COURSE_NOT_EXISTS` | `1_003_005_006` | 班级未关联该课程 | 班级 |
 | `LESSON_CONFLICT_UNCONFIRMED` | `1_003_006_013` | 存在排课冲突，需确认后才能保存 | 排课 |
-| `RESERVATION_PLAN_NOT_EXISTS` | `1_003_014_000` | 约课计划不存在 | 约课 |
-| `RESERVATION_PLAN_STATUS_INVALID` | `1_003_014_001` | 约课计划状态不允许该操作 | 约课 |
+| `RESERVATION_PLAN_NOT_EXISTS` | `1_003_014_000` | 班级约课名额设置不存在 | 约课 |
+| `RESERVATION_PLAN_STATUS_INVALID` | `1_003_014_001` | 名额设置状态不允许该操作 | 约课 |
 | `RESERVATION_FULL` | `1_003_014_002` | 该时段约课人数已满 | 约课 |
 | `RESERVATION_DUPLICATE` | `1_003_014_003` | 该学员当天已约过此时段 | 约课 |
 | `RESERVATION_NOT_EXISTS` | `1_003_014_004` | 约课记录不存在 | 约课 |
+| `TEACHER_AVAILABLE_NOT_EXISTS` | `1_003_014_005` | 私教可约时段不存在或已停用 | 私教约课 |

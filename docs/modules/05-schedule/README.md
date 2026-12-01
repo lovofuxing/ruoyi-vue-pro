@@ -20,12 +20,12 @@
 
 | 权限点 | 权限码 | 用途 |
 |---|---|---|
-| PERM-044 | `edu:lesson:create` | 排课管理新增 |
-| PERM-046 | `edu:lesson:update` | 排课管理修改 |
-| PERM-045 | `edu:lesson:delete` | 排课管理删除 |
-| PERM-053 | `edu:schedule:create` | 排课计划新增 |
-| PERM-055 | `edu:schedule:update` | 排课计划修改 |
-| PERM-054 | `edu:schedule:delete` | 排课计划删除 |
+| PERM-045 | `edu:lesson:create` | 排课管理新增 |
+| PERM-047 | `edu:lesson:update` | 排课管理修改 |
+| PERM-046 | `edu:lesson:delete` | 排课管理删除 |
+| PERM-054 | `edu:schedule:create` | 排课计划新增 |
+| PERM-056 | `edu:schedule:update` | 排课计划修改 |
+| PERM-055 | `edu:schedule:delete` | 排课计划删除 |
 
 ## 3. 接口清单
 
