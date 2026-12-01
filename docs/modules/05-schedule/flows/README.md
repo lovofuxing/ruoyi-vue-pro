@@ -38,7 +38,15 @@
 FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有独立按钮与接口，落点写在 FR-05-01 与 FR-05-10 两张图里，不单独出图。
 抽屉内的次要按钮（返回、取消、重置、导出）并入各自主图，不单独出图。
 
-## 3. 接口契约（本模块全量 19 个，与 `design.md` §2 一致）
+## 3. 接口契约（本模块全量 19 个）
+
+逐行取自 `design.md` §2；`design.md` 未列的错误码按 `../cross/04-errors.md` 总表补齐，补的那几个在 §8 缺陷清单第 5、6、9、10 条逐条登记。
+
+`LESSON_STATUS_INVALID` 在本目录有两个来源码，按接口区分，不由本目录统一：
+- `API-072`：照抄 `design.md` §2 的 `1_003_006_003`（`AC-C` 要求以 `design.md` 为准）。
+- 其余接口（`API-062` / `API-067` / `API-068`）：`design.md` 未列该码，按总表取 `1_003_006_004`。
+
+两个码指向同一个错误名，属文档缺陷（第 2 条），需 PRD/设计维护人定稿后一次性收敛。
 
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 |
 |---|---|---|---|---|---|---|
@@ -54,7 +62,7 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `EDU_PARAM_ERROR` 1_003_000_000 |
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List\<EduLessonConflictTodayRespVO\> | `EDU_PARAM_ERROR` 1_003_000_000 |
 | API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult\<EduLessonReserveRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000 |
-| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_004 |
+| API-072 | PUT | `/admin-api/edu/lesson/reserve-setting` | `edu:reservation:update` | EduLessonReserveSettingReqVO（`lessonIds` + `openReserve` / `reserveCapacity` / `maxPerStudent` / `minStudents`） | Integer（更新条数） | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_STATUS_INVALID` 1_003_006_003（照抄 `design.md`）；`EDU_PARAM_ERROR` 1_003_000_000；`TENANT_EXPIRED_READONLY` 1_003_000_005 |
 | API-073 | POST | `/admin-api/edu/schedule-plan/create` | `edu:schedule:create` | EduSchedulePlanSaveReqVO | Long（新建主键） | `CLASS_NOT_EXISTS` 1_003_005_000；`COURSE_NOT_EXISTS` 1_003_004_000 |
 | API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 |
 | API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011 |
@@ -107,17 +115,17 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | 配置项 | 默认值 | 生效流程 |
 |---|---|---|
 | `lesson.conflict.mode` | `all_warn`（D-09） | FR-05-01、FR-05-10：`all_warn` 只告警，`teacher_hard` 拦老师冲突，`all_hard` 全拦 |
-| `exclude_holiday`（计划级） | `b'0'` 关（D-44，按 `design.md` §1 字段表） | FR-05-10 生成课次 |
+| `exclude_holiday`（计划级） | `b'0'` 关（D-05-05，按 `design.md` §1 字段表） | FR-05-10 生成课次 |
 | `reservation.under-capacity-policy` | `1 照常上课`（D-36） | FR-05-12 设置的最低人数被约课侧消费 |
 | `yudao.edu.tenant-expire-grace-days` | `7` | 全部写流程：宽限期后返回 `TENANT_EXPIRED_READONLY` 1_003_000_005 |
 | `yudao.edu.export-max-rows` | `2000` | 课表导出（次要按钮，并入 FR-05-00 主图） |
 
 | 非功能项 | 数字 |
 |---|---|
-| 课表日历 `API-065` | P95 ≤ 500ms（对齐 `../cross/05-nfr.md` NFR-01 口径） |
-| 今日冲突课次 `API-070` | P95 ≤ 200ms（NFR-06） |
+| 课表日历 `API-065` | P95 ≤ 500ms（本模块自定目标，`../cross/05-nfr.md` 未登记，见缺陷清单第 11 条） |
+| 今日冲突课次 `API-070` | P95 ≤ 200ms（`NFR-06`，`../cross/05-nfr.md:12`） |
 | 单次生成课次 | ≤ 200 条，超出返回 `EDU_PARAM_ERROR` 0 条落库 |
-| 单租户课次上限 | 30,000 条；排课计划 ≤ 2,000 条（按单租户 2,000 班、每班 15 条计划估） |
+| 单租户课次上限 | 30,000 条（`../cross/05-nfr.md:25` 已登记）；排课计划 ≤ 2,000 条为本目录按 2,000 班 × 15 条计划推导，`cross/05-nfr.md` 未登记，见缺陷清单第 12 条 |
 | 并发 | 50 VU × 10min 错误率 < 0.1%（NFR-07）；同一老师同一时段并发保存由冲突校验拦截，确认后落库并写 `conflict_flag = 1` |
 
 ## 7. 禁止改动区
@@ -132,36 +140,51 @@ FR-05-02 / FR-05-03 / FR-05-11 是「保存即校验」的行为约束、没有�
 | # | 缺陷 | 证据 | 本目录的处理 |
 |---|---|---|---|
 | 1 | 05 README 把 PERM-051 `edu:reservation:update` 的用途写成「点名考勤修改」 | `README.md` §2 权限点表 | 按 `design.md` API-072 写为「课次开放约课设置」 |
-| 2 | `LESSON_STATUS_INVALID` 的编码与 `LESSON_HAS_ATTENDANCE` 串号：`prd.md` FR-05-12 / `cross/06-acceptance.md` AC-05-12 / `14-reservation` FR-14-01 与 AC-14-01 写 1_003_006_003；`design.md` §2 API-072 也写 1_003_006_003；但 `../cross/04-errors.md` 定义 `LESSON_HAS_ATTENDANCE` = 1_003_006_003、`LESSON_STATUS_INVALID` = 1_003_006_004 | `../cross/04-errors.md` 第 35–36 行 | 图中统一写 1_003_006_004，以错误码总表为准；4 处文档与总表冲突，需一并回改 |
-| 3 | `exclude_holiday` 默认值冲突：正文说「默认开」，字段表说 `DEFAULT b'0'` | `prd.md` FR-05-11 vs `prd.md` §4 / `design.md` §1 / `sql/ddl.sql:50` | 按 `design.md` 定「默认关」，记入 D-44 |
-| 4 | 节假日表缺失：`design.md` §5 第 2 条引用「节假日表日期」，但全仓无该表 DDL、字段与 TBL 编号 | `design.md` §5 | 记入 RISK-01 与 D-43，图中不出现该表的 `TBL-` 编号 |
+| 2 | `LESSON_STATUS_INVALID` 的编码与 `LESSON_HAS_ATTENDANCE` 串号：`prd.md` FR-05-12 / `cross/06-acceptance.md` AC-05-12 / `14-reservation` FR-14-01 与 AC-14-01 写 1_003_006_003；`design.md` §2 API-072 也写 1_003_006_003；但 `../cross/04-errors.md` 定义 `LESSON_HAS_ATTENDANCE` = 1_003_006_003、`LESSON_STATUS_INVALID` = 1_003_006_004 | `../cross/04-errors.md` 第 35–36 行 | `API-072` 按 `AC-C`「以 `design.md` 为准」写 1_003_006_003；`design.md` 未列该码的接口（`API-062` / `API-067` / `API-068`）按总表写 1_003_006_004。两者需维护人定稿后一并收敛 |
+| 3 | `exclude_holiday` 默认值冲突：正文说「默认开」，字段表说 `DEFAULT b'0'` | `prd.md` FR-05-11 vs `prd.md` §4 / `design.md` §1 / `sql/ddl.sql:50` | 按 `design.md` 定「默认关」，记入 D-05-05 |
+| 4 | 节假日表缺失：`design.md` §5 第 2 条引用「节假日表日期」，但全仓无该表 DDL、字段与 `TBL-` 编号；`../cross/README.md:27` 的 `TBL-` 编号表上限为 28，且 `TBL-27` 已属 `14-reservation.edu_reservation`、`TBL-28` 属 `12-tutoring.edu_teacher_available`，无空号可分配 | `design.md` §5；`../cross/README.md:27`；`../14-reservation/design.md:7`；`../12-tutoring/design.md:7` | 记入 RISK-05-01 与 D-05-04，图中不出现该表的 `TBL-` 编号；编号需由文档维护人扩号后分配 |
 | 5 | `API-060` / `API-061` 未列 `LESSON_CONFLICT_UNCONFIRMED`，但 FR-05-11 要求返回该错误码 | `design.md` §2 vs `prd.md` FR-05-11 | 接口表补齐该错误码 |
 | 6 | `API-068` 未列 `LESSON_HAS_ATTENDANCE`，但 FR-05-05 要求已点名课次拒绝调课 | `design.md` §2 vs `prd.md` FR-05-05 | 接口表补齐该错误码 |
 | 7 | PRD 无「删除课次」「删除排课计划」FR，但 PERM-046 / PERM-056 与 API-062 / API-075 都存在 | `prd.md` §3 vs `../cross/02-permissions.md` | 新增流程编号 FR-05-13 承接 |
 | 8 | `API-071` 用 `edu:reservation:query`（PERM-012，属 14-reservation 菜单权限），本模块 README 权限点表未列 | `design.md` §2 API-071 行 | 索引表 A 下方注明，不计入本模块 9 个权限点 |
 | 9 | 停课 / 复课没有专用接口：`design.md` §2 未单列，只能复用 `API-061` 的 `status` 字段（`0 ↔ 3`）；同一接口的错误码只列了 `LESSON_NOT_EXISTS`，未列 `LESSON_HAS_ATTENDANCE` 与 `LESSON_STATUS_INVALID` | `design.md` §2（19 个接口里无 stop / resume）vs `prd.md` FR-05-06 | 图按「停课 / 复课走 API-061、取消课次走 API-067」画，并在 FR-05-06 正文标注；实现票需确认复用口径 |
 | 10 | `API-062`（删除课次）只列 `LESSON_NOT_EXISTS`，但已点名课次必须拒绝；`API-075`（删除排课计划）备注写「已生成课次时拒绝」，错误码列里却没有 `SCHEDULE_PLAN_STATUS_INVALID` | `design.md` §2 API-062 / API-075 行 | 图中按「已点名返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003、课次状态不允许返回 `LESSON_STATUS_INVALID` 1_003_006_004、计划已生成返回 `SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011」画，接口表同步补齐 |
+| 11 | 课表日历 `API-065` 无非功能指标；`../cross/05-nfr.md` 的 `NFR-01` 是学员列表分页 `GET /admin-api/edu/student/page`，`NFR-06` 才是今日冲突课次，课表日历无对应 `NFR-` 编号 | `../cross/05-nfr.md:7-14` | 本目录只写自定目标 P95 ≤ 500ms，不挂 `NFR-` 编号；需维护人在总表补号 |
+| 12 | 排课计划 ≤ 2,000 条为本目录推导值，`../cross/05-nfr.md` 单租户上限里没有该行 | `../cross/05-nfr.md:25` | 标注为推导值，不冒充已登记指标；需维护人确认或补号 |
 
 ## 9. 验收自检
 
 - AC-A：本模块权限点 9 个（PERM-008、011、045、046、047、051、055、056、057），索引表 A 行数 9。
 - AC-B：索引表 A 的 9 行指向 9 个 `.md`，每个文件含 ```mermaid `flowchart TD` 代码块。
-- AC-C：抽查「约课设置」图（`FR-05-12-课次开放约课设置.md`）与 `design.md` API-071 / API-072 一致；「新增课次」图与 API-060 / TBL-09 / 1_003_006_013 一致。
+- AC-C：抽查「约课设置」图（`FR-05-12-课次开放约课设置.md`）与 `design.md` API-071 / API-072 一致（含 `LESSON_STATUS_INVALID` 1_003_006_003、入参含 `minStudents`）；「新增课次」图与 API-060 / TBL-09 / 1_003_006_013 一致。
 - AC-D：`grep -rL "mermaid" docs/modules/05-schedule/flows/*.md` 输出为空。
 
 ## 10. 附录 A：本目录新增设计决策（D-）与风险（RISK-）
 
+编号规则：`../cross/07-decisions.md` 的 `D-01–D-36` 与 `../cross/08-risks.md` 的 `RISK-01–RISK-15` 已全部占用，本目录不另占全局号，一律用模块局部号 `D-05-xx` / `RISK-05-xx`。若维护人扩号全局表，这批编号可一次性改挂 `D-37+` / `RISK-16+`，改的是编号不是结论。
+
 | 编号 | 选了 A | 不选 B | 理由 |
 |---|---|---|---|
-| D-40 | 冲突二次确认由前端在同一抽屉内二次提交，请求带 `confirmConflict=true`；服务端不存「待确认」中间状态 | 服务端落临时表记录待确认草稿 | 确认是一次交互，落临时表要额外的过期清理与并发口径，收益为零 |
-| D-41 | 生成课次整批原子：命中硬冲突或超过 200 条时 0 条落库 | 部分成功、失败的单独返回 | 半截课表最难收拾，教务无法判断哪些该重排 |
-| D-42 | 开放约课设置批量提交时逐条校验 `status = 0`，任一条不合法整批拒绝 | 部分成功并返回失败列表 | 教务一次改一批，部分成功会让人误以为全改完，约课侧按错配置放号 |
-| D-43 | `exclude_holiday` 依赖一张租户级节假日表（建议编号 `TBL-27 edu_holiday`：`tenant_id` / `holiday_date` / `name` / `type`，唯一键 `(tenant_id, holiday_date)`），归属 11-setting 维护，05 只读 | 用字典存节假日日期；或本轮隐藏该开关 | 字典项存不了「日期集合 + 范围查询」语义；AC-05-11 明确要求开关存在且可关闭，隐藏开关会让该验收无法执行 |
-| D-44 | `exclude_holiday` 默认值定 `b'0'`（默认关） | 按 PRD 正文定默认开 | `design.md` §1 字段表、`prd.md` §4 字段表、`ddl.sql:50` 三处一致为 `b'0'`，PRD 正文一句「默认开」是笔误，按 design 为准并交回修正 |
-| D-45 | 删除课次只做逻辑删除（`deleted = b'1'`），前置「未点名且 `status ∈ {0,2,3}`」 | 物理删除 | 点名、课消流水仍引用 `lesson_id`，物理删除会断掉课消追溯链 |
-| D-46 | 删除排课计划只做逻辑删除，且只允许 `status ∈ {0,2}`；已生成（`status = 1`）须先停用；不级联删除已生成的课次 | 物理删除；级联删除课次 | 计划是课次的生成来源，删计划不应带走已经点名结算过的历史课次；级联删除不可逆 |
+| D-05-01 | 冲突二次确认由前端在同一抽屉内二次提交，请求带 `confirmConflict=true`；服务端不存「待确认」中间状态 | 服务端落临时表记录待确认草稿 | 确认是一次交互，落临时表要额外的过期清理与并发口径，收益为零 |
+| D-05-02 | 生成课次整批原子：命中硬冲突或超过 200 条时 0 条落库 | 部分成功、失败的单独返回 | 半截课表最难收拾，教务无法判断哪些该重排 |
+| D-05-03 | 开放约课设置批量提交时逐条校验 `status = 0`，任一条不合法整批拒绝 | 部分成功并返回失败列表 | 教务一次改一批，部分成功会让人误以为全改完，约课侧按错配置放号 |
+| D-05-04 | `exclude_holiday` 依赖一张租户级节假日表（字段 `tenant_id` / `holiday_date` / `name` / `type`，唯一键 `(tenant_id, holiday_date)`；`TBL-` 编号未分配——编号表上限 28 且无空号，需维护人扩号后才能落表），归属 11-setting 维护，05 只读 | 用字典存节假日日期；或本轮隐藏该开关 | 字典项存不了「日期集合 + 范围查询」语义；AC-05-11 明确要求开关存在且可关闭，隐藏开关会让该验收无法执行 |
+| D-05-05 | `exclude_holiday` 默认值定 `b'0'`（默认关） | 按 PRD 正文定默认开 | `design.md` §1 字段表、`prd.md` §4 字段表、`ddl.sql:50` 三处一致为 `b'0'`，PRD 正文一句「默认开」是笔误，按 design 为准并交回修正 |
+| D-05-06 | 删除课次只做逻辑删除（`deleted = b'1'`），前置「未点名且 `status ∈ {0,2,3}`」 | 物理删除 | 点名、课消流水仍引用 `lesson_id`，物理删除会断掉课消追溯链 |
+| D-05-07 | 删除排课计划只做逻辑删除，且只允许 `status ∈ {0,2}`；已生成（`status = 1`）须先停用；不级联删除已生成的课次 | 物理删除；级联删除课次 | 计划是课次的生成来源，删计划不应带走已经点名结算过的历史课次；级联删除不可逆 |
 
 | 编号 | 风险 | 影响 | 处置 |
 |---|---|---|---|
-| RISK-01 | 节假日表未定义（D-43） | `exclude_holiday = true` 无法落地，AC-05-11 的「国庆当周不生成」无法验证 | 11-setting 补 `TBL-27` 前，`exclude_holiday` 只能存值不生效；实现票需先落地该表 |
-| RISK-02 | 单次生成上限 200 条 vs 单租户课次 30,000 条 | 一个学期整期计划可能需多次生成，用户容易重复点「生成」造成重复课次 | 生成前按 `(class_id, lesson_date, start_time)` 查重；重复生成返回已存在条数，不新增 |
+| RISK-05-01 | 节假日表未定义（D-05-04），且 `TBL-` 编号已用满、无空号可分配 | `exclude_holiday = true` 无法落地，AC-05-11 的「国庆当周不生成」无法验证 | 维护人扩号并分配编号、11-setting 落表前，`exclude_holiday` 只能存值不生效；实现票需先落地该表 |
+| RISK-05-02 | 单次生成上限 200 条 vs 单租户课次 30,000 条 | 一个学期整期计划可能需多次生成，用户容易重复点「生成」造成重复课次 | 生成前按 `(class_id, lesson_date, start_time)` 查重；重复生成返回已存在条数，不新增 |
+
+## 11. 方案审查意见处置（审查乙 2026-12-01，PR #5）
+
+| 审查条目 | 处置 |
+|---|---|
+| `README.md:41` 称「与 `design.md` §2 一致」，但 `API-072` 的 `LESSON_STATUS_INVALID` 写了 1_003_006_004 | §3 标题去掉「一致」并写明两码来源规则；`API-072` 与 `FR-05-12` 改回 `design.md` 的 1_003_006_003；缺陷第 2 条重写为「按接口分别取值，待维护人收敛」 |
+| `API-072` 入参漏 `minStudents` | 接口表补 `minStudents`；与 `prd.md` FR-05-12、`FR-05-12` 图、`edu_lesson.min_students` 四者对齐 |
+| 建议新增 `TBL-27 edu_holiday` 与总表 `TBL-27 edu_reservation` 撞号 | 删掉该编号：节假日表改标「`TBL-` 编号未分配（编号表上限 28 且无空号）」，D-05-04、RISK-05-01、缺陷第 4 条同步改口径，并写明需维护人扩号 |
+| `D-40–D-46` / `RISK-01–02` 绕过总表唯一编号 | 全部改模块局部号 `D-05-01…D-05-07` / `RISK-05-01`、`RISK-05-02`，含图内节点文本；§10 增编号规则说明 |
+| `README.md:117` 课表日历错挂 `NFR-01` | 去掉 `NFR-` 编号，改标自定目标，登记缺陷第 11 条 |
+| 排课计划 ≤ 2,000 条未进总表 | 标注为推导值并登记缺陷第 12 条；单租户课次 30,000 条仍引 `../cross/05-nfr.md:25` |
