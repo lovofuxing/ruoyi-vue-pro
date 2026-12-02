@@ -1,6 +1,7 @@
 -- 15 课后作业 建表脚本（MySQL 8.0，utf8mb4_unicode_ci）
 -- 只登记 DDL 文本，本轮不在任何数据库执行。
--- 本期只建 TBL-30；不做学员提交与批改，故不建作业-学员关联表（D-40 / OP-13）。
+-- 建 TBL-30 作业主表与 TBL-31 作业-学员记录表（D-49）。
+-- 学员/家长在线提交仍不做（OP-13）；记录行由老师在发布后批量登记与批改。
 -- 所有表继承 TenantBaseDO：含 tenant_id / deleted / creator / create_time / updater / update_time。
 
 -- TBL-30 edu_homework
@@ -25,3 +26,23 @@ CREATE TABLE IF NOT EXISTS `edu_homework` (
   KEY `idx_tenant_lesson` (`tenant_id`, `lesson_id`),
   KEY `idx_tenant_status_due` (`tenant_id`, `status`, `due_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课后作业';
+
+-- TBL-31 edu_homework_record
+CREATE TABLE IF NOT EXISTS `edu_homework_record` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `homework_id` bigint NOT NULL COMMENT '作业编号 edu_homework.id',
+  `student_id` bigint NOT NULL COMMENT '学员编号 edu_student.id',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0未交 1已交 2已批改',
+  `submit_time` datetime NULL DEFAULT NULL COMMENT '老师标记已交的时间；未交为空',
+  `score` decimal(5,1) NULL DEFAULT NULL COMMENT '批改得分 0.0-100.0；仅已批改有值',
+  `remark` varchar(255) NULL DEFAULT '' COMMENT '批改评语',
+  `creator` varchar(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_homework_student` (`tenant_id`, `homework_id`, `student_id`, `deleted`),
+  KEY `idx_tenant_student` (`tenant_id`, `student_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课后作业学员记录';

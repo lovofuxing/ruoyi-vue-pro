@@ -76,3 +76,4 @@
 | `RESERVATION_NOT_OPEN` | `1_003_014_006` | 课次未开放约课、已满员或已过可约时间 | 班级约课 |
 | `HOMEWORK_NOT_EXISTS` | `1_003_015_000` | 作业不存在 | 课后作业 |
 | `HOMEWORK_STATUS_INVALID` | `1_003_015_001` | 作业当前状态不允许该操作 | 课后作业 |
+| `HOMEWORK_RECORD_NOT_EXISTS` | `1_003_015_002` | 作业名单中没有该学员的记录 | 课后作业 |

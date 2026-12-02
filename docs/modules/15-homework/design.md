@@ -1,7 +1,7 @@
 # 15 课后作业 · 设计
 
 - 票号：ALTA-21
-- 版本：v2（2026-12-02，按「只做布置侧」裁决收窄范围）
+- 版本：v3（2026-12-02，Jonny 拍板方案 A：恢复老师登记与批改；学员/家长在线提交仍不做）
 - 上游需求：`prd.md`（v2）；权限点与菜单登记在 `../cross/02-permissions.md` 与 `../cross/03-menu.md`
 
 ## 1. 表设计
@@ -41,7 +41,39 @@
 | `idx_tenant_lesson` | 普通 | `tenant_id`, `lesson_id` | 按课次查作业 |
 | `idx_tenant_status_due` | 普通 | `tenant_id`, `status`, `due_time` | 截止任务扫描 `status = 1 AND due_time < NOW()` |
 
-本期不建学员维度表：不建作业-学员关联表，不做学员维度的完成情况统计（`D-40`、`OP-13`）。
+### TBL-31 `edu_homework_record`
+
+作业-学员记录（应交名单 + 完成情况 + 批改结果）。由老师在**作业发布时**按班级在册学员批量生成 `status = 0` 的行（快照语义，`D-50`），此后学员转班/退班不改变这份作业的应交名单。
+
+- 主键 `id`：`bigint` 自增，`IdType.AUTO`。
+- DO：`cn.iocoder.yudao.module.edu.dal.dataobject.homework.HomeworkRecordDO extends TenantBaseDO`。
+- 多租户与校区字段：`tenant_id`；**没有校区字段**——一校区 = 一个租户（`D-02`）。
+
+| 字段名 | 类型 | 可空 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `id` | `bigint` | 否 | 自增 | 主键 |
+| `homework_id` | `bigint` | 否 | — | 作业 `edu_homework.id` |
+| `student_id` | `bigint` | 否 | — | 学员 `edu_student.id` |
+| `status` | `tinyint` | 否 | `0` | 0 未交 / 1 已交 / 2 已批改 |
+| `submit_time` | `datetime` | 是 | `NULL` | 老师标记「已交」的时间；退回未交时清空 |
+| `score` | `decimal(5,1)` | 是 | `NULL` | 批改得分 0.0–100.0，一位小数；仅 `status = 2` 有值 |
+| `remark` | `varchar(255)` | 是 | `''` | 批改评语；仅 `status = 2` 可填 |
+| `creator` | `varchar(64)` | 是 | `''` | 创建者，框架审计列 |
+| `create_time` | `datetime` | 否 | `CURRENT_TIMESTAMP` | 创建时间，框架审计列 |
+| `updater` | `varchar(64)` | 是 | `''` | 更新者，框架审计列 |
+| `update_time` | `datetime` | 否 | `CURRENT_TIMESTAMP` | 更新时间，框架审计列 |
+| `deleted` | `bit(1)` | 否 | `b'0'` | 逻辑删除；本模块**不删记录行**，作业删除也不级联（见 `RISK-20`） |
+| `tenant_id` | `bigint` | 否 | `0` | 租户编号，`TenantBaseDO` 维护 |
+
+索引：
+
+| 索引名 | 类型 | 列 | 用途 |
+|---|---|---|---|
+| `PRIMARY` | 主键 | `id` | — |
+| `uk_tenant_homework_student` | 唯一 | `tenant_id`, `homework_id`, `student_id`, `deleted` | 同一作业同一学员只有一行；发布补齐时靠它做幂等 |
+| `idx_tenant_student` | 普通 | `tenant_id`, `student_id` | 后续「学员维度作业记录」查询 |
+
+`deleted` 进唯一键的取值说明：记录行只在发布时插入、不做逻辑删除，`deleted` 恒为 `b'0'`，唯一键等价于 `(tenant_id, homework_id, student_id)`；保留 `deleted` 列是为与框架逻辑删除字段一致，作业删除不级联删记录（`D-50`、`RISK-20`）。
 
 ### 1.1 与 PRD 字段清单逐项对应
 
@@ -57,6 +89,8 @@
 | `due_time` | `due_time` | 是 | 必填 |
 | `status` | `status` | 是 | `tinyint`，三态 |
 | `tenant_id` | `tenant_id` | 是 | 租户 |
+
+`edu_homework_record`（TBL-31）与 PRD §4.2 的对应：`id` / `homework_id` / `student_id` / `status` / `submit_time` / `score` / `remark` / `tenant_id` 逐项一致，多出的 `creator` / `create_time` / `updater` / `update_time` / `deleted` 为框架审计列。
 
 PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中多出的 `creator` / `create_time` / `updater` / `update_time` / `deleted` 是 `TenantBaseDO` 与框架审计列，属实现必备、不在 PRD 字段清单内。
 
@@ -77,9 +111,9 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | 方法 | `GET` |
 | 权限点 | `edu:homework:query`（`PERM-079`） |
 | 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，取值 0/1/2）、`title`（`String`，可空，≤100，去首尾空格后右模糊，用户输入的 `%` 与 `_` 按字面量转义）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空，闭区间）、`pageNo`（默认 1，≥1）、`pageSize`（默认 20，1–100） |
-| 出参 | `PageResult<EduHomeworkPageRespVO>` |
+| 出参 | `EduHomeworkPageRespVO`：`list`（`List<EduHomeworkRespVO>`）、`total`（`Long`）、`summary`（`EduHomeworkSummaryRespVO`，`classId` 为空时为 `null`） |
 | 错误码 | `EDU_PARAM_ERROR` `1_003_000_000` |
-| 说明 | 不使用租户条件，`TenantLineInnerInterceptor` 自动追加；`classId` 不存在或属他租户时返回空分页，不返回 `CLASS_NOT_EXISTS`（列表查询不做存在性校验，存在性只在写接口与详情校验）；排序 `status ASC, COALESCE(publish_time, create_time) DESC, id DESC`（`status = 0` 草稿整体置顶）；`status` 响应按 `due_time` 兜底呈现、`status` 筛选同样按兜底状态生效，见 §2.7 |
+| 说明 | 不使用租户条件，`TenantLineInnerInterceptor` 自动追加；`classId` 不存在或属他租户时返回空分页，不返回 `CLASS_NOT_EXISTS`（列表查询不做存在性校验，存在性只在写接口与详情校验）；排序 `status ASC, COALESCE(publish_time, create_time) DESC, id DESC`（`status = 0` 草稿整体置顶）；`status` 响应按 `due_time` 兜底呈现、`status` 筛选同样按兜底状态生效，见 §2.9；`summary` 一次聚合返回该班级全部作业的应交/已交/已批改合计（`D-51`），供班级详情页签顶部展示，不新增汇总接口 |
 
 `EduHomeworkPageRespVO` 字段：
 
@@ -95,10 +129,35 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | `dueTime` | `LocalDateTime` | 截止时间 |
 | `status` | `Integer` | 0 草稿 / 1 已发布 / 2 已截止（含读时兜底） |
 | `attachCount` | `Integer` | 附件个数 = `attachUrls` 拆分后长度 |
+| `expectedCount` | `Integer` | 应交人数 = 该作业 `edu_homework_record` 行数；草稿为 0 |
+| `submittedCount` | `Integer` | 已交人数 = `record.status IN (1, 2)` 行数 |
+| `gradedCount` | `Integer` | 已批改人数 = `record.status = 2` 行数 |
 | `creatorName` | `String` | 布置人，`creator` 经 `AdminUserApi` 取 `system_users.nickname` |
 | `createTime` | `LocalDateTime` | 创建时间 |
 
 班级名称与布置人姓名禁逐行查询：一次分页先取 20 条作业，再用 `classId` 集合查 `edu_class`、用 `creator` 集合调 `AdminUserApi#getUserMap`，两次批量查询。
+
+统计三列同样禁止逐行查询：对当页的 `homeworkId` 集合执行一次
+
+```sql
+SELECT homework_id, COUNT(*) AS expected_count,
+       SUM(CASE WHEN status IN (1, 2) THEN 1 ELSE 0 END) AS submitted_count,
+       SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) AS graded_count
+FROM edu_homework_record
+WHERE tenant_id = ? AND deleted = b'0' AND homework_id IN (...)
+GROUP BY homework_id
+```
+
+`idx_tenant_homework_student` 的前缀 `(tenant_id, homework_id)` 覆盖该查询。
+
+`EduHomeworkSummaryRespVO` 字段（`classId` 非空时填）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `homeworkCount` | `Long` | 该班作业份数（受同一筛选条件约束） |
+| `expectedCount` | `Long` | 累计应交人次 = 记录行数合计 |
+| `submittedCount` | `Long` | 累计已交人次 |
+| `gradedCount` | `Long` | 累计已批改人次 |
 
 ### 2.2 `API-148` 作业详情
 
@@ -162,6 +221,10 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_STATUS_INVALID` `1_003_015_001`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 说明 | 发布：`0 → 1`，写 `publish_time = 当前时间`；要求 `due_time > 当前时间`。撤回：`1 → 0`，清空 `publish_time`。`status = 2` 或取值不在 {0,1} 返回 `HOMEWORK_STATUS_INVALID` |
 
+发布在同一事务内执行两步：① 条件更新 `edu_homework`；② 按该班在册学员补齐 `edu_homework_record` 行（`INSERT ... SELECT ... WHERE NOT EXISTS`，靠 `uk_tenant_homework_student` 幂等，不删除已有行，`D-50`）。草稿新建（`API-149`）与修改（`API-150`）不写记录行。
+
+在册学员取 `edu_class_student.status = 1` 且 `deleted = 0` 的行；`INSERT` 的 `status = 0`、`submit_time` / `score` 为 `NULL`、`remark = ''`。同一作业重复发布（撤回后再次发布）只补齐缺失行，不重置已有登记与批改结果。
+
 发布与撤回共用一条 `UPDATE`：`UPDATE edu_homework SET status = #{target}, publish_time = #{publishTime} WHERE id = #{id} AND status = #{expected} AND deleted = 0`，`affectedRows = 0` 时按「不存在」或「状态已变」区分再抛错。用条件更新而非「先查后改」，并发双击只有一次生效。
 
 ### 2.6 `API-152` 删除作业
@@ -176,9 +239,57 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_STATUS_INVALID` `1_003_015_001`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 说明 | 只有 `status = 0` 可删，逻辑删除 `deleted = 1`；`status ∈ {1, 2}` 返回 `HOMEWORK_STATUS_INVALID`。不级联删除任何表 |
 
-### 2.7 读时截止兜底
+### 2.7 `API-153` 作业记录分页
 
-列表与详情返回前统一调用 `resolveStatus(dueTime, status)`：`status = 1 且 dueTime < 当前时间` 时返回 `2`；落库值不变（`D-45`）。该函数只影响响应，不影响 `API-150` / `API-151` / `API-152` 的判定——写接口一律以库中 `status` 为准。
+| 项 | 内容 |
+|---|---|
+| 路径 | `/admin-api/edu/homework/record-page` |
+| 方法 | `GET` |
+| 权限点 | `edu:homework:query`（`PERM-079`） |
+| 入参 | `EduHomeworkRecordPageReqVO`：`homeworkId`（`Long`，必填）、`status`（`Integer`，可空，取值 0/1/2）、`pageNo`（默认 1，≥1）、`pageSize`（默认 100，1–100） |
+| 出参 | `PageResult<EduHomeworkRecordRespVO>` |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
+| 说明 | 「查看名单」抽屉的数据源；作业不存在或属他租户返回 `HOMEWORK_NOT_EXISTS`。作业为草稿时返回空分页（草稿无记录行）。学员姓名用 `studentId` 集合一次批量查 `edu_student`（`deleted = 0`），禁止逐行查询；已退班学员仍返回（快照语义，`D-50`）。排序 `status ASC, student_id ASC` |
+
+`EduHomeworkRecordRespVO` 字段：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | `Long` | 记录编号 |
+| `homeworkId` | `Long` | 作业编号 |
+| `studentId` | `Long` | 学员编号 |
+| `studentName` | `String` | 学员姓名，`edu_student.name` |
+| `status` | `Integer` | 0 未交 / 1 已交 / 2 已批改 |
+| `submitTime` | `LocalDateTime` | 标记已交时间，未交为 `null` |
+| `score` | `BigDecimal` | 批改得分，未批改为 `null` |
+| `remark` | `String` | 批改评语 |
+
+### 2.8 `API-154` 作业记录批量保存
+
+| 项 | 内容 |
+|---|---|
+| 路径 | `/admin-api/edu/homework/record-save` |
+| 方法 | `PUT` |
+| 权限点 | `edu:homework:record`（`PERM-081`） |
+| 入参 | `EduHomeworkRecordSaveReqVO`：`homeworkId`（`Long`，必填）、`items`（`List<EduHomeworkRecordItemVO>`，必填，1–100 项，元素 `studentId`（必填）、`status`（必填，0/1/2）、`score`（可空，0.0–100.0，一位小数）、`remark`（可空，≤255）） |
+| 出参 | `Boolean` |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_RECORD_NOT_EXISTS` `1_003_015_002`、`EDU_PARAM_ERROR` `1_003_000_000` |
+| 说明 | 一次提交多名学员，单事务；`items` 内 `studentId` 重复返回 `EDU_PARAM_ERROR`（去重后再提交）。逐条按 `(tenant_id, homework_id, student_id)` 条件更新，改前校验记录行存在，不存在返回 `HOMEWORK_RECORD_NOT_EXISTS`。**只更新、不插入、不删除**：名单由发布时生成，补交不新增行。作业已逻辑删除返回 `HOMEWORK_NOT_EXISTS`；**作业已截止仍允许补登记**（不拦）。`status = 2` 时 `score` 必填、`remark` 可空；`status ∈ {0, 1}` 时忽略并清空 `score` / `remark` |
+
+`EduHomeworkRecordItemVO` 校验：
+
+| 字段 | 校验 |
+|---|---|
+| `studentId` | 必填，且必须属于该作业的记录行，否则 `HOMEWORK_RECORD_NOT_EXISTS` |
+| `status` | 必填，取值 0 未交 / 1 已交 / 2 已批改，其它值 `EDU_PARAM_ERROR` |
+| `score` | `status = 2` 时必填，0.0–100.0，最多一位小数；`status ≠ 2` 时忽略 |
+| `remark` | 可空，≤255 字符；`status ≠ 2` 时忽略 |
+
+记录状态与 `submit_time` 的写入口径：`0 → 1` 或 `0 → 2` 时写 `submit_time = 当前时间`；`1 → 2` 保留原 `submit_time`；`2 → 1` 清空 `score` / `remark`、保留 `submit_time`；`1 → 0` 或 `2 → 0` 清空 `submit_time` / `score` / `remark`。
+
+### 2.9 读时截止兜底
+
+列表与详情返回前统一调用 `resolveStatus(dueTime, status)`：`status = 1 且 dueTime < 当前时间` 时返回 `2`；落库值不变（`D-45`）。该函数只影响响应，不影响 `API-150` / `API-151` / `API-152` 的判定——写接口一律以库中 `status` 为准；同样不影响 `API-153` / `API-154`：登记与批改只看作业是否被逻辑删除，与作业是否截止无关（`D-49`）。
 
 筛选与呈现口径一致：`API-147` 的 `status` 筛选也按兜底状态命中，SQL 条件按取值分三种写出（`#{status}` 为空时不追加该条件）：
 
@@ -190,11 +301,11 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 
 这样「筛已截止」能查到尚未被任务落库、但已过期的记录；响应不需要额外返回 `dbStatus`。
 
-### 2.8 截止任务
+### 2.10 截止任务
 
 `eduHomeworkAutoCloseJob`：`UPDATE edu_homework SET status = 2 WHERE status = 1 AND due_time < NOW() AND deleted = 0`，按租户循环执行（`TenantUtils.execute(tenantId, ...)`，租户列表取 `system_tenant` 中 `status = 0` 的记录）。任务只承担数据一致性，展示正确性不依赖它。
 
-### 2.9 与既有接口的关系
+### 2.11 与既有接口的关系
 
 | 既有接口 | 关系 |
 |---|---|
@@ -202,6 +313,8 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | `API-065` 课次日历 | `lessonId` 下拉的数据来源；本模块不改该接口 |
 | `/admin-api/infra/file/upload` | 附件上传；本模块不改上传接口，只存返回的 `url` |
 | `system_users` | 班级名称与布置人姓名取 `AdminUserApi#getUserMap`，不 JOIN `system_users` |
+| `edu_student` | 记录名单的学员姓名，一次 `IN` 批量取 `edu_student.name`，不改该表 |
+| `edu_class_student` | 发布时只读取 `status = 1 在读` 学员生成记录行，不写入（`D-50`） |
 
 ## 3. 状态机
 
@@ -229,15 +342,38 @@ stateDiagram-v2
 
 已截止为终态：本期不提供「重新发布」与「延长截止」；需要重发就新建一份作业。
 
-### 3.2 本期无第二张状态机
+### 3.2 作业记录 `edu_homework_record.status`
 
-没有学员记录表，因此没有完成情况与得分状态；`OP-13` 关闭后由后续票引入。
+```mermaid
+stateDiagram-v2
+    [*] --> 未交0: 发布时按在册学员批量生成
+    未交0 --> 已交1: API-154 status=1（写 submit_time）
+    未交0 --> 已批改2: API-154 status=2（写 submit_time + score）
+    已交1 --> 已批改2: API-154 status=2（写 score，保留 submit_time）
+    已交1 --> 未交0: API-154 status=0（清空 submit_time）
+    已批改2 --> 已交1: API-154 status=1（清空 score / remark）
+    已批改2 --> 未交0: API-154 status=0（清空 submit_time / score / remark）
+```
+
+| 当前 | 动作 | 目标 | 约束 |
+|---|---|---|---|
+| — | 作业发布（`API-151` `status=1`） | 0 未交 | 按该班 `edu_class_student.status = 1` 的学员批量插入，幂等补齐（`D-50`） |
+| 0 未交 | 标记已交 | 1 已交 | 写 `submit_time` |
+| 0 未交 | 直接批改 | 2 已批改 | `score` 必填 |
+| 1 已交 | 批改 | 2 已批改 | `score` 必填，保留 `submit_time` |
+| 1 已交 | 退回未交 | 0 未交 | 清空 `submit_time` |
+| 2 已批改 | 取消批改 | 1 已交 | 清空 `score` / `remark` |
+| 2 已批改 | 退回未交 | 0 未交 | 清空 `submit_time` / `score` / `remark` |
+| 任意 | 作业被逻辑删除 | 拒绝 | `HOMEWORK_NOT_EXISTS`；记录行不随之删除 |
+
+已截止（`status = 2`）的作业仍可登记与批改——截止约束的是「学员提交」这个动作，老师事后补登记属常规操作（`D-49`）。
 
 ## 4. 与其他模块的约束
 
 - 不扣课时：与 `edu_lesson_consume`、`edu_lesson_student` 零关联。
 - 不改 `edu_class` / `edu_class_student` / `edu_lesson`：只读引用，不写入、不监听入班退班事件。
-- 不产生统计口径：列表不返回应交 / 已交人数，避免出现「分子来自作业模块、分母来自班级模块」的两套事实。
+- 统计口径只有一套：`应交` = `edu_homework_record` 行数（发布时的班级在册快照，`D-50`），`已交` = `status IN (1,2)` 行数，`已批改` = `status = 2` 行数。**不取** `edu_class_student` 的实时在读人数作分母，避免「分子来自作业模块、分母来自班级模块」的两套事实。
+- 不写 `edu_class_student`：发布时只读该表取在册学员，不写入、不监听入班退班事件。
 - 附件：只存 URL，文件生命周期由 `infra_file` 管理；作业逻辑删除不删文件。
 
 ## 5. 非功能
@@ -247,6 +383,9 @@ stateDiagram-v2
 | `API-147` 分页 | P95 ≤ 500ms、P99 ≤ 800ms（每页 20 行，班级名与布置人各一次批量查询） |
 | `API-148` 详情 | P95 ≤ 200ms、P99 ≤ 400ms |
 | 写接口（`API-149`–`API-152`） | P95 ≤ 300ms、P99 ≤ 600ms |
+| `API-153` 记录分页 | P95 ≤ 300ms、P99 ≤ 600ms（单作业 ≤100 行） |
+| `API-154` 记录批量保存 | 单次 ≤100 项，P95 ≤ 400ms、P99 ≤ 800ms |
+| 记录表数据量 | 首发 ≤600,000 行（30,000 份作业 × 平均 20 名学员）；三年目标 ≤4,000,000 行（200,000 份 × 20） |
 | 单机构数据量 | 首发 30,000 条（单租户，压测前提）；三年目标 200,000 条（容量上限）；单班 ≤ 500 条（一学期） |
 | 并发 | 沿用 `docs/modules/cross/05-nfr.md` `NFR-07`：混合读场景 50 VU × 10 分钟，错误率 < 0.1%，无 > 0.5s 慢 SQL；本期不另立并发数字 |
 | 截止任务 | 首发 ≤ 30,000 行扫描，P95 ≤ 5s；`idx_tenant_status_due` 覆盖 |

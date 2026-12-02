@@ -22,6 +22,8 @@
 |  | `30118` 约课管理 | `/academic/reservation` | `edu/reservation/index` | `edu:reservation:query`（PERM-012） |
 |  | `30119` 私教约课 | `/academic/tutoring` | `edu/tutoring/index` | `edu:tutoring:query`（PERM-013） |
 |  | `30143` 课后作业 | `/academic/homework` | `edu/homework/index` | `edu:homework:query`（PERM-079） |
+|  | `30257` 布置作业（按钮） | — | — | `edu:homework:publish`（PERM-080） |
+|  | `30258` 登记与批改（按钮） | — | — | `edu:homework:record`（PERM-081） |
 | `30120` 财务中心 | — | `/finance` | Layout | — |
 |  | `30121` 订单管理 | `/finance/order` | `edu/order/index` | `edu:order:query`（PERM-014） |
 |  | `30122` 收款管理 | `/finance/payment` | `edu/payment/index` | `edu:payment:query`（PERM-015） |
@@ -53,4 +55,4 @@
 
 ## 3. 种子 SQL
 
-见 `sql/V1__edu_menu_seed.sql`（91 行，含按钮）。按钮只有 `30257` 布置作业一个：课后作业本期不做登记与批改，故没有第二个按钮。
+见 `sql/V1__edu_menu_seed.sql`（92 行，含按钮）。课后作业菜单 `30143` 下两个按钮：`30257` 布置作业、`30258` 登记与批改（`D-49`）。
