@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS `edu_homework` (
   `lesson_id` bigint NULL DEFAULT NULL COMMENT '关联课次；为空 = 不绑定课次',
   `title` varchar(100) NOT NULL COMMENT '标题',
   `content` varchar(2000) NULL DEFAULT '' COMMENT '作业内容',
-  `attach_urls` varchar(1000) NULL DEFAULT '' COMMENT '附件 URL，英文逗号分隔，最多 5 个',
+  `attach_urls` varchar(1100) NULL DEFAULT '' COMMENT '附件 URL，英文逗号分隔，最多 5 个，每个 ≤200 字符（最坏 1004）',
   `publish_time` datetime NULL DEFAULT NULL COMMENT '发布时间；草稿为空',
   `due_time` datetime NOT NULL COMMENT '截止时间',
   `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布 2已截止',

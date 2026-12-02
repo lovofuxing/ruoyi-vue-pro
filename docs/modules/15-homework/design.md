@@ -21,7 +21,7 @@
 | `lesson_id` | `bigint` | 是 | `NULL` | 关联课次 `edu_lesson.id`，填了必须属于 `class_id` 的班 |
 | `title` | `varchar(100)` | 否 | — | 标题，去首尾空格后 1–100 字符 |
 | `content` | `varchar(2000)` | 是 | `''` | 作业内容，富文本按纯文本存储 |
-| `attach_urls` | `varchar(1000)` | 是 | `''` | 附件 URL，英文逗号分隔，最多 5 个，每个 ≤200 字符 |
+| `attach_urls` | `varchar(1100)` | 是 | `''` | 附件 URL，英文逗号分隔，最多 5 个，每个 ≤200 字符；最坏 5×200 + 4 个分隔符 = 1004 字符 |
 | `publish_time` | `datetime` | 是 | `NULL` | 发布时间；草稿与撤回后为 `NULL` |
 | `due_time` | `datetime` | 否 | — | 截止时间，必须晚于创建时刻 |
 | `status` | `tinyint` | 否 | `0` | 0 草稿 / 1 已发布 / 2 已截止 |
@@ -52,7 +52,7 @@
 | `lesson_id` | `lesson_id` | 是 | 可空 |
 | `title` | `title` | 是 | `varchar(100)` |
 | `content` | `content` | 是 | `varchar(2000)` |
-| `attach_urls` | `attach_urls` | 是 | `varchar(1000)`，逗号分隔 |
+| `attach_urls` | `attach_urls` | 是 | `varchar(1100)`，逗号分隔，最坏 1004 字符 |
 | `publish_time` | `publish_time` | 是 | 可空 |
 | `due_time` | `due_time` | 是 | 必填 |
 | `status` | `status` | 是 | `tinyint`，三态 |
@@ -76,10 +76,10 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | 路径 | `/admin-api/edu/homework/page` |
 | 方法 | `GET` |
 | 权限点 | `edu:homework:query`（`PERM-079`） |
-| 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，取值 0/1/2）、`title`（`String`，可空，≤100，去首尾空格后右模糊）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空，闭区间）、`pageNo`（默认 1，≥1）、`pageSize`（默认 20，1–100） |
+| 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，取值 0/1/2）、`title`（`String`，可空，≤100，去首尾空格后右模糊，用户输入的 `%` 与 `_` 按字面量转义）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空，闭区间）、`pageNo`（默认 1，≥1）、`pageSize`（默认 20，1–100） |
 | 出参 | `PageResult<EduHomeworkPageRespVO>` |
 | 错误码 | `EDU_PARAM_ERROR` `1_003_000_000` |
-| 说明 | 不使用租户条件，`TenantLineInnerInterceptor` 自动追加；排序 `COALESCE(publish_time, create_time) DESC, id DESC`（草稿按创建时间参与排序）；`status` 按 `due_time` 兜底呈现，见 §2.7 |
+| 说明 | 不使用租户条件，`TenantLineInnerInterceptor` 自动追加；`classId` 不存在或属他租户时返回空分页，不返回 `CLASS_NOT_EXISTS`（列表查询不做存在性校验，存在性只在写接口与详情校验）；排序 `status ASC, COALESCE(publish_time, create_time) DESC, id DESC`（`status = 0` 草稿整体置顶）；`status` 响应按 `due_time` 兜底呈现、`status` 筛选同样按兜底状态生效，见 §2.7 |
 
 `EduHomeworkPageRespVO` 字段：
 
@@ -112,7 +112,7 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 说明 | 编辑回显与页签内查看共用；查不到或属他租户统一返回 `HOMEWORK_NOT_EXISTS`，不返回 403（`C-04`） |
 
-`EduHomeworkRespVO` = `EduHomeworkPageRespVO` 全部字段 + `content`（`String`）+ `attachUrls`（`List<String>`）+ `classId` 对应班级的 `status`（用于判断班级是否可继续布置）。
+`EduHomeworkRespVO` = `EduHomeworkPageRespVO` 全部字段 + `content`（`String`）+ `attachUrls`（`List<String>`）+ `classStatus`（`Integer`，`classId` 对应班级的 `edu_class.status`，用于判断班级是否可继续布置）。
 
 ### 2.3 `API-149` 新增作业
 
@@ -135,7 +135,7 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 | `lessonId` | 可空；填了必须存在且 `edu_lesson.class_id = classId`，否则 `LESSON_NOT_EXISTS` |
 | `title` | 必填，去首尾空格后 1–100 字符 |
 | `content` | 可空，≤2000 字符 |
-| `attachUrls` | ≤5 个元素，每个非空且 ≤200 字符，元素去重 |
+| `attachUrls` | ≤5 个元素，每个非空且 ≤200 字符，元素去重；拼成 `attach_urls` 后长度 ≤1004 字符（5×200 + 4 个英文逗号），列宽 1100 |
 | `dueTime` | 必填，且晚于当前时间 |
 
 ### 2.4 `API-150` 修改作业
@@ -179,6 +179,16 @@ PRD §4 与本节字段一一对应，无 PRD 有、表中缺的字段；表中�
 ### 2.7 读时截止兜底
 
 列表与详情返回前统一调用 `resolveStatus(dueTime, status)`：`status = 1 且 dueTime < 当前时间` 时返回 `2`；落库值不变（`D-45`）。该函数只影响响应，不影响 `API-150` / `API-151` / `API-152` 的判定——写接口一律以库中 `status` 为准。
+
+筛选与呈现口径一致：`API-147` 的 `status` 筛选也按兜底状态命中，SQL 条件按取值分三种写出（`#{status}` 为空时不追加该条件）：
+
+| `status` 入参 | SQL 条件 |
+|---|---|
+| `0` | `status = 0` |
+| `1` | `status = 1 AND due_time >= NOW()` |
+| `2` | `status = 2 OR (status = 1 AND due_time < NOW())` |
+
+这样「筛已截止」能查到尚未被任务落库、但已过期的记录；响应不需要额外返回 `dbStatus`。
 
 ### 2.8 截止任务
 
@@ -237,9 +247,9 @@ stateDiagram-v2
 | `API-147` 分页 | P95 ≤ 500ms、P99 ≤ 800ms（每页 20 行，班级名与布置人各一次批量查询） |
 | `API-148` 详情 | P95 ≤ 200ms、P99 ≤ 400ms |
 | 写接口（`API-149`–`API-152`） | P95 ≤ 300ms、P99 ≤ 600ms |
-| 单机构数据量 | 单租户 ≤ 20 万条作业（3 年累计）；单班 ≤ 500 条（一学期） |
-| 并发 | 100 个在线账号；写接口 10 QPS、读接口 50 QPS |
-| 截止任务 | 单租户 ≤ 20 万行扫描，P95 ≤ 5s；`idx_tenant_status_due` 覆盖 |
+| 单机构数据量 | 首发 30,000 条（单租户，压测前提）；三年目标 200,000 条（容量上限）；单班 ≤ 500 条（一学期） |
+| 并发 | 沿用 `docs/modules/cross/05-nfr.md` `NFR-07`：混合读场景 50 VU × 10 分钟，错误率 < 0.1%，无 > 0.5s 慢 SQL；本期不另立并发数字 |
+| 截止任务 | 首发 ≤ 30,000 行扫描，P95 ≤ 5s；`idx_tenant_status_due` 覆盖 |
 
 ## 6. 禁止改动区
 

@@ -111,12 +111,12 @@
 |---|---|
 | 路径 | `/admin-api/edu/homework/page` |
 | 方法 | `GET` |
-| 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，0/1/2）、`title`（`String`，可空，≤100，右模糊）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空）、`pageNo`（默认 1）、`pageSize`（默认 20，1–100） |
+| 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，0/1/2）、`title`（`String`，可空，≤100，右模糊，`%` 与 `_` 转义）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空）、`pageNo`（默认 1）、`pageSize`（默认 20，1–100） |
 | 出参 | `PageResult<EduHomeworkPageRespVO>`：`id`、`classId`、`className`、`lessonId`、`lessonDate`、`title`、`publishTime`、`dueTime`、`status`（含读时兜底）、`attachCount`、`creatorName`、`createTime` |
 | 错误码 | `EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:query`（`PERM-079`） |
 
-排序 `COALESCE(publish_time, create_time) DESC, id DESC`。班级名与布置人姓名各一次批量查询（`edu_class` 按 `classId` 集合、`AdminUserApi#getUserMap` 按 `creator` 集合），禁止逐行查询。
+排序 `status ASC, COALESCE(publish_time, create_time) DESC, id DESC`（`status = 0` 草稿整体置顶，其余按发布时间倒序；`status` 筛选按读时兜底状态生效，条件见 `docs/modules/15-homework/design.md` §2.7）。班级名与布置人姓名各一次批量查询（`edu_class` 按 `classId` 集合、`AdminUserApi#getUserMap` 按 `creator` 集合），禁止逐行查询。`classId` 不存在或属他租户时不返回 `CLASS_NOT_EXISTS`，直接返回空分页——列表查询不做存在性校验，存在性只在写接口与详情里校验。
 
 ### 2.3 新增接口 `API-148` 作业详情
 
@@ -239,7 +239,7 @@
 | `lesson_id` | `bigint` | YES | `NULL` | 关联课次；按课次布置时填写，须属于该班 |
 | `title` | `varchar(100)` | NO | `NULL` | 作业标题 |
 | `content` | `varchar(2000)` | YES | `''` | 作业内容 |
-| `attach_urls` | `varchar(1000)` | YES | `''` | 附件地址，逗号分隔，≤5 个，每个 ≤200 字符 |
+| `attach_urls` | `varchar(1100)` | YES | `''` | 附件地址，英文逗号分隔，≤5 个，每个 ≤200 字符；最坏 5×200 + 4 个分隔符 = 1004 字符 |
 | `publish_time` | `datetime` | YES | `NULL` | 发布时间；草稿为空 |
 | `due_time` | `datetime` | NO | `NULL` | 截止时间 |
 | `status` | `tinyint` | NO | `0` | 状态：0 草稿 / 1 已发布 / 2 已截止 |
@@ -337,15 +337,15 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 
 ### 4.2 落库规则
 
-- 两张新表全部 `tenant_id bigint NOT NULL DEFAULT 0`，DO 全部 `extends TenantBaseDO`，禁止 `extends BaseDO`，禁止 `@TenantIgnore`。
-- 唯一键一律 `(tenant_id, 业务键)` 前缀：`uk_tenant_homework_student(tenant_id, homework_id, student_id)`。
-- 普通索引一律 `(tenant_id, ...)` 前缀：`idx_tenant_class_publish`、`idx_tenant_lesson`、`idx_tenant_status_due`、`idx_tenant_student`。
+- 本期只新增一张表 `TBL-30 edu_homework`，`tenant_id bigint NOT NULL DEFAULT 0`，DO `extends TenantBaseDO`，禁止 `extends BaseDO`，禁止 `@TenantIgnore`。
+- 本期没有跨行唯一约束的业务键（无学员维度表），不建唯一键。
+- 普通索引一律 `(tenant_id, ...)` 前缀，共三个：`idx_tenant_class_publish(tenant_id, class_id, publish_time)`、`idx_tenant_lesson(tenant_id, lesson_id)`、`idx_tenant_status_due(tenant_id, status, due_time)`。
 
 ### 4.3 查询过滤
 
 - `TenantLineInnerInterceptor` 自动给 SQL 追加 `tenant_id = ?`，业务代码不手写租户条件。
 - 本设计新增接口的出入参均不出现 `tenantId`。
-- `API-146` / `API-152` 通过 `classId` / `homeworkId` 反查时，先按主键查主表；查不到或属于他租户统一返回「不存在」（`CLASS_NOT_EXISTS` / `HOMEWORK_NOT_EXISTS`），不返回 403，避免泄露存在性（`C-04`）。
+- `API-146` 用 `classId` 校验班级：`edu_class` 查不到或属他租户返回 `CLASS_NOT_EXISTS`；`API-152` 用 `id` 删除作业：`edu_homework` 查不到或属他租户返回 `HOMEWORK_NOT_EXISTS`。两者都不返回 403，避免泄露存在性（`C-04`）。
 
 ### 4.4 缓存与定时任务
 
@@ -394,6 +394,8 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | `edu:homework:publish` | ✓ | ✓ | — | — | — |
 
 理由：老师需要查看作业内容，但不该能布置或改动；顾问与财务不接触作业。
+
+数据范围：`edu:homework:query` 不加 `@DataPermission`，可见范围只到租户——老师能查看本租户全部班级的作业，不按「所带班级 / 授课范围」再做过滤。首发按此口径实现，PRD 同步写「老师可见租户内全部课后作业」，不承诺未实现的班级范围。
 
 ### 5.5 三处一致性自检
 
@@ -449,9 +451,9 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 作业内容长度 | 0–2000 | `EduHomeworkSaveReqVO` |
 | 作业附件个数 | 0–5 | `EduHomeworkSaveReqVO` |
 | 单个附件 URL 长度 | ≤200 | `EduHomeworkSaveReqVO` |
-| 作业分数 | 0–100，1 位小数 | `EduHomeworkRecordSaveReqVO` |
+| `attach_urls` 串长度 | ≤1004（5×200 + 4 个分隔符），列宽 1100 | `EduHomeworkSaveReqVO` |
 | 课表查询区间 | ≤62 天 | `EduLessonCalendarReqVO` |
-| 分页 size 上限 | 100（`record-page` 为 200） | 各 `PageReqVO` |
+| 分页 size 上限 | 100 | 各 `PageReqVO` |
 
 ## 8. 非功能数字
 
@@ -462,9 +464,11 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 班级 | 2,000 | 5,000 在读 ÷ 20 人/班 |
 | 单班排课计划 | 50 | 设计假设，不做硬限制 |
 | 单班课次 | 2,000 | 一期 200 次 × 10 期 |
-| 作业 | 30,000 | 2,000 班 × 15 条 |
+| 作业 | 首发 30,000；三年目标 200,000 | 首发：2,000 班 × 15 条；三年：2,000 班 × 单班累计 100 条 |
 
 ### 8.2 响应时间（P95 / P99）
+
+压测前提：单租户作业 30,000 条（首发规模）。三年目标 200,000 条是容量上限，登记在 §8.1，不作为首发压测前提。
 
 | 接口 | 数据量前提 | P95 | P99 |
 |---|---|---|---|
