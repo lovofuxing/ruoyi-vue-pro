@@ -30,13 +30,13 @@
 | 类别 | 增量 |
 |---|---|
 | 新增接口 | 7 个：`API-146`–`API-152` |
-| 复用接口的增量字段 | `API-065` 加可选 `classId`；`API-077` 加可选 `classId` 与响应 `rules` / `generatedCount`；`API-079`（06）响应字段补 9 项 |
+| 复用接口的增量字段 | `API-065` 加可选 `classId`；`API-077` 加可选 `classId` 与响应 `rules` / `generatedCount`；`API-079`（06）响应字段补 9 项；`API-064` 加可选 `classId` / `lessonDateFrom` / `lessonDateTo` 与响应 `expectedCount` / `capacity` / `reservedCount` |
 | 新增数据表 | 1 张：`TBL-30` `edu_homework` |
 | 新增权限点 | 2 个：`PERM-079`–`PERM-080` |
 | 新增菜单行 | 2 行：页面 `30143`、按钮 `30257` |
 | 新增错误码 | 2 条：`HOMEWORK_NOT_EXISTS`、`HOMEWORK_STATUS_INVALID` |
-| 新增决策 | 8 条：`D-39`–`D-46` |
-| 新增风险 | 3 条：`RISK-16`–`RISK-18` |
+| 新增决策 | 10 条：`D-39`–`D-48` |
+| 新增风险 | 4 条：`RISK-16`–`RISK-19` |
 | 新增配置项 | 0 项（`yudao.edu.*` 11 项不变；`edu_tenant_config` 28 项不变） |
 | 表结构改动 | 0 处（既有表一列不改） |
 
@@ -57,7 +57,7 @@
 |---|---|---|---|
 | 1 | 基本信息 | `API-051` + `API-058` | `edu:class:query`（页面入口已保证） |
 | 2 | 学员 | `API-054` | `edu:class:query` |
-| 3 | 排课信息 | `API-077`（加 `classId`） | `edu:schedule:query` |
+| 3 | 排课信息（计划段 + 课次段） | `API-077`（加 `classId`）+ `API-064`（加 `classId`） | `edu:schedule:query`；课次段另需 `edu:lesson:query` |
 | 4 | 班级课表 | `API-065`（加 `classId`） | `edu:lesson:query` |
 | 5 | 上课记录 | `API-146`（新增） | `edu:attendance:query` |
 | 6 | 课后作业 | `API-147`（新增） | `edu:homework:query` |
@@ -193,6 +193,8 @@
 |---|---|---|
 | `API-065 GET /admin-api/edu/lesson/calendar` | `EduLessonCalendarReqVO` 增加可选 `classId`（Long）。传了就只返回该班课次；不传行为不变（全校课表）。`dateFrom` / `dateTo` 必填，区间 ≤ 62 天。响应 `EduLessonCalendarRespVO` 固定包含 `lessonId`、`classId`、`className`、`courseId`、`courseName`、`teacherId`、`teacherName`、`classroom`、`lessonDate`、`startTime`、`endTime`、`status`、`decCount`、`capacity`、`reservedCount`、`openReserve`、`conflictFlag` | 仅加可选入参和响应字段；权限仍 `edu:lesson:query` |
 | `API-077 GET /admin-api/edu/schedule-plan/page` | `EduSchedulePlanPageReqVO` 增加可选 `classId`（Long）；`EduSchedulePlanRespVO` 增加 `rules`（List，元素 `weekDay`、`startTime`、`endTime`、`teacherId`、`teacherName`、`classroom`，按 `weekDay` 升序、`startTime` 升序）与 `generatedCount`（Long，`COUNT(edu_lesson WHERE schedule_id = plan.id AND deleted = 0)`） | 仅加可选入参和响应字段；权限仍 `edu:schedule:query` |
+| `API-064 GET /admin-api/edu/lesson/page` | `EduLessonPageReqVO` 增加可选 `classId`（Long）、`lessonDateFrom` / `lessonDateTo`（`LocalDate`，含端点）；`EduLessonRespVO` 增加 `expectedCount`（该班 `status = 1 在读` 人数）、`capacity`（`reserve_capacity = 0` 取班级 `capacity`）、`reservedCount`（口径同 `API-065` / `API-071`，共用同一 SQL 片段）；`classId` 非空时排序固定 `lesson_date DESC, start_time DESC, id DESC` | 仅加可选入参与响应字段；权限仍 `edu:lesson:query`；三个聚合按当页 `lessonId` 一次 `IN` 批量查询，禁止 N+1 |
+| `API-061` / `API-068` / `API-062`（05，既有写接口） | 只补错误码列，不改出入参与语义：`API-061` 与 `API-068` 在改动排课字段时对 `status = 1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003、对 `status ∈ {2,3}` 返回 `LESSON_STATUS_INVALID` 1_003_006_004；`API-062` 对 `status = 1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003 | 路径、方法、权限点、既有语义全不变（`D-47` / `D-48`）；`API-062` 对 `status = 3` 仍可删，与 `FR-05-13` 一致 |
 | `API-079 GET /admin-api/edu/lesson-student/list-by-lesson`（06） | 响应 `EduLessonStudentRespVO` 必须包含 `studentId`、`studentName`、`status`、`decLessons`、`deducted`、`consumeCourseId`、`consumeCourseName`、`checkTime`、`operatorName` | 上课记录抽屉直接复用；缺字段由 06 模块补，不新增接口 |
 
 `capacity` 与 `reservedCount` 口径（课表格）：`capacity = reserve_capacity == 0 ? edu_class.capacity : reserve_capacity`；`reservedCount = COUNT(edu_reservation WHERE biz_type = 1 AND target_id = lesson.id AND status IN (0, 1, 5))`，即「待确认 / 已确认 / 待审核」占座中，`2 已取消`、`3 已上课`、`4 爽约` 不占座。该口径与 `API-071` 的 `reservedCount` 必须共用同一个 SQL 片段，禁止两处各写一遍。
@@ -221,6 +223,9 @@
 | `API-065`（增量） | `edu:lesson:query` | `PERM-008` |
 | `API-077`（增量） | `edu:schedule:query` | `PERM-011` |
 | `API-079`（06，复用） | `edu:attendance:query` | `PERM-009` |
+| `API-064`（增量） | `edu:lesson:query` | `PERM-008` |
+| `API-061` / `API-068`（复用） | `edu:lesson:update` | `PERM-047` |
+| `API-062`（复用） | `edu:lesson:delete` | `PERM-046` |
 
 ## 3. 数据模型
 
@@ -275,6 +280,19 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 已生成课次数 | `generatedCount`（`API-077` 新增聚合） | `COUNT(edu_lesson WHERE schedule_id = plan.id AND deleted = 0)` |
 | 计划名称 | `edu_schedule_plan.name` | 列表首列 |
 | 课程 | `edu_schedule_plan.course_id` → `edu_course.name` | 列表列 |
+
+**页签 3 排课信息 · 课次段**（数据源 `API-064` 加 `classId`）
+
+| 界面字段 | 来源表.字段 | 说明 |
+|---|---|---|
+| 日期 | `edu_lesson.lesson_date` | 排序第一键，倒序 |
+| 时间 | `edu_lesson.start_time` / `end_time` | `HH:mm-HH:mm` |
+| 课程 | `edu_lesson.course_id` → `edu_course.name` | 批量取课程名 |
+| 老师 | `edu_lesson.teacher_id` → `system_users.nickname` | 经 `AdminUserApi#getUserMap` 一次批量取 |
+| 教室 | `edu_lesson.classroom` | 空值显示 `—` |
+| 状态 | `edu_lesson.status` | 0 待上课 / 1 已点名 / 2 已取消 / 3 已停课 |
+| 应到/已约 | `expectedCount` / `reservedCount`（`API-064` 新增聚合） | 应到 = 该班在读学员数；已约 = `edu_reservation` 中 `biz_type = 1` 且 `status IN (0,1,5)` 的占用数，与 `API-065` / `API-071` 共用同一 SQL 片段 |
+| 操作 | 无库字段 | 查看名单 / 修改 / 删除，按 `edu_lesson.status` 置灰 |
 
 **页签 4 班级课表**
 
@@ -384,7 +402,7 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 上课记录 | `edu:attendance:query` | `PERM-009` | 否 |
 | 课后作业 | `edu:homework:query` | `PERM-079` | 是 |
 
-按钮级复用：排课信息页签「去排课」跳转排课计划页，不新增按钮权限；班级课表点击课次打开只读抽屉，不新增权限；上课记录「查看名单」复用 `edu:attendance:query`。
+按钮级复用：排课信息页签「去排课」跳转排课计划页，「查看名单」复用 `edu:attendance:query`（`PERM-009`），「修改」复用 `edu:lesson:update`（`PERM-047`），「删除」与「批量删除」复用 `edu:lesson:delete`（`PERM-046`），均不新增按钮权限；班级课表点击课次打开只读抽屉，不新增权限；上课记录「查看名单」复用 `edu:attendance:query`。
 
 ### 5.4 角色矩阵增量
 
@@ -477,7 +495,9 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | `API-148` 作业详情 | 单作业 | ≤200ms | ≤400ms |
 | `API-149`–`API-152` 写接口 | 单租户 30,000 条 | ≤300ms | ≤600ms |
 | `API-065` 班级课表 | 单次区间 62 天、单班 200 课次 | ≤500ms | ≤800ms |
-| `API-077` 排课信息 | 单班 50 个计划 | ≤500ms | ≤800ms |
+| `API-077` 排课信息（计划段） | 单班 50 个计划 | ≤500ms | ≤800ms |
+| `API-064` 该班课次列表 | 单班 2,000 课次、每页 20 条 | ≤400ms | ≤700ms |
+| 批量删除 100 条课次 | 逐条调 `API-062`，单次上限 100 条 | ≤3s（整批） | ≤5s（整批） |
 
 ### 8.3 并发
 
@@ -512,6 +532,7 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 - `/admin-api/system/**`、`/admin-api/infra/**` 的出入参、错误码、权限码不变
 - `/system/auth/get-permission-info` 返回结构不变
 - 本设计对 `API-065` / `API-077` / `API-079` 只做**加可选入参与加响应字段**，不改路径、不改方法、不改权限点、不改既有错误码
+- 本设计对 `API-064` 只加可选入参与响应字段；对 `API-061` / `API-062` / `API-068` 只在设计稿里补错误码列，**路径、方法、权限点与既有语义一律不动**，`API-062` 仍允许删除 `status = 3 已停课` 的课次（`D-48`、`RISK-19`）
 
 ### 9.4 允许的接线
 
@@ -582,6 +603,14 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 - **理由**：附件只按作业整体读取，没有「按文件查询、按文件统计、单独授权」的需求；新建表要新增 DO、Mapper、索引与清理逻辑，收益为零，还要在删除作业时级联处理。文件容量、类型白名单、访问路径由平台统一管理，`15-homework` 不重复实现。
 - **裁决来源**：ALTA-21 票面「附件走平台已有文件上传，不自建存储表」。
 
+### `D-47` 课次改删复用 05 既有接口，不新增接口与权限点
+
+选了：列表 `API-064`（加可选 `classId` / 日期区间与三个聚合出参）、修改 `API-061`（只改时间/老师/教室时走 `API-068`）、删除 `API-062`，批量删除由前端逐条调用（单次 ≤100 条）。不选：新增 `/edu/class/lesson-*` 系列接口与专用权限码。理由：课次是 05 模块的实体，`API-061` / `API-062` / `API-068` 已实现同一套状态校验与冲突判定，新接口等于第二份课次写入口与第二套权限码，两处行为一旦漂移就无从判断哪边为准；逐条删除能逐行拿到错误码，前端可直接统计「删除 X 条、跳过 Y 条」。来源：ALTA-21 追加需求（Jonny 12-02）。
+
+### `D-48` 已停课课次：前端置灰、服务端保持 `FR-05-13` 语义
+
+选了：班级详情页对 `status = 3 已停课` 不提供删除入口，服务端 `API-062` 维持 `FR-05-13` 现状（`status ∈ {0,2,3}` 可删，仅 `1 已上课` 返回 `LESSON_HAS_ATTENDANCE`）。不选：把 `API-062` 收紧为「`3` 返回 `LESSON_STATUS_INVALID`」并同步改写 `FR-05-13` 的前置条件与验收点。理由：追加需求同时要求「停课不提供删除入口」与「不动 `FR-05-13` 现有流程语义」，二者互斥；遵守后者意味着不能改 05 的服务端契约，所以把「停课不要删」落成本页的产品策略。若 Jonny 要求后端硬拒，需另开票改 `FR-05-13`（`RISK-19`）。来源：ALTA-21 追加需求（Jonny 12-02）。
+
 ## 11. 风险
 
 ### `RISK-16` 接口编号上限被记错导致撞号
@@ -602,6 +631,10 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 - **风险**：`D-45` 的定时任务依赖 `infra_job` 数据配置，部署时漏配会让 `edu_homework.status` 长期停在 1。
 - **缓解**：读接口按 `due_time` 兜底（`D-45`），展示不受影响；`idx_tenant_status_due` 让任务扫描代价可控；发布单把「注册 `eduHomeworkAutoCloseJob`」列为检查项。
 - **验证方式**：AC-21-10 覆盖「不启动任务时，过期作业在列表与详情中显示为已截止」。
+
+### `RISK-19` 停课课次删除口径前后端不一致
+
+`D-48` 让前端置灰、服务端保持允许，若有人直接调 `API-062` 仍可删除停课课次，运营在 05 课表页也仍可删除。缓解：`FR-05-13` 与 `12.4` 两处都写明差异，验收结论里记录「直接调接口删除 `status = 3` 仍成功（预期）」。若 Jonny 要求后端硬拒，需另开票改 `FR-05-13` 前置条件与 `API-062` 错误码。
 
 ## 12. 页面结构（六页签草图与按钮分布）
 
@@ -647,16 +680,20 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 
 ### 12.4 页签 3 排课信息
 
-`useVbenVxeGrid`，数据源 `API-077?classId=`。列：计划名称、课程、星期时段、生效起止、每课次扣课时、教师·教室、状态、已生成课次数、操作。
+页签分两段，上下排列：**① 排课计划（规则层，只读）**、**② 该班课次（结果层，可改可删）**。
 
-| 行内按钮 | 位置 | 权限码 | 动作 |
-|---|---|---|---|
-| 查看计划 | `actions` 第 1 个 | `edu:schedule:query` | 打开排课计划详情抽屉（复用 05 模块） |
-| 去生成 | `actions` 第 2 个 | `edu:schedule:update` | 跳 `/academic/schedule-plan`，带 `classId` 查询参数定位 |
+段 ①：`useVbenVxeGrid`，数据源 `API-077?classId=`。列：计划名称、课程、星期时段、生效起止、每课次扣课时、教师·教室、状态、已生成课次数，**无行内操作列**。空态 `该班还没有排课计划` + 主按钮「去排课」跳 `/academic/schedule-plan?classId={id}`（`edu:schedule:create`）。段 ① 的写操作全部跳排课计划页（`API-073` / `API-074` / `API-078`），本段只读。
 
-空态：`emptyText = '该班还没有排课计划'`，空态主按钮「去排课」跳 `/academic/schedule-plan?classId={id}`，权限 `edu:schedule:create`。
+段 ②：`useVbenVxeGrid` + `checkboxConfig.reserve = true`（跨页保留勾选），数据源 `API-064?classId=`。列：日期、时间、课程、老师、教室、状态、应到/已约（`expectedCount` / `reservedCount`）。空态 `该班还没有课次` + 次按钮「去排课」。
 
-页签右上角不放入口；写操作全部跳排课计划页（`API-073` / `API-074` / `API-078`），本页签只读。
+| 按钮 | 位置 | 权限码 | 可用状态 | 动作 |
+|---|---|---|---|---|
+| 批量删除 | 段 ② 右上角 | `edu:lesson:delete`（`PERM-046`） | 勾选 ≥1 条 | 确认框提示「将删除 N 条，其中 M 条已点名、K 条已停课将被跳过」，逐条调 `API-062`，单次 ≤100 条，完成后提示「已删除 X 条，跳过 Y 条（已点名 Z / 已停课 W）」 |
+| 查看名单 | 行内第 1 个 | `edu:attendance:query`（`PERM-009`） | 全部状态 | 打开点名名单抽屉（`VbenDrawer` 720px，与 12.6 同一个组件），调 `API-079?lessonId=` |
+| 修改 | 行内第 2 个 | `edu:lesson:update`（`PERM-047`） | 仅 `status = 0` | 课次编辑弹窗；保存走 `API-061`，只改时间/老师/教室时走 `API-068`（含 `confirmConflict`） |
+| 删除 | 行内第 3 个（最右、危险色） | `edu:lesson:delete`（`PERM-046`） | 仅 `status ∈ {0,2}` | `confirm()` 后调 `API-062`；返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003 时提示「课次已点名，不能删除」 |
+
+`status = 1` 的「修改」「删除」置灰并提示「已点名上课，不能修改或删除」；`status = 3` 的「修改」提示「请先复课再修改」，「删除」置灰提示「停课可复课，删除后无法恢复」（前端策略，服务端 `API-062` 仍允许删除停课课次，见 `D-48` / `RISK-19`）。不提供「强制删除已点名课次」入口。
 
 ### 12.5 页签 4 班级课表
 
@@ -748,6 +785,8 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 每张表含字段 / 类型 / 可空 / 默认值 / 索引 / 租户字段 | §3.1 |
 | 多租户口径「一个校区 = 一个租户」 | §4.1 |
 | 每条决策写「选 A、不选 B、理由」 | §10 |
+| 排课信息页签课次段可改可删、已点名拦截 | §2.9、§12.4，AC-04-20 / AC-04-21 / AC-04-22 |
+| 停课课次删除口径的前后端差异已登记 | §9.3、§10 `D-48`、§11 `RISK-19` |
 | 禁模糊词 | 全文自检 |
 
 ## 15. 自检记录

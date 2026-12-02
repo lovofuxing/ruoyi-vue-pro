@@ -129,6 +129,17 @@
 
 **详情页形态（D-39）**：班级详情从 900px 弹窗改为独立路由页 `/edu/class/detail/:id`（复用既有隐藏菜单 `30191`，不新增菜单行），含基本信息 / 学员 / 排课信息 / 班级课表 / 上课记录 / 课后作业 6 个页签；新增/编辑仍走 `API-048` / `API-049` 弹窗。页面草图见 `ui/班级管理-详情页.md`；`D-39` 只覆盖班级详情一页，`D-11` 对其余模块继续有效。
 
+**排课信息页签的课次段（D-47 / D-48，ALTA-21 追加）**：页签第二段列该班课次并支持行内修改、删除与批量删除，**全部复用 05 模块接口，不新增接口、不新增权限点**：
+
+| 动作 | 接口 | 权限点 | 允许的课次状态 |
+|---|---|---|---|
+| 课次列表 | `API-064 GET /admin-api/edu/lesson/page?classId=`（`EduLessonPageReqVO` 加可选 `classId` / `lessonDateFrom` / `lessonDateTo`；`EduLessonRespVO` 加 `expectedCount` / `capacity` / `reservedCount`） | `edu:lesson:query`（PERM-008） | 全部状态 |
+| 修改 | `API-061 PUT /admin-api/edu/lesson/update`；只改时间/老师/教室时走 `API-068 PUT /admin-api/edu/lesson/reschedule` | `edu:lesson:update`（PERM-047） | 仅 `0 待上课`；`1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003；`2` / `3` 返回 `LESSON_STATUS_INVALID` 1_003_006_004 |
+| 删除 | `API-062 DELETE /admin-api/edu/lesson/delete?id=`（批量删除由前端逐条调用，单次 ≤100 条） | `edu:lesson:delete`（PERM-046） | `0` / `2` / `3` 可删；`1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003 |
+| 查看名单 | 06 模块 `API-079 GET /admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query`（PERM-009） | 全部状态 |
+
+口径见 `05-schedule/design.md` §2.2；`status = 3 已停课` 的前端置灰与 `API-062` 服务端语义差异登记 `D-48`。
+
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 
 ### 2.1 本票变化的入参与出参
