@@ -25,7 +25,7 @@
 |---|---|---|---|
 | `API-` | 接口 | API-001 – API-145 | 各模块 `design.md` 第 2 节 |
 | `TBL-` | 数据表 | TBL-01 – TBL-29 | 各模块 `design.md` 第 1 节 |
-| `PERM-` | 权限点 | PERM-001 – PERM-076 | `02-permissions.md` |
+| `PERM-` | 权限点 | PERM-001 – PERM-078 | `02-permissions.md` |
 | `D-` | 设计决策 | D-01 – D-36 | `07-decisions.md` |
 | `RISK-` | 风险 | RISK-01 – RISK-15 | `08-risks.md` |
 | `OP-` | 待决项 | OP-01 – OP-12 | `09-open-questions.md` |
