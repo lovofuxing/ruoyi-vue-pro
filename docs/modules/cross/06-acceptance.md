@@ -127,6 +127,18 @@
 | AC-14-07 | 班级约课 | 开课前 5 小时（`cancel-before-hours=4`）可取消并释放名额；开课前 1 小时取消返回 `RESERVATION_STATUS_INVALID`；已点名后取消返回同一错误码。 |
 | AC-14-08 | 班级约课 | `attendance.absent.deduct=true` 且 `reservation.no-show-deduct=true` 时点名缺勤扣 `dec_count`；任一为 `false` 时不扣，预约仍置 `4 爽约`。 |
 | AC-14-09 | 班级约课 | `under-capacity-policy=1` 时 1 人预约照常上课（课次 `min_students=0` 回退班级 `min_open_students=1`）；`=2` 且 `min-students` 未达时课次置已取消、预约置已取消、写 1 条 `type=2` 冲正流水；`=3` 时只发提醒，课次与预约状态不变。 |
+| AC-15-01 | 课后作业 | 返回 `EDU_PARAM_ERROR` 1_003_000_000，不落库：标题为空或 101 字符 |
+| AC-15-02 | 课后作业 | 返回 `EDU_PARAM_ERROR` 1_003_000_000：截止时间早于当前时间 |
+| AC-15-03 | 课后作业 | 返回 `EDU_PARAM_ERROR` 1_003_000_000：附件传 6 个 |
+| AC-15-04 | 课后作业 | 返回 `LESSON_NOT_EXISTS` 1_003_006_000：课次不属于该班 |
+| AC-15-05 | 课后作业 | `status = 1`，`publish_time` 非空：草稿发布成功 |
+| AC-15-06 | 课后作业 | 返回 `HOMEWORK_STATUS_INVALID` 1_003_015_001：已发布作业再次发布 |
+| AC-15-07 | 课后作业 | 两者均返回 `HOMEWORK_STATUS_INVALID` 1_003_015_001：修改已发布作业 / 删除已发布作业 |
+| AC-15-08 | 课后作业 | 返回 `EDU_PARAM_ERROR` 1_003_000_000：已批改但分数为空 |
+| AC-15-09 | 课后作业 | 已登记记录仍在；应交人数减 1；该学员不再出现在名单：学员退班后查看历史作业 |
+| AC-15-10 | 课后作业 | 列表与详情显示「已截止」，`status` 字段仍为 1：截止任务未启动，作业已过期 |
+| AC-15-11 | 课后作业 | 只产生 1 行，另一请求返回 `HOMEWORK_RECORD_DUPLICATE` 1_003_015_002：同一 `(homeworkId, studentId)` 并发登记 |
+| AC-15-12 | 课后作业 | 不渲染「课后作业」页签；直接调 `API-147` 返回 403：无 `edu:homework:query` 的账号打开班级详情 |
 
 ## 2. 非功能验收
 
