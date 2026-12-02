@@ -190,11 +190,11 @@
 | 路径 | `/admin-api/edu/homework/record-page` |
 | 方法 | `GET` |
 | 入参 | `EduHomeworkRecordPageReqVO`：`homeworkId`（`Long`，必填）、`status`（`Integer`，可空，0/1/2）、`pageNo`（默认 1）、`pageSize`（默认 100，1–100） |
-| 出参 | `PageResult<EduHomeworkRecordRespVO>`：`id`、`homeworkId`、`studentId`、`studentName`、`status`、`submitTime`、`score`、`remark` |
+| 出参 | `PageResult<EduHomeworkRecordRespVO>`：`id`、`homeworkId`、`studentId`、`studentName`、`status`、`submitTime`、`score`、`remark`、`inClass` |
 | 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:query`（`PERM-079`） |
 
-「查看名单」抽屉的数据源。作业不存在或属他租户返回 `HOMEWORK_NOT_EXISTS`；草稿作业返回空分页（草稿不生成记录行）。学员姓名按 `studentId` 集合一次批量查 `edu_student`（`deleted = 0`），禁止逐行查询；已退班学员照常返回并标注（`RISK-20`）。排序 `status ASC, student_id ASC`。
+「查看名单」抽屉的数据源。作业不存在或属他租户返回 `HOMEWORK_NOT_EXISTS`；草稿作业返回空分页（草稿不生成记录行）。学员姓名按 `studentId` 集合一次批量查 `edu_student`（`deleted = 0`），禁止逐行查询；已退班学员照常返回并标注（`RISK-20`）。`inClass`（`Boolean`）由 `edu_class_student` 一次批量查得：`class_id = 作业所属班级`、`student_id IN (...)`、`status = 1 在读` 为 `true`，查不到或非在读为 `false`；不 JOIN 进主查询。排序 `status ASC, student_id ASC`。
 
 ### 2.9 新增接口 `API-154` 作业记录批量保存
 
@@ -377,6 +377,7 @@ PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对
 | 分数 | `edu_homework_record.score` | `status = 2` 必填，0.0–100.0，一位小数 |
 | 评语 | `edu_homework_record.remark` | 可空，≤255 |
 | 标记已交时间 | `edu_homework_record.submit_time` | 由服务端写，界面只读展示 |
+| 在读状态 | `edu_class_student.status`（按 `class_id` + `student_id` 集合一次批量查，`API-153` 出参 `inClass`） | 只读；`inClass = false` 时姓名后显示「已退班」灰字（`RISK-20`） |
 
 ### 3.3 表清单变动
 
@@ -563,6 +564,8 @@ stateDiagram-v2
 | `API-147` 作业分页 | 单租户 30,000 条 | ≤500ms | ≤800ms |
 | `API-148` 作业详情 | 单作业 | ≤200ms | ≤400ms |
 | `API-149`–`API-152` 写接口 | 单租户 30,000 条 | ≤300ms | ≤600ms |
+| `API-153` 作业名单分页 | 单作业 ≤500 行（单班容量上限），每页 100 条 | ≤300ms | ≤600ms |
+| `API-154` 名单批量保存 | 单次 ≤100 项 | ≤400ms | ≤800ms |
 | `API-065` 班级课表 | 单次区间 62 天、单班 200 课次 | ≤500ms | ≤800ms |
 | `API-077` 排课信息（计划段） | 单班 50 个计划 | ≤500ms | ≤800ms |
 | `API-064` 该班课次列表 | 单班 2,000 课次、每页 20 条 | ≤400ms | ≤700ms |
@@ -600,8 +603,8 @@ stateDiagram-v2
 
 - `/admin-api/system/**`、`/admin-api/infra/**` 的出入参、错误码、权限码不变
 - `/system/auth/get-permission-info` 返回结构不变
-- 本设计对 `API-065` / `API-077` / `API-079` 只做**加可选入参与加响应字段**，不改路径、不改方法、不改权限点、不改既有错误码
-- 本设计对 `API-064` 只加可选入参与响应字段；对 `API-061` / `API-062` / `API-068` 只在设计稿里补错误码列，**路径、方法、权限点与既有语义一律不动**，`API-062` 仍允许删除 `status = 3 已停课` 的课次（`D-48`、`RISK-19`）
+- 本设计对 `API-064` / `API-065` / `API-077` / `API-079` 只做**加可选入参与加响应字段**，不改路径、不改方法、不改权限点、不改既有错误码；`API-064` 还作为作业列表「课次」筛选与布置弹窗「关联课次」下拉的数据源被前端消费（只读调用）
+- 本设计对 `API-061` / `API-062` / `API-068` 只在设计稿里补错误码列，**路径、方法、权限点与既有语义一律不动**，`API-062` 仍允许删除 `status = 3 已停课` 的课次（`D-48`、`RISK-19`）
 
 ### 9.4 允许的接线
 
@@ -721,7 +724,7 @@ stateDiagram-v2
 
 ### `RISK-20` 应交名单与班级实时在读不一致
 
-`D-50` 的应交名单固定在发布时刻：发布后转班、退班、休学的学员仍在名单内，新入班学员不在名单内且无法登记。缓解：名单抽屉对已不在读的学员标注「已退班」灰字，仍允许登记与批改（保留历史）；不提供「同步名单」按钮——补名单涉及新增行、删行与已交数据迁移，属独立能力，另开票；发布前若已知名单变动，用「撤回为草稿 → 重新发布」补齐新入班学员（已登记数据保留）。验证方式：AC-15-11 与「学员退班后名单仍可查看并标注已退班」一条人工用例。
+`D-50` 的应交名单固定在发布时刻：发布后转班、退班、休学的学员仍在名单内，新入班学员不在名单内且无法登记。缓解：名单抽屉对已不在读的学员标注「已退班」灰字，仍允许登记与批改（保留历史）；不提供「同步名单」按钮——补名单涉及新增行、删行与已交数据迁移，属独立能力，另开票；发布前若已知名单变动，用「撤回为草稿 → 重新发布」补齐新入班学员（已登记数据保留）。验证方式：`AC-15-11`（发布后生成名单与统计）与 `AC-15-14`（学员退班后 `inClass = false`、姓名后显示「已退班」灰字、仍可登记）。
 
 ## 12. 页面结构（六页签草图与按钮分布）
 
@@ -851,7 +854,7 @@ stateDiagram-v2
 - `docs/modules/04-class/design.md` 增补 `API-146` 与详情页口径
 - `docs/modules/05-schedule/design.md` 增补「班级课表复用口径」
 - `docs/modules/06-attendance/design.md` 增补 `API-146` 对照行
-- `docs/modules/cross/` 登记：`02-permissions.md`（`PERM-079`–`PERM-081`）、`03-menu.md`（`30143` / `30257` / `30258`）、`04-errors.md`（3 条）、`06-acceptance.md`（`AC-15-01`–`AC-15-13`）、`07-decisions.md`（`D-39`–`D-51`）、`08-risks.md`（`RISK-16`–`RISK-20`）、`09-open-questions.md`（`OP-13`）、`README.md`、`sql/V1__edu_menu_seed.sql`
+- `docs/modules/cross/` 登记：`02-permissions.md`（`PERM-079`–`PERM-081`）、`03-menu.md`（`30143` / `30257` / `30258`）、`04-errors.md`（3 条）、`06-acceptance.md`（`AC-15-01`–`AC-15-14`）、`07-decisions.md`（`D-39`–`D-51`）、`08-risks.md`（`RISK-16`–`RISK-20`）、`09-open-questions.md`（`OP-13`）、`README.md`、`sql/V1__edu_menu_seed.sql`
 - `docs/modules/MIGRATION-NOTES.md` 增补 M23、M24、M25
 
 ### 13.2 本设计不做

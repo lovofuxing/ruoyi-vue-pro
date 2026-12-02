@@ -148,7 +148,7 @@ WHERE tenant_id = ? AND deleted = b'0' AND homework_id IN (...)
 GROUP BY homework_id
 ```
 
-`idx_tenant_homework_student` 的前缀 `(tenant_id, homework_id)` 覆盖该查询。
+`uk_tenant_homework_student` 的前缀 `(tenant_id, homework_id)` 覆盖该查询。
 
 `EduHomeworkSummaryRespVO` 字段（`classId` 非空时填）：
 
@@ -249,7 +249,7 @@ GROUP BY homework_id
 | 入参 | `EduHomeworkRecordPageReqVO`：`homeworkId`（`Long`，必填）、`status`（`Integer`，可空，取值 0/1/2）、`pageNo`（默认 1，≥1）、`pageSize`（默认 100，1–100） |
 | 出参 | `PageResult<EduHomeworkRecordRespVO>` |
 | 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
-| 说明 | 「查看名单」抽屉的数据源；作业不存在或属他租户返回 `HOMEWORK_NOT_EXISTS`。作业为草稿时返回空分页（草稿无记录行）。学员姓名用 `studentId` 集合一次批量查 `edu_student`（`deleted = 0`），禁止逐行查询；已退班学员仍返回（快照语义，`D-50`）。排序 `status ASC, student_id ASC` |
+| 说明 | 「查看名单」抽屉的数据源；作业不存在或属他租户返回 `HOMEWORK_NOT_EXISTS`。作业为草稿时返回空分页（草稿无记录行）。学员姓名用 `studentId` 集合一次批量查 `edu_student`（`deleted = 0`），禁止逐行查询；已退班学员仍返回（快照语义，`D-50`）。`inClass` 由 `edu_class_student` 一次批量查得：`class_id = 作业所属班级`、`student_id IN (...)`、`status = 1 在读` 为 `true`，查不到或非在读为 `false`；不 JOIN `edu_class_student` 到主查询。排序 `status ASC, student_id ASC` |
 
 `EduHomeworkRecordRespVO` 字段：
 
@@ -263,6 +263,7 @@ GROUP BY homework_id
 | `submitTime` | `LocalDateTime` | 标记已交时间，未交为 `null` |
 | `score` | `BigDecimal` | 批改得分，未批改为 `null` |
 | `remark` | `String` | 批改评语 |
+| `inClass` | `Boolean` | 该学员当前是否仍在作业所属班级在读（`edu_class_student.status = 1`）；`false` 时抽屉在姓名后显示「已退班」灰字（`RISK-20`） |
 
 ### 2.8 `API-154` 作业记录批量保存
 
@@ -310,7 +311,7 @@ GROUP BY homework_id
 | 既有接口 | 关系 |
 |---|---|
 | `API-047` 班级分页 / `API-051` 班级详情 | `classId` 来源；本模块不改这两个接口 |
-| `API-065` 课次日历 | `lessonId` 下拉的数据来源；本模块不改该接口 |
+| `API-064` 课次分页 | 列表「课次」筛选与布置弹窗「关联课次」下拉的数据来源（`classId` 必填、`pageSize = 100`）；本模块只消费，不改该接口的路径、方法、权限点与既有字段 |
 | `/admin-api/infra/file/upload` | 附件上传；本模块不改上传接口，只存返回的 `url` |
 | `system_users` | 班级名称与布置人姓名取 `AdminUserApi#getUserMap`，不 JOIN `system_users` |
 | `edu_student` | 记录名单的学员姓名，一次 `IN` 批量取 `edu_student.name`，不改该表 |
@@ -383,7 +384,7 @@ stateDiagram-v2
 | `API-147` 分页 | P95 ≤ 500ms、P99 ≤ 800ms（每页 20 行，班级名与布置人各一次批量查询） |
 | `API-148` 详情 | P95 ≤ 200ms、P99 ≤ 400ms |
 | 写接口（`API-149`–`API-152`） | P95 ≤ 300ms、P99 ≤ 600ms |
-| `API-153` 记录分页 | P95 ≤ 300ms、P99 ≤ 600ms（单作业 ≤100 行） |
+| `API-153` 记录分页 | P95 ≤ 300ms、P99 ≤ 600ms（单作业 ≤500 行，即单班容量上限，见本表「单机构数据量」行） |
 | `API-154` 记录批量保存 | 单次 ≤100 项，P95 ≤ 400ms、P99 ≤ 800ms |
 | 记录表数据量 | 首发 ≤600,000 行（30,000 份作业 × 平均 20 名学员）；三年目标 ≤4,000,000 行（200,000 份 × 20） |
 | 单机构数据量 | 首发 30,000 条（单租户，压测前提）；三年目标 200,000 条（容量上限）；单班 ≤ 500 条（一学期） |

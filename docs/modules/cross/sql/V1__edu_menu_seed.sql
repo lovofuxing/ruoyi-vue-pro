@@ -1,5 +1,5 @@
 -- =============================================================
--- 教育模块菜单种子 V1（91 行）
+-- 教育模块菜单种子 V1（92 行）
 -- 目标表：system_menu（全局表，无 tenant_id）
 -- 可重复执行：ON DUPLICATE KEY UPDATE 只刷名称/权限/路由，不动 status
 -- id 段：30100-30199 目录与页面，30201+ 按钮；上游 system_menu 最大 id 25380，不冲突
@@ -104,4 +104,4 @@ INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`p
 INSERT INTO `system_menu` (`id`,`name`,`permission`,`type`,`sort`,`parent_id`,`path`,`icon`,`component`,`component_name`,`status`,`visible`,`keep_alive`,`always_show`,`creator`,`create_time`,`updater`,`update_time`,`deleted`) VALUES (30258,'登记与批改','edu:homework:record',3,2,30143,NULL,NULL,NULL,NULL,0,1,1,1,'admin',NOW(),'admin',NOW(),b'0') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`permission`=VALUES(`permission`),`path`=VALUES(`path`),`component`=VALUES(`component`),`component_name`=VALUES(`component_name`),`visible`=VALUES(`visible`);
 
 -- 校验：SELECT COUNT(*) FROM system_menu WHERE id BETWEEN 30100 AND 30400;
--- 期望：91
+-- 期望：92
