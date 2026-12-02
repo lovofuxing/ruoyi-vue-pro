@@ -29,12 +29,12 @@
 
 | 类别 | 增量 |
 |---|---|
-| 新增接口 | 8 个：`API-146`–`API-153` |
+| 新增接口 | 7 个：`API-146`–`API-152` |
 | 复用接口的增量字段 | `API-065` 加可选 `classId`；`API-077` 加可选 `classId` 与响应 `rules` / `generatedCount`；`API-079`（06）响应字段补 9 项 |
-| 新增数据表 | 2 张：`TBL-30` `edu_homework`、`TBL-31` `edu_homework_record` |
-| 新增权限点 | 3 个：`PERM-079`–`PERM-081` |
-| 新增菜单行 | 3 行：页面 `30143`、按钮 `30257`、`30258` |
-| 新增错误码 | 3 条：`HOMEWORK_NOT_EXISTS`、`HOMEWORK_STATUS_INVALID`、`HOMEWORK_RECORD_DUPLICATE` |
+| 新增数据表 | 1 张：`TBL-30` `edu_homework` |
+| 新增权限点 | 2 个：`PERM-079`–`PERM-080` |
+| 新增菜单行 | 2 行：页面 `30143`、按钮 `30257` |
+| 新增错误码 | 2 条：`HOMEWORK_NOT_EXISTS`、`HOMEWORK_STATUS_INVALID` |
 | 新增决策 | 8 条：`D-39`–`D-46` |
 | 新增风险 | 3 条：`RISK-16`–`RISK-18` |
 | 新增配置项 | 0 项（`yudao.edu.*` 11 项不变；`edu_tenant_config` 28 项不变） |
@@ -109,103 +109,83 @@
 
 | 项 | 内容 |
 |---|---|
-| 路径 | `GET /admin-api/edu/homework/page` |
-| 方法 | GET |
+| 路径 | `/admin-api/edu/homework/page` |
+| 方法 | `GET` |
+| 入参 | `EduHomeworkPageReqVO`：`classId`（`Long`，可空）、`lessonId`（`Long`，可空）、`status`（`Integer`，可空，0/1/2）、`title`（`String`，可空，≤100，右模糊）、`publishTimeBegin` / `publishTimeEnd`（`LocalDateTime`，可空）、`pageNo`（默认 1）、`pageSize`（默认 20，1–100） |
+| 出参 | `PageResult<EduHomeworkPageRespVO>`：`id`、`classId`、`className`、`lessonId`、`lessonDate`、`title`、`publishTime`、`dueTime`、`status`（含读时兜底）、`attachCount`、`creatorName`、`createTime` |
+| 错误码 | `EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:query`（`PERM-079`） |
-| 入参 | `EduHomeworkPageReqVO`：`classId` Long 可空；`lessonId` Long 可空；`status` Integer 可空（0/1/2）；`title` String 可空，最长 100，左右去空格后模糊匹配；`publishTimeBegin` / `publishTimeEnd` LocalDateTime 可空；`pageNo` 默认 1；`pageSize` 默认 20，上限 100 |
-| 出参 | `PageResult<EduHomeworkRespVO>` |
-| 错误码 | `EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 按 `publish_time DESC, id DESC` 排序；`status` 为空时返回全部状态；`publish_time` 为空的草稿排在最前（`publish_time IS NULL` 视为最新，用 `COALESCE(publish_time, create_time)` 排序） |
 
-`EduHomeworkRespVO` 字段：`id`、`classId`、`className`、`lessonId`、`lessonDate`、`title`、`content`、`attachUrls`（`List<String>`）、`publishTime`、`dueTime`、`status`、`expectedCount`、`submittedCount`、`correctedCount`、`creatorName`、`createTime`。
+排序 `COALESCE(publish_time, create_time) DESC, id DESC`。班级名与布置人姓名各一次批量查询（`edu_class` 按 `classId` 集合、`AdminUserApi#getUserMap` 按 `creator` 集合），禁止逐行查询。
 
-`expectedCount` = `SELECT COUNT(*) FROM edu_class_student WHERE class_id = ? AND status = 1 AND deleted = 0`；`submittedCount` = 本作业 `edu_homework_record.status IN (1,2)` 行数；`correctedCount` = `status = 2` 行数。三个计数在分页结果上按 `homework_id` 集合做一次聚合，禁止逐行查询。
-
-### 2.3 新增接口 `API-148` 作业新增
+### 2.3 新增接口 `API-148` 作业详情
 
 | 项 | 内容 |
 |---|---|
-| 路径 | `POST /admin-api/edu/homework/create` |
-| 方法 | POST |
-| 权限点 | `edu:homework:publish`（`PERM-080`） |
-| 入参 | `EduHomeworkSaveReqVO` |
-| 出参 | Long（新建主键） |
-| 错误码 | `CLASS_NOT_EXISTS` 1_003_005_000；`LESSON_NOT_EXISTS` 1_003_006_000；`HOMEWORK_STATUS_INVALID` 1_003_015_001；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 新建即 `status = 0` 草稿；不写 `publish_time` |
+| 路径 | `/admin-api/edu/homework/get` |
+| 方法 | `GET` |
+| 入参 | `id`（`Long`，必填，`@RequestParam`） |
+| 出参 | `EduHomeworkRespVO`：`API-147` 响应全部字段 + `content`（`String`）、`attachUrls`（`List<String>`）、`classStatus`（`Integer`，所属班级状态） |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
+| 权限点 | `edu:homework:query`（`PERM-079`） |
 
-`EduHomeworkSaveReqVO` 字段：
+编辑回显与只读详情共用。查不到或属他租户统一返回 `HOMEWORK_NOT_EXISTS`，不返回 403（`C-04`）。
 
-| 字段 | 类型 | 必填 | 校验 |
-|---|---|---|---|
-| `id` | Long | 否 | 仅 `update` 使用 |
-| `classId` | Long | 是 | 班级存在且 `status ≠ 3 已取消` |
-| `lessonId` | Long | 否 | 传了必须存在，且 `edu_lesson.class_id = classId`，否则 `LESSON_NOT_EXISTS` |
-| `title` | String | 是 | 1–100 字符，去首尾空格后非空 |
-| `content` | String | 否 | ≤2000 字符 |
-| `attachUrls` | List\<String\> | 否 | ≤5 个元素；每个元素为 `infra_file` 上传返回的 `url`，长度 ≤200；元素去重 |
-| `dueTime` | LocalDateTime | 是 | 必须晚于当前时间 |
-
-### 2.4 新增接口 `API-149` 作业修改
+### 2.4 新增接口 `API-149` 作业新增
 
 | 项 | 内容 |
 |---|---|
-| 路径 | `PUT /admin-api/edu/homework/update` |
-| 方法 | PUT |
+| 路径 | `/admin-api/edu/homework/create` |
+| 方法 | `POST` |
+| 入参 | `EduHomeworkSaveReqVO`（`id` 不传）：`classId`、`lessonId`、`title`、`content`、`attachUrls`、`dueTime` |
+| 出参 | `Long`（新建作业编号） |
+| 错误码 | `CLASS_NOT_EXISTS` `1_003_005_000`、`LESSON_NOT_EXISTS` `1_003_006_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:publish`（`PERM-080`） |
+
+校验：`classId` 必填且班级 `status ≠ 3 已取消`；`lessonId` 可空，填了必须存在且 `edu_lesson.class_id = classId`；`title` 去首尾空格后 1–100；`content` ≤2000；`attachUrls` ≤5 个、每个 ≤200 字符、元素去重；`dueTime` 必填且晚于当前时间。新建即 `status = 0` 草稿，不写 `publish_time`，不写任何学员维度数据。
+
+### 2.5 新增接口 `API-150` 作业修改
+
+| 项 | 内容 |
+|---|---|
+| 路径 | `/admin-api/edu/homework/update` |
+| 方法 | `PUT` |
 | 入参 | `EduHomeworkSaveReqVO`（`id` 必填） |
-| 出参 | Boolean |
-| 错误码 | `HOMEWORK_NOT_EXISTS` 1_003_015_000；`HOMEWORK_STATUS_INVALID` 1_003_015_001；`CLASS_NOT_EXISTS` 1_003_005_000；`LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 只有 `status = 0` 草稿可改；`status ∈ {1,2}` 返回 `HOMEWORK_STATUS_INVALID` |
-
-### 2.5 新增接口 `API-150` 作业发布
-
-| 项 | 内容 |
-|---|---|
-| 路径 | `PUT /admin-api/edu/homework/publish?id=` |
-| 方法 | PUT |
+| 出参 | `Boolean` |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_STATUS_INVALID` `1_003_015_001`、`CLASS_NOT_EXISTS` `1_003_005_000`、`LESSON_NOT_EXISTS` `1_003_006_000`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:publish`（`PERM-080`） |
-| 入参 | `id` Long（query） |
-| 出参 | Boolean |
-| 错误码 | `HOMEWORK_NOT_EXISTS` 1_003_015_000；`HOMEWORK_STATUS_INVALID` 1_003_015_001；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | `status 0 → 1`，同时写 `publish_time = 当前时间`；`dueTime ≤ 当前时间` 时返回 `HOMEWORK_STATUS_INVALID`；重复发布返回 `HOMEWORK_STATUS_INVALID` |
 
-### 2.6 新增接口 `API-151` 作业删除
+只有 `status = 0` 可改；`status ∈ {1, 2}` 返回 `HOMEWORK_STATUS_INVALID`，需先撤回（`D-44`）。`classId` 允许改，改后 `lessonId` 必须属于新班级。
+
+### 2.6 新增接口 `API-151` 发布与撤回
 
 | 项 | 内容 |
 |---|---|
-| 路径 | `DELETE /admin-api/edu/homework/delete?id=` |
-| 方法 | DELETE |
+| 路径 | `/admin-api/edu/homework/status` |
+| 方法 | `PUT` |
+| 入参 | `EduHomeworkStatusReqVO`：`id`（`Long`，必填）、`status`（`Integer`，必填，1 发布 / 0 撤回） |
+| 出参 | `Boolean` |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_STATUS_INVALID` `1_003_015_001`、`EDU_PARAM_ERROR` `1_003_000_000` |
 | 权限点 | `edu:homework:publish`（`PERM-080`） |
-| 入参 | `id` Long（query） |
-| 出参 | Boolean |
-| 错误码 | `HOMEWORK_NOT_EXISTS` 1_003_015_000；`HOMEWORK_STATUS_INVALID` 1_003_015_001；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 只有 `status = 0` 草稿可删，逻辑删除；`status ∈ {1,2}` 返回 `HOMEWORK_STATUS_INVALID` |
 
-### 2.7 新增接口 `API-152` 作业提交记录分页
+发布：`0 → 1` 并写 `publish_time = 当前时间`，要求 `due_time > 当前时间`。撤回：`1 → 0` 并清空 `publish_time`。`status = 2` 或取值不在 {0,1} 返回 `HOMEWORK_STATUS_INVALID`。实现用条件更新 `UPDATE ... SET status = #{target}, publish_time = #{t} WHERE id = #{id} AND status = #{expected} AND deleted = 0`，按影响行数判定，并发双击只成功一次（`D-44`）。
+
+### 2.7 新增接口 `API-152` 作业删除
 
 | 项 | 内容 |
 |---|---|
-| 路径 | `GET /admin-api/edu/homework/record-page?homeworkId=` |
-| 方法 | GET |
-| 权限点 | `edu:homework:query`（`PERM-079`） |
-| 入参 | `EduHomeworkRecordPageReqVO`：`homeworkId` Long 必填；`status` Integer 可空（0 未交 / 1 已交 / 2 已批改）；`pageNo` 默认 1；`pageSize` 默认 20，上限 200 |
-| 出参 | `PageResult<EduHomeworkRecordRespVO>` |
-| 错误码 | `HOMEWORK_NOT_EXISTS` 1_003_015_000；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 名单 = 当前在读学员（`edu_class_student.status = 1`）LEFT JOIN `edu_homework_record`；无记录行的学员按 `status = 0 未交` 返回且 `recordId` 为空；按 `status ASC, student_id ASC` 排序 |
+| 路径 | `/admin-api/edu/homework/delete` |
+| 方法 | `DELETE` |
+| 入参 | `id`（`Long`，必填，`@RequestParam`） |
+| 出参 | `Boolean` |
+| 错误码 | `HOMEWORK_NOT_EXISTS` `1_003_015_000`、`HOMEWORK_STATUS_INVALID` `1_003_015_001`、`EDU_PARAM_ERROR` `1_003_000_000` |
+| 权限点 | `edu:homework:publish`（`PERM-080`） |
 
-`EduHomeworkRecordRespVO` 字段：`recordId`、`homeworkId`、`studentId`、`studentName`、`status`、`score`、`remark`、`finishTime`、`updateTime`。
+只有 `status = 0` 可删，逻辑删除 `deleted = 1`；`status ∈ {1, 2}` 返回 `HOMEWORK_STATUS_INVALID`。不级联删除任何表。
 
-### 2.8 新增接口 `API-153` 作业提交记录保存
+### 2.8 读时截止兜底
 
-| 项 | 内容 |
-|---|---|
-| 路径 | `POST /admin-api/edu/homework/record-save` |
-| 方法 | POST |
-| 权限点 | `edu:homework:record`（`PERM-081`） |
-| 入参 | `EduHomeworkRecordSaveReqVO`：`homeworkId` Long 必填；`studentId` Long 必填；`status` Integer 必填（0/1/2）；`score` BigDecimal 可空（0–100，1 位小数）；`remark` String 可空（≤200）；`finishTime` LocalDateTime 可空 |
-| 出参 | Boolean |
-| 错误码 | `HOMEWORK_NOT_EXISTS` 1_003_015_000；`HOMEWORK_STATUS_INVALID` 1_003_015_001；`HOMEWORK_RECORD_DUPLICATE` 1_003_015_002；`EDU_PARAM_ERROR` 1_003_000_000 |
-| 说明 | 按 `(homeworkId, studentId)` upsert：无行则插入，有行则更新；`status = 2 已批改` 时 `score` 必填；`status = 0` 时 `score` 与 `finishTime` 置空；作业 `status = 0` 草稿时拒绝保存并返回 `HOMEWORK_STATUS_INVALID`；并发插入撞 `uk_tenant_homework_student` 时返回 `HOMEWORK_RECORD_DUPLICATE` |
+`API-147` 与 `API-148` 返回前统一调用 `resolveStatus(dueTime, status)`：`status = 1 且 dueTime < 当前时间` 时响应 `2`，库中值不变（`D-45`）。写接口一律以库中 `status` 为准，兜底只影响响应，不影响 `API-150` / `API-151` / `API-152` 的判定。
 
 ### 2.9 复用接口的增量（不新增接口）
 
@@ -236,10 +216,8 @@
 | 接口 | 权限点 | 权限点编号 |
 |---|---|---|
 | `API-146` | `edu:attendance:query` | `PERM-009` |
-| `API-147` | `edu:homework:query` | `PERM-079` |
-| `API-148` / `API-149` / `API-150` / `API-151` | `edu:homework:publish` | `PERM-080` |
-| `API-152` | `edu:homework:query` | `PERM-079` |
-| `API-153` | `edu:homework:record` | `PERM-081` |
+| `API-147` / `API-148` | `edu:homework:query` | `PERM-079` |
+| `API-149` / `API-150` / `API-151` / `API-152` | `edu:homework:publish` | `PERM-080` |
 | `API-065`（增量） | `edu:lesson:query` | `PERM-008` |
 | `API-077`（增量） | `edu:schedule:query` | `PERM-011` |
 | `API-079`（06，复用） | `edu:attendance:query` | `PERM-009` |
@@ -248,7 +226,7 @@
 
 ### 3.1 `TBL-30` `edu_homework`
 
-- 说明：课后作业（机构侧登记）
+- 说明：课后作业（机构侧布置）
 - 主键：`id` bigint 自增
 - 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
 - 校区字段：无（一校区 = 一个租户，`D-02`）
@@ -281,39 +259,9 @@
 
 `idx_tenant_status_due` 供截止任务扫描 `status = 1 AND due_time < NOW()` 使用。
 
-### 3.2 `TBL-31` `edu_homework_record`
+### 3.2 字段清单与界面逐项对应
 
-- 说明：课后作业提交记录
-- 主键：`id` bigint 自增
-- 多租户字段：`tenant_id` bigint NOT NULL DEFAULT 0（继承 `TenantBaseDO`）
-- 校区字段：无（一校区 = 一个租户，`D-02`）
-- DO：`HomeworkRecordDO extends TenantBaseDO`
-
-| 字段名 | 类型 | 可空 | 默认值 | 说明 |
-|---|---|---|---|---|
-| `id` | `bigint` | NO | `NULL` | 编号 |
-| `homework_id` | `bigint` | NO | `NULL` | 作业编号 |
-| `student_id` | `bigint` | NO | `NULL` | 学员编号 |
-| `status` | `tinyint` | NO | `0` | 状态：0 未交 / 1 已交 / 2 已批改 |
-| `score` | `decimal(5,1)` | YES | `NULL` | 得分 0–100，1 位小数；`status = 2` 时非空 |
-| `remark` | `varchar(200)` | YES | `NULL` | 评语 |
-| `finish_time` | `datetime` | YES | `NULL` | 完成时间 |
-| `creator` | `varchar(64)` | YES | `''` | 创建者 |
-| `create_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 创建时间 |
-| `updater` | `varchar(64)` | YES | `''` | 更新者 |
-| `update_time` | `datetime` | NO | `CURRENT_TIMESTAMP` | 更新时间 |
-| `deleted` | `bit(1)` | NO | `b'0'` | 是否删除 |
-| `tenant_id` | `bigint` | NO | `0` | 租户编号 |
-
-| 类型 | 索引名 | 列 |
-|---|---|---|
-| 主键 | `PRIMARY` | `id` |
-| 唯一 | `uk_tenant_homework_student` | `tenant_id`, `homework_id`, `student_id` |
-| 普通 | `idx_tenant_student` | `tenant_id`, `student_id` |
-
-### 3.3 字段清单与界面逐项对应
-
-PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD 字段清单的对照基线。
+PRD 见 `docs/modules/15-homework/prd.md` §4.1。下表把界面字段逐项对到表列，作为 PRD 字段清单与实现映射的对照基线。
 
 **页签 3 排课信息**
 
@@ -360,7 +308,7 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 | 关联课次 | `edu_homework.lesson_id` → `edu_lesson.lesson_date` + `edu_lesson.start_time` |
 | 发布时间 / 截止时间 | `edu_homework.publish_time` / `due_time` |
 | 状态 | `edu_homework.status` |
-| 应交 / 已交 / 已批改 | `expectedCount` / `submittedCount` / `correctedCount`（`API-147` 聚合） |
+| 附件数 | `edu_homework.attach_urls` 按逗号拆分后的长度（`API-147` 的 `attachCount`） |
 | 布置人 | `edu_homework.creator` → `system_users.nickname` |
 
 **布置作业弹窗**
@@ -374,22 +322,11 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 | 附件 | `edu_homework.attach_urls` | ≤5 个，走 `infra_file` 上传 |
 | 截止时间 | `edu_homework.due_time` | 必填，晚于当前时间 |
 
-**提交记录抽屉**
-
-| 界面字段 | 来源表.字段 |
-|---|---|
-| 学员 | `edu_class_student.student_id` → `edu_student.name` |
-| 状态 | `edu_homework_record.status` |
-| 得分 | `edu_homework_record.score` |
-| 评语 | `edu_homework_record.remark` |
-| 完成时间 | `edu_homework_record.finish_time` |
-
-### 3.4 表清单变动
+### 3.3 表清单变动
 
 | 动作 | 表 | 说明 |
 |---|---|---|
-| 新增 | `TBL-30` `edu_homework` | 见 §3.1 |
-| 新增 | `TBL-31` `edu_homework_record` | 见 §3.2 |
+| 新增 | `TBL-30` `edu_homework` | 见 §3.1；本期只有这一张新表 |
 | 改动 | 无 | 既有 29 张表一列不改、一个索引不改 |
 
 ## 4. 多租户与校区
@@ -422,12 +359,11 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 | 编号 | 权限码 | 名称 | 类型 | 所属菜单 id |
 |---|---|---|---|---|
 | `PERM-079` | `edu:homework:query` | 课后作业 | 菜单 | `30143` |
-| `PERM-080` | `edu:homework:publish` | 布置 / 修改 / 发布 / 删除作业 | 按钮 | `30257` |
-| `PERM-081` | `edu:homework:record` | 登记提交与批改 | 按钮 | `30258` |
+| `PERM-080` | `edu:homework:publish` | 布置 / 修改 / 发布 / 撤回 / 删除作业 | 按钮 | `30257` |
 
-权限码与接口的绑定：`edu:homework:query` → `API-147` / `API-152`；`edu:homework:publish` → `API-148` / `API-149` / `API-150` / `API-151`；`edu:homework:record` → `API-153`。
+权限码与接口的绑定：`edu:homework:query` → `API-147` / `API-148`；`edu:homework:publish` → `API-149` / `API-150` / `API-151` / `API-152`。`PERM-081` 编号留空不复用——课后作业本期不做登记与批改（`D-40`）。
 
-`edu:homework:publish` 一个权限码覆盖新增、修改、发布、删除四个动作，不拆成四个权限码：四个动作同属「作业维护」，首发角色矩阵里四者的可见角色完全相同（校长 / 教务），拆开只增加配置面，不增加隔离能力。
+`edu:homework:publish` 一个权限码覆盖新增、修改、发布、撤回、删除五个动作，不拆成五个权限码：五个动作同属「作业维护」，首发角色矩阵里五者的可见角色完全相同（校长 / 教务），拆开只增加配置面，不增加隔离能力。
 
 ### 5.2 新增菜单行
 
@@ -435,7 +371,6 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 |---|---|---|---|---|---|---|---|
 | `30143` | 课后作业 | `30110` 教务中心 | `/academic/homework` | `edu/homework/index` | `edu:homework:query` | 页面（type=2） | 22 |
 | `30257` | 布置作业 | `30143` | — | — | `edu:homework:publish` | 按钮（type=3） | 1 |
-| `30258` | 登记提交 | `30143` | — | — | `edu:homework:record` | 按钮（type=3） | 2 |
 
 菜单为全局表 `system_menu`，无 `tenant_id`；租户可见范围由套餐 `system_tenant_package.menu_ids` 裁剪。本设计不改套餐、不改 `TenantPackageServiceImpl`（`RISK-12`）。
 
@@ -457,13 +392,12 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 |---|---|---|---|---|---|
 | `edu:homework:query` | ✓ | ✓ | ✓ | — | — |
 | `edu:homework:publish` | ✓ | ✓ | — | — | — |
-| `edu:homework:record` | ✓ | ✓ | ✓ | — | — |
 
-理由：老师需要登记提交与批改，但不该能删作业；顾问与财务不接触作业。
+理由：老师需要查看作业内容，但不该能布置或改动；顾问与财务不接触作业。
 
 ### 5.5 三处一致性自检
 
-新增 3 个权限点必须同时出现在：① `docs/modules/cross/02-permissions.md`；② `docs/modules/cross/03-menu.md`；③ `docs/modules/cross/sql/V1__edu_menu_seed.sql`。三处的权限码、菜单 id、名称必须逐字一致，任一处缺失视为未定稿。本 PR 已同时改三处，校验命令见 PR 正文「How I Tested」。
+新增 2 个权限点必须同时出现在：① `docs/modules/cross/02-permissions.md`；② `docs/modules/cross/03-menu.md`；③ `docs/modules/cross/sql/V1__edu_menu_seed.sql`。三处的权限码、菜单 id、名称必须逐字一致，任一处缺失视为未定稿。本 PR 已同时改三处，校验命令见 PR 正文「How I Tested」。
 
 ## 6. 状态机
 
@@ -471,25 +405,18 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 
 | 状态值 | 名称 | 可迁移到 | 触发动作 | 约束 |
 |---|---|---|---|---|
-| 0 | 草稿 | 1 | `API-150` 发布 | `due_time` 晚于当前时间 |
-| 1 | 已发布 | 2 | 截止任务（`D-45`） | `due_time < 当前时间` |
-| 2 | 已截止 | — | 终态 | 不可再改、不可删、可继续登记提交记录 |
+| 0 | 草稿 | 1 | `API-151` 发布 | `due_time` 晚于当前时间 |
+| 1 | 已发布 | 0 / 2 | `API-151` 撤回 / 截止任务（`D-45`） | 撤回无附加条件；到期要求 `due_time < 当前时间` |
+| 2 | 已截止 | — | 终态 | 不可撤回、不可改、不可删 |
 
-- 0 草稿可改（`API-149`）、可删（`API-151`）。
-- 1 已发布不可改、不可删；只允许 `API-153` 登记提交记录。
-- 2 已截止不可改、不可删；只允许 `API-153` 补登记。
+- 0 草稿可改（`API-150`）、可删（`API-152`）、可发布（`API-151`）。
+- 1 已发布可撤回（`API-151` `status=0`），撤回后回草稿并清空 `publish_time`；未撤回时不可改、不可删。
+- 2 已截止为终态：任何写操作返回 `HOMEWORK_STATUS_INVALID`；需要重发就新建一份作业。
 - 读接口的展示口径：`status = 1 AND due_time < 当前时间` 时，响应 `status` 按 2 返回，即使截止任务尚未落库（`D-45`）。
 
-### 6.2 作业提交记录 `edu_homework_record.status`
+### 6.2 本期没有第二张状态机
 
-| 状态值 | 名称 | 可迁移到 | 触发动作 |
-|---|---|---|---|
-| 0 | 未交 | 1 | `API-153` 登记已交 |
-| 1 | 已交 | 2 | `API-153` 批改并写 `score` |
-| 2 | 已批改 | 1 | `API-153` 撤销批改（`score` 置空） |
-
-- `1 已交 → 0 未交`：允许，`finish_time` 置空。
-- 记录不存在时按 `0 未交` 展示，不预先插行（`D-43`）。
+课后作业只做布置侧（`D-40`），没有作业-学员关联表，因此不记录学员维度的完成状态与分数，也没有登记与批改动作。家长端提交、完成登记与批改整体移入 `OP-13`，追补时新增关联表与对应状态机，不改 `edu_homework` 现有列。
 
 ### 6.3 只读引用的状态机（本设计不改）
 
@@ -536,7 +463,6 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 | 单班排课计划 | 50 | 设计假设，不做硬限制 |
 | 单班课次 | 2,000 | 一期 200 次 × 10 期 |
 | 作业 | 30,000 | 2,000 班 × 15 条 |
-| 作业提交记录 | 400,000 | 与 `edu_lesson_student` 同量级 |
 
 ### 8.2 响应时间（P95 / P99）
 
@@ -544,20 +470,19 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 |---|---|---|---|
 | `API-146` 上课记录分页 | 单班 2,000 课次 | ≤500ms | ≤800ms |
 | `API-147` 作业分页 | 单租户 30,000 条 | ≤500ms | ≤800ms |
-| `API-152` 提交记录分页 | 单作业 200 人 | ≤500ms | ≤800ms |
-| `API-148`–`API-153` 写接口 | — | ≤300ms | ≤500ms |
+| `API-148` 作业详情 | 单作业 | ≤200ms | ≤400ms |
+| `API-149`–`API-152` 写接口 | 单租户 30,000 条 | ≤300ms | ≤600ms |
 | `API-065` 班级课表 | 单次区间 62 天、单班 200 课次 | ≤500ms | ≤800ms |
 | `API-077` 排课信息 | 单班 50 个计划 | ≤500ms | ≤800ms |
 
 ### 8.3 并发
 
 - 混合读：50 VU × 10 分钟，错误率 < 0.1%，无 >0.5s 慢 SQL（`NFR-07`）。
-- `API-153` 并发：同一 `(homework_id, student_id)` 并发写入由 `uk_tenant_homework_student` 兜底，输的一方返回 `HOMEWORK_RECORD_DUPLICATE` 1_003_015_002。
-- `API-150` 并发发布：同一作业并发发布只允许一次成功，依赖 `UPDATE ... WHERE status = 0` 的影响行数判定，第二次返回 `HOMEWORK_STATUS_INVALID`。
+- `API-151` 并发发布 / 撤回：同一作业并发发布只允许一次成功，第二次返回 `HOMEWORK_STATUS_INVALID`；发布与撤回并发时后到的一次因 `WHERE status = #{expected}` 不匹配而失败，不会出现「已发布但 `publish_time` 为空」的中间态。
 
 ### 8.4 查询纪律
 
-- 列表接口一律「主表分页 + 一次批量取关联」，禁止 N+1：作业列表的班级名、课次日期、三个计数各一次批量查询；上课记录的人数与扣课一次聚合子查询。
+- 列表接口一律「主表分页 + 一次批量取关联」，禁止 N+1：作业列表的班级名、课次日期、布置人姓名各一次批量查询，附件数由 `attach_urls` 直接拆分、不查库；上课记录的人数与扣课一次聚合子查询。
 - 老师姓名与操作人姓名统一走 `AdminUserApi#getUserMap` 一次批量取，不在 edu 模块内 JOIN `system_users`。
 
 ## 9. 禁止改动区
@@ -603,54 +528,55 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 - **理由**：六个页签里包含周/月课表与两个分页表格，900px 弹窗的内容区约 860px，课表七列放不下；弹窗内切换页签会丢失滚动位置与筛选状态；独立页可直接分享链接给同租户同事。`D-11`「详情页形态：A 抽屉」的适用范围收窄为「除班级详情外的其他详情页」，本页以本条为准。
 - **裁决来源**：ALTA-21 票面「班级详情从弹窗改独立页」。
 
-### `D-40` 班级课表复用 `API-065`，不新增课表接口
+### `D-40` 作业首发只做布置侧
+
+- **选了 A**：只做布置侧——草稿、发布、撤回、修改、删除五项能力；不建作业-学员关联表，不做完成情况登记、批改打分与催交提醒。
+- **不选 B**：首发同时做「布置 → 登记提交 → 批改」，并开放家长端在线提交。
+- **理由**：家长端需要账号体系、消息通知与学员端附件上传三块配套，这三块在本项目都未落地；而「作业散在微信群、与课次无关联」这一核心痛点，只做布置侧即可消除。登记与批改依赖「作业-学员关联表」，一旦首发就建表，表结构会随家长端接入再改一次；推迟到家长端一并设计，`edu_homework` 现有列不需要变动。整体移入 `OP-13`。
+- **裁决来源**：ALTA-21 票面 2026-12-02 二次裁决「布置作业要做；学员/家长提交、完成登记与批改本期不做」。
+
+### `D-41` 班级课表复用 `API-065`，不新增课表接口
 
 - **选了 A**：`API-065 GET /admin-api/edu/lesson/calendar` 的 `EduLessonCalendarReqVO` 增加可选 `classId`，传了就按班过滤，不传保持全校课表。
 - **不选 B**：新增 `GET /admin-api/edu/class/timetable?classId=`。
 - **理由**：课表数据只有一份（`edu_lesson`），新增接口等于把同一段查询与同一套 DTO 复制一遍，两个接口的字段和状态文案此后会各自漂移；`classId` 是可选过滤条件，不影响既有调用方。
 - **裁决来源**：ALTA-21 票面「复用 05-schedule 课表组件与配色」「不新增重复接口」。
 
-### `D-41` 班级上课记录新增独立接口 `API-146`
+### `D-42` 班级上课记录新增独立接口 `API-146`
 
 - **选了 A**：新增 `GET /admin-api/edu/class/lesson-record-page?classId=`，返回课次级汇总，权限复用 `edu:attendance:query`。
 - **不选 B**：复用 `API-085 /lesson-student/student-page?studentId=` 在前端聚合，或把 `API-085` 改成同时支持 `classId`。
 - **理由**：`API-085` 的返回粒度是「学员 × 课次」，按班级查会返回「学员数 × 课次数」行（单班 2,000 课次 × 20 人 = 40,000 行），前端聚合无法分页；把两个维度塞进一个接口会让 `PageResult` 的「一行是什么」变得不可解释。
 - **裁决来源**：ALTA-21 票面「新增接口 `GET /admin-api/edu/class/lesson-record-page?classId=`」。
 
-### `D-42` 上课记录只列已点名课次
+### `D-43` 上课记录只列已点名课次
 
 - **选了 A**：只返回 `edu_lesson.status = 1 已上课` 的课次，按 `lesson_date DESC, start_time DESC, id DESC` 排序。
 - **不选 B**：返回全部状态课次，由前端按状态筛选。
 - **理由**：页签语义是「上课记录（结果层）」，未点名课次没有应到/实到/扣课数据，混进来会让每个未点名行都显示 0，读者无法区分「没人来」和「还没点名」。需要看未点名课次时走「班级课表」页签。
 - **裁决来源**：ALTA-21 票面「只列已点名课次」。
 
-### `D-43` 作业提交记录懒创建
+### `D-44` 作业状态机与撤回
 
-- **选了 A**：发布作业时不批量插入 `edu_homework_record`；老师第一次登记某个学员时插入该学员的行。应交名单在查询时实时取 `edu_class_student.status = 1`。
-- **不选 B**：发布时按当前在读学员批量插入 `status = 0` 的行。
-- **理由**：B 需要处理「发布后新入班学员补行」与「退班学员删行」两个跨模块钩子，而 `04-class` 的入班/退班接口属于既有接口，改它违反 §9.3；A 把名单口径收敛到一次只读查询，不产生跨模块写依赖。代价是「未交名单」依赖运行时名单，登记 RISK-17。
-- **裁决来源**：本设计；`D-21`「班级与分班解耦」的延伸。
-
-### `D-44` 已发布作业不可改、不可删
-
-- **选了 A**：只有 `status = 0` 草稿可改（`API-149`）可删（`API-151`）；`status ∈ {1,2}` 返回 `HOMEWORK_STATUS_INVALID`。
-- **不选 B**：已发布作业允许改内容与截止时间。
-- **理由**：作业发布后学员/家长侧（后续票）会看到内容，改内容会让「老师说的是 A、系统里是 B」；首发没有撤回与版本机制，最省事的正确做法是发布前把内容改好。要改已发布作业，删除重发在本设计中也不允许，走后续票的「撤回」能力。
-- **裁决来源**：本设计。
+- **选了 A**：三态 `0 草稿 ↔ 1 已发布`（`API-151` 发布 / 撤回），`1 → 2 已截止`（`D-45`），`2` 为终态；撤回把 `1` 退回 `0` 并清空 `publish_time`，重新发布写新的发布时间；只有 `status = 0` 可改（`API-150`）、可删（`API-152`）。状态迁移一律用条件更新 `UPDATE ... WHERE id = ? AND status = ?`，按影响行数判定成败。
+- **不选 B**：已发布不可撤回，要改只能新建一份。
+- **不选 C**：已发布允许直接改内容与删除。
+- **理由**：作业写完发现标题错字、截止时间填错是常态。B 之下已发布作业既不能改也不能删，现场只能再布置一份同名作业，重复作业会堆积在列表里且无法清理；C 会让已经看过的内容在事后悄然变化，同一份作业出现两个版本。A 的撤回是可逆的显式动作，撤回后回到可编辑草稿，不引入版本表。`2 已截止` 冻结，作为历史证据不可改、不可删。
+- **裁决来源**：ALTA-21 票面「发布 / 撤回、修改、删除」。
 
 ### `D-45` 作业截止双判定
 
-- **选了 A**：读接口在 `status = 1 AND due_time < 当前时间` 时按 `2 已截止` 返回；同时注册每日 00:10 的定时任务把过期作业的 `status` 落库为 2。
+- **选了 A**：读接口在 `status = 1 AND due_time < 当前时间` 时按 `2 已截止` 返回；同时注册每日 00:10 的 `eduHomeworkAutoCloseJob`，逐租户把过期作业的 `status` 落库为 2。
 - **不选 B**：只靠定时任务改状态。
-- **理由**：定时任务依赖 `infra_job` 的配置数据，漏配或执行失败会让过期作业一直显示「已发布」并继续可登记；读时判定让展示永远正确，落库只用于让 `status` 字段可被索引与统计。任务本身不改 `infra` 代码，只注册一条 `infra_job` 数据。
+- **理由**：定时任务依赖 `infra_job` 的配置数据，漏配、执行失败或新租户未注册任务时，过期作业会一直显示「已发布」，运营会以为还能继续布置；读时判定让展示正确性不依赖外部任务，落库只用于让 `status` 可被索引与统计。任务不改 `infra` 代码，只注册一条 `infra_job` 数据。
 - **裁决来源**：本设计；对应 `RISK-18`。
 
-### `D-46` 作业首发只做机构侧登记
+### `D-46` 作业附件复用平台文件服务
 
-- **选了 A**：首发只做机构侧作业登记与批改，不建家长端 / 学员端提交入口，不新增 `/edu/app-api/homework/*` 契约占位。
-- **不选 B**：首发同时做家长端在线提交。
-- **理由**：家长端需要账号体系、消息通知与附件存储三块配套，这三块在本项目都还没有落地（`14-reservation` 的家长端也只做了契约占位、未实现）；先做机构侧能让「布置 → 登记 → 批改」闭环在管理端跑通，家长端接入时不改表结构（`edu_homework_record` 已有 `status` / `finish_time`，届时只需新增提交来源字段）。
-- **裁决来源**：ALTA-21 票面「首发口径：无家长端，只做机构侧登记，不做学员/家长在线提交」。
+- **选了 A**：附件走既有 `/admin-api/infra/file/upload` 与 `infra_file` 表，`edu_homework.attach_urls` 只存 URL 列表（逗号分隔，最多 5 个）；列表页的附件数按拆分后的长度计算。
+- **不选 B**：新建 `edu_homework_file` 表，一行一个附件。
+- **理由**：附件只按作业整体读取，没有「按文件查询、按文件统计、单独授权」的需求；新建表要新增 DO、Mapper、索引与清理逻辑，收益为零，还要在删除作业时级联处理。文件容量、类型白名单、访问路径由平台统一管理，`15-homework` 不重复实现。
+- **裁决来源**：ALTA-21 票面「附件走平台已有文件上传，不自建存储表」。
 
 ## 11. 风险
 
@@ -658,14 +584,14 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 
 - **风险**：既有 docs 中 `API-079` 被 04 转班与 06 `/lesson-student/list-by-lesson` 同时占用；若后续票按「顺延到 API-079」起编，会直接撞号并覆盖既有契约。
 - **事实**：仓库内 API 编号实际最大值为 `API-145`（`11-setting/design.md` 的 `/holiday/*`）；`cross/README.md` 原文写 `API-001 – API-145`。
-- **缓解**：本设计新接口从 `API-146` 起编；`cross/README.md` 的编号范围更新为 `API-146`–`API-153` 已占用；PR 正文贴 `grep` 结果作为证据。
-- **验证方式**：`grep -rhoE "API-[0-9]{3}" docs/ | sort -u | tail -1` 输出 `API-153`；`grep -rn "API-146" docs/` 只命中本设计与本次登记的三处模块文档。
+- **缓解**：本设计新接口从 `API-146` 起编；`cross/README.md` 的编号范围更新为 `API-146`–`API-152` 已占用；PR 正文贴 `grep` 结果作为证据。
+- **验证方式**：`grep -rhoE "API-[0-9]{3}" docs/ | sort -u | tail -1` 输出 `API-152`；`grep -rn "API-146" docs/` 只命中本设计与本次登记的三处模块文档。
 
-### `RISK-17` 作业「未交名单」随在读状态漂移
+### `RISK-17` 作业关联的课次失效
 
-- **风险**：`API-152` 的名单实时取 `edu_class_student.status = 1`，学员转班或退班后，历史作业的应交人数会变小，与当时实际情况不一致。
-- **缓解**：`edu_homework_record` 行一旦写入不随退班删除；页面显示「当前应交」口径，作业列表的 `expectedCount` 与 `submittedCount` 同时展示；需要历史口径时另开票做发布时名单快照。
-- **验证方式**：AC-21-09 覆盖「学员退班后，历史作业的已登记记录仍在，应交人数减 1」。
+- **风险**：作业创建后，关联课次被取消（`edu_lesson.status = 2`）或逻辑删除；若实现按课次 JOIN 作业主表，已布置的作业会从列表里消失。
+- **缓解**：`edu_homework.lesson_id` 不做外键、不做级联；列表与详情按 `lessonId` 集合批量查 `edu_lesson`（`deleted = 0`），查不到时「关联课次」列显示 `—`，作业行照常返回；编辑回显时课次下拉回填为空，用户可改选别的课次。
+- **验证方式**：统一验证阶段把关联课次逻辑删除后打开列表与详情，作业仍在、课次列显示 `—`、作业状态不变。
 
 ### `RISK-18` 截止任务漏配导致状态不落库
 
@@ -759,22 +685,23 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 
 ### 12.7 页签 6 课后作业
 
-`useVbenVxeGrid`，数据源 `API-147?classId=`。列：标题、关联课次、发布时间、截止时间、状态、应交、已交、已批改、布置人、操作。
+`useVbenVxeGrid`，数据源 `API-147?classId=`。列：标题、关联课次、发布时间、截止时间、状态、附件数、布置人、操作。不展示学员维度的完成情况统计（`D-40`）。
 
 | 行内按钮 | 位置 | 权限码 | 动作 |
 |---|---|---|---|
-| 登记提交 | `actions` 第 1 个 | `edu:homework:record` | 打开提交记录抽屉 `w-[720px]` |
-| 发布 | `actions` 第 2 个 | `edu:homework:publish` | 仅草稿显示；二次确认 `w-[480px]` |
-| 编辑 | `drop-down-actions` | `edu:homework:publish` | 仅草稿显示；`VbenModal w-[720px]` |
-| 删除 | `drop-down-actions` | `edu:homework:publish` | 仅草稿显示；二次确认 `w-[480px]` |
+| 查看 | `actions` 第 1 个 | `edu:homework:query` | 打开作业详情抽屉 `w-[720px]`，纯只读，调 `API-148` |
+| 编辑 | `actions` 第 2 个 | `edu:homework:publish` | 仅草稿显示；`VbenModal w-[720px]`，调 `API-150` |
+| 发布 | `drop-down-actions` | `edu:homework:publish` | 仅草稿显示；二次确认后调 `API-151`（`status = 1`） |
+| 撤回 | `drop-down-actions` | `edu:homework:publish` | 仅已发布显示；二次确认后调 `API-151`（`status = 0`） |
+| 删除 | `drop-down-actions` | `edu:homework:publish` | 仅草稿显示；二次确认后调 `API-152` |
 
-页签右上角「布置作业」主按钮，权限 `edu:homework:publish`，打开 `VbenModal w-[720px]`。
+页签右上角「布置作业」主按钮，权限 `edu:homework:publish`，打开 `VbenModal w-[720px]`（`API-149`）。
 
 空态：`emptyText = '该班还没有作业'`，主按钮「布置作业」。
 
 ### 12.8 作业列表页（教务中心 → 课后作业）
 
-`Page` + `Card` + `useVbenVxeGrid`，数据源 `API-147`（不带 `classId`）。筛选：班级、状态、标题、发布时间区间（`useGridFormSchema()`）。列同 §12.7。行内按钮同 §12.7，另加「查看班级」跳班级详情。
+`Page` + `Card` + `useVbenVxeGrid`，数据源 `API-147`（不带 `classId`）。筛选：班级、状态、标题、发布时间区间（`useGridFormSchema()`）。列与行内按钮同 §12.7，另「查看」抽屉内提供「查看班级」跳班级详情。
 
 ### 12.9 布置作业弹窗
 
@@ -801,21 +728,20 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 
 - 不写 `src/`、不建表、不执行任何 SQL（`ddl.sql` 只是文本）
 - 不做 `15-homework` 的后端实现与前端页面（拆票后进 `impl_backend` / `impl_frontend`）
-- 不做家长端 / 学员端作业提交（`D-46` 明确首发只做机构侧登记，另开票）
+- 不做家长端 / 学员端作业提交、完成登记与批改（`D-40`，另开票，见 `OP-13`）
 - 不修复 `API-079` 的历史双占用（`RISK-16`，另开票）
 - 不改任何既有表结构、不改套餐、不改 `TenantPackageServiceImpl`
-- 不实现「已发布作业撤回」能力
 
 ## 14. 验收对照
 
 | 验收点 | 本设计的落点 |
 |---|---|
 | 班级详情 6 页签全部有草图与按钮分布表 | §12.1–§12.9 |
-| 作业 3 个权限点在总表 / 菜单表 / 种子三处一致 | §5.1、§5.2、§5.5，PR 正文附 `grep` 输出 |
+| 作业 2 个权限点在总表 / 菜单表 / 种子三处一致 | §5.1、§5.2、§5.5，PR 正文附 `grep` 输出 |
 | 上课记录接口与 `API-085` 差异写明 | §2.10 |
 | 所有新增编号不撞号 | §0.3、`RISK-16`，PR 正文附 `grep` 输出 |
-| 接口契约六要素齐全 | §2.1–§2.8 每张表含路径 / 方法 / 入参 / 出参 / 错误码 / 权限点 |
-| 每张表含字段 / 类型 / 可空 / 默认值 / 索引 / 租户字段 | §3.1、§3.2 |
+| 接口契约六要素齐全 | §2.1–§2.7 每张表含路径 / 方法 / 入参 / 出参 / 错误码 / 权限点 |
+| 每张表含字段 / 类型 / 可空 / 默认值 / 索引 / 租户字段 | §3.1 |
 | 多租户口径「一个校区 = 一个租户」 | §4.1 |
 | 每条决策写「选 A、不选 B、理由」 | §10 |
 | 禁模糊词 | 全文自检 |
@@ -824,7 +750,7 @@ PRD 未定稿（见 §0.2）。下表按界面字段反向重建，作为 PRD �
 
 | 检查项 | 结果 |
 |---|---|
-| 全文检索「尽量 / 适当 / 合理 / 较快 / 若干 / 等等」 | 0 命中（`grep -nE "尽量|适当|合理|较快|若干|等等"`，见 PR 正文） |
-| 编号连续性 | `API-146`–`API-153` 连续 8 个；`TBL-30`–`TBL-31` 连续 2 个；`PERM-079`–`PERM-081` 连续 3 个；`D-39`–`D-46` 连续 8 个；`RISK-16`–`RISK-18` 连续 3 个 |
-| 既有编号不重复 | `grep -rhoE "API-[0-9]{3}" docs/` 最大值 `API-153`，`API-146`–`API-153` 在本次新增前 0 命中 |
+| 全文检索模糊词（清单见本票 design 步骤指令） | 0 命中（命中行只有本行自身，命令与输出见 PR 正文） |
+| 编号连续性 | `API-146`–`API-152` 连续 7 个；`TBL-30` 为本次唯一新增表；`PERM-079`–`PERM-080` 连续 2 个（`PERM-081` 留空不复用）；`D-39`–`D-46` 连续 8 个；`RISK-16`–`RISK-18` 连续 3 个 |
+| 既有编号不重复 | `grep -rhoE "API-[0-9]{3}" docs/` 最大值 `API-152`，`API-146`–`API-152` 在本次新增前 0 命中 |
 | UI 草图禁 `a-table` | `grep -rn "a-table" docs/modules/04-class/ui docs/modules/15-homework/ui` 为空 |

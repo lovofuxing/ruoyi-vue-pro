@@ -94,7 +94,7 @@
 | 查询主体 | 一个班的全部已点名课次 | 一个学员的全部上课记录 |
 | 粒度 | 课次级汇总（应到/实到/缺勤/请假/扣课合计） | 学员 × 课次逐行明细 |
 | 主表 | `edu_lesson`（`status = 1`）+ `edu_lesson_student` 聚合 | `edu_lesson_student` |
-| 状态过滤 | 只返回已点名课次（`D-42`） | 全部点名状态 |
+| 状态过滤 | 只返回已点名课次（`D-43`） | 全部点名状态 |
 | 权限点 | `edu:attendance:query`（复用） | `edu:attendance:query` |
 | 下钻 | 行内「查看名单」调 `API-079 list-by-lesson` | 无 |
 

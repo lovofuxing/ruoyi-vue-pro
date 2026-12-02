@@ -1,4 +1,4 @@
-# 菜单树与菜单种子（92 行）
+# 菜单树与菜单种子（91 行）
 
 菜单为全局表 `system_menu`（无 `tenant_id`），租户可见范围由套餐 `system_tenant_package.menu_ids` 裁剪。本设计**不改套餐、不改 `TenantPackageServiceImpl`**；上线时由平台运营把下列菜单勾进教育套餐。
 
@@ -53,4 +53,4 @@
 
 ## 3. 种子 SQL
 
-见 `sql/V1__edu_menu_seed.sql`（92 行，含按钮）。
+见 `sql/V1__edu_menu_seed.sql`（91 行，含按钮）。按钮只有 `30257` 布置作业一个：课后作业本期不做登记与批改，故没有第二个按钮。
