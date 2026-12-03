@@ -10,8 +10,8 @@
 | 04-errors.md | 错误码总表 | 73 条（含 `CLASS_COURSE_NOT_ENROLLED`、`HOMEWORK_*`） |
 | 05-nfr.md | 非功能指标 | 响应时间 / 数据量 / 并发 / 可用性 |
 | 06-acceptance.md | 验收矩阵总表 | 各模块 AC 汇总 + 非功能验收 |
-| 07-decisions.md | 设计决策 | 51 条（D-01–D-51） |
-| 08-risks.md | 风险登记 | 20 条（RISK-01–RISK-20） |
+| 07-decisions.md | 设计决策 | 52 条（D-01–D-52） |
+| 08-risks.md | 风险登记 | 21 条（RISK-01–RISK-21） |
 | 09-open-questions.md | 待决项 | 14 条（OP-01–OP-14） |
 | 10-tenant-and-campus.md | 多租户与校区口径 | 一校区=一租户、落库、过滤、缓存、开通 |
 | 11-boundaries.md | 禁止改动区 | 框架层 / 公共组件 / 既有接口 / 允许新增的三处接线 |
@@ -25,10 +25,10 @@
 | 前缀 | 含义 | 编号范围 | 唯一定义处 |
 |---|---|---|---|
 | `API-` | 接口 | API-001 – API-154 | 各模块 `design.md` 第 2 节 |
-| `TBL-` | 数据表 | TBL-01 – TBL-31 | 各模块 `design.md` 第 1 节 |
+| `TBL-` | 数据表 | TBL-01 – TBL-32 | 各模块 `design.md` 第 1 节 |
 | `PERM-` | 权限点 | PERM-001 – PERM-081 | `02-permissions.md` |
-| `D-` | 设计决策 | D-01 – D-51 | `07-decisions.md` |
-| `RISK-` | 风险 | RISK-01 – RISK-20 | `08-risks.md` |
+| `D-` | 设计决策 | D-01 – D-52 | `07-decisions.md` |
+| `RISK-` | 风险 | RISK-01 – RISK-21 | `08-risks.md` |
 | `OP-` | 待决项 | OP-01 – OP-14 | `09-open-questions.md` |
 | `FR-` | 功能点 | FR-<模块>-01 起 | 各模块 `prd.md` 第 3 节 |
 | `AC-` | 验收标准 | AC-<模块>-01 起 | 各模块 `prd.md` 第 6 节 |
