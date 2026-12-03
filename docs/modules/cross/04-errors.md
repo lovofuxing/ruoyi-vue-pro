@@ -1,4 +1,4 @@
-# 错误码总表（70 条）
+# 错误码总表（72 条）
 
 格式 `1_003_<模块段>_<序号>`，`1_003` 为 edu 模块段。全部定义在 `cn.iocoder.yudao.module.edu.enums.ErrorCodeConstants`，抛错用 `exception(ERROR_CODE)`；`@Valid` 失败统一 `EDU_PARAM_ERROR` 1_003_000_000。
 
@@ -74,3 +74,6 @@
 | `RESERVATION_NOT_EXISTS` | `1_003_014_004` | 约课记录不存在 | 约课 |
 | `TEACHER_AVAILABLE_NOT_EXISTS` | `1_003_014_005` | 私教可约时段不存在或已停用 | 私教约课 |
 | `RESERVATION_NOT_OPEN` | `1_003_014_006` | 课次未开放约课、已满员或已过可约时间 | 班级约课 |
+| `HOMEWORK_NOT_EXISTS` | `1_003_015_000` | 作业不存在 | 课后作业 |
+| `HOMEWORK_STATUS_INVALID` | `1_003_015_001` | 作业当前状态不允许该操作 | 课后作业 |
+| `HOMEWORK_RECORD_NOT_EXISTS` | `1_003_015_002` | 作业名单中没有该学员的记录 | 课后作业 |

@@ -1,4 +1,4 @@
-# 权限点总表（PERM-001 – PERM-078）
+# 权限点总表（PERM-001 – PERM-081）
 
 规则：权限码格式 `edu:<资源>:<动作>`；权限点由菜单种子 `system_menu.permission` 唯一定义，接口上的 `@PreAuthorize("@ss.hasPermission('...')")` 必须与之一致。新增权限点须同时改本表、`03-menu.md` 与 `sql/V1__edu_menu_seed.sql`，三处不一致视为未定稿。
 
@@ -82,6 +82,9 @@
 | `PERM-076` | `edu:config:update` | 修改 | 按钮 | `30255` |
 | `PERM-077` | `edu:holiday:query` | 节假日维护 | 菜单 | `30142` |
 | `PERM-078` | `edu:holiday:update` | 修改 | 按钮 | `30256` |
+| `PERM-079` | `edu:homework:query` | 课后作业 | 菜单 | `30143` |
+| `PERM-080` | `edu:homework:publish` | 布置 / 修改 / 发布 / 撤回 / 删除作业 | 按钮 | `30257` |
+| `PERM-081` | `edu:homework:record` | 登记与批改作业 | 按钮 | `30258` |
 
 ## 角色矩阵
 
@@ -112,5 +115,8 @@
 | `edu:tutoring:query` | 校长/教务/顾问 |
 | `edu:stat:finance` | 校长/财务（P1 页面，本轮无接口） |
 | `edu:holiday:update` | 校长/教务 |
+| `edu:homework:query` | 校长/教务/老师 |
+| `edu:homework:publish` | 校长/教务 |
+| `edu:homework:record` | 校长/教务/老师 |
 
-> 说明：`edu:warning:query`（PERM-004）、`edu:stat:finance`（PERM-020） 只绑菜单、不对应接口（页面 P1 或由其他接口聚合），仅用于控制菜单可见性；其余 76 个权限点均在 `API-` 契约中引用。写权限 `edu:holiday:update` 给校长/教务。
+> 说明：`edu:warning:query`（PERM-004）、`edu:stat:finance`（PERM-020） 只绑菜单、不对应接口（页面 P1 或由其他接口聚合），仅用于控制菜单可见性；其余 79 个权限点均在 `API-` 契约中引用。写权限 `edu:holiday:update` 给校长/教务；`edu:homework:publish` 给校长/教务，`edu:homework:record` 给校长/教务/老师（`D-49`）——老师可登记已交与批改，但不能布置、发布、撤回、删除作业。

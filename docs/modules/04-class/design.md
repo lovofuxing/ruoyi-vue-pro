@@ -123,8 +123,22 @@
 | API-057 | POST | `/admin-api/edu/class/add-students` | `edu:class:update` | EduClassStudentBatchReqVO | EduClassStudentBatchRespVO | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_FULL` 1_003_005_002；`CLASS_STUDENT_DUPLICATE` 1_003_005_001；`CLASS_STATUS_INVALID` 1_003_005_004；`CLASS_COURSE_NOT_ENROLLED` 1_003_005_007；`EDU_PARAM_ERROR` 1_003_000_000 | 批量入班（整批逐行校验，失败行进失败明细） |
 | API-058 | GET | `/admin-api/edu/class/course-list?classId=` | `edu:class:query` | classId: Long | List\<EduClassCourseRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000 | 班级课程集合（详情展示与排课弹窗的课程下拉数据源） |
 | API-079 | POST | `/admin-api/edu/class/transfer-student` | `edu:class:update` | EduClassStudentTransferReqVO | Boolean | `CLASS_NOT_EXISTS` 1_003_005_000；`CLASS_STUDENT_NOT_EXISTS` 1_003_005_003；`CLASS_STUDENT_DUPLICATE` 1_003_005_001；`CLASS_STATUS_INVALID` 1_003_005_004；`CLASS_FULL` 1_003_005_002；`CLASS_COURSE_NOT_ENROLLED` 1_003_005_007；`EDU_PARAM_ERROR` 1_003_000_000 | 转班：同一事务写两条 TBL-08，`consume_course_id` 前后不变（D-38） |
+| API-146 | GET | `/admin-api/edu/class/lesson-record-page?classId=` | `edu:attendance:query` | EduClassLessonRecordPageReqVO（`classId` 必填、`pageNo`/`pageSize`、`dateFrom`/`dateTo` 可空） | PageResult\<EduClassLessonRecordRespVO\> | `CLASS_NOT_EXISTS` 1_003_005_000；`EDU_PARAM_ERROR` 1_003_000_000 | 班级上课记录：只返回 `edu_lesson.status = 1 已上课` 的课次，按课次聚合应到/实到/缺勤/请假/扣课合计（`D-42`、`D-43`；与 `API-085` 的逐条差异见 `docs/architecture/ALTA-21-class-detail/README.md` §2.10） |
 
 **API-059 `/admin-api/edu/class/update-courses` 已作废**（D-37）：班级没有独立的「关联课程」页签，课程随 `API-048` / `API-049` 提交；该接口从接口总表中整行删除，编号 `API-059` 留空作废，不再复用、不转给其他接口。
+
+**详情页形态（D-39）**：班级详情从 900px 弹窗改为独立路由页 `/edu/class/detail/:id`（复用既有隐藏菜单 `30191`，不新增菜单行），含基本信息 / 学员 / 排课信息 / 班级课表 / 上课记录 / 课后作业 6 个页签；新增/编辑仍走 `API-048` / `API-049` 弹窗。页面草图见 `ui/班级管理-详情页.md`；`D-39` 只覆盖班级详情一页，`D-11` 对其余模块继续有效。
+
+**排课信息页签的课次段（D-47 / D-48，ALTA-21 追加）**：页签第二段列该班课次并支持行内修改、删除与批量删除，**全部复用 05 模块接口，不新增接口、不新增权限点**：
+
+| 动作 | 接口 | 权限点 | 允许的课次状态 |
+|---|---|---|---|
+| 课次列表 | `API-064 GET /admin-api/edu/lesson/page?classId=`（`EduLessonPageReqVO` 加可选 `classId` / `lessonDateFrom` / `lessonDateTo`；`EduLessonRespVO` 加 `expectedCount` / `capacity` / `reservedCount`） | `edu:lesson:query`（PERM-008） | 全部状态 |
+| 修改 | `API-061 PUT /admin-api/edu/lesson/update`；只改时间/老师/教室时走 `API-068 PUT /admin-api/edu/lesson/reschedule` | `edu:lesson:update`（PERM-047） | 仅 `0 待上课`；`1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003；`2` / `3` 返回 `LESSON_STATUS_INVALID` 1_003_006_004 |
+| 删除 | `API-062 DELETE /admin-api/edu/lesson/delete?id=`（批量删除由前端逐条调用，单次 ≤100 条） | `edu:lesson:delete`（PERM-046） | `0` / `2` / `3` 可删；`1` 返回 `LESSON_HAS_ATTENDANCE` 1_003_006_003 |
+| 查看名单 | 06 模块 `API-079 GET /admin-api/edu/lesson-student/list-by-lesson?lessonId=` | `edu:attendance:query`（PERM-009） | 全部状态 |
+
+口径见 `05-schedule/design.md` §2.2；`status = 3 已停课` 的前端置灰与 `API-062` 服务端语义差异登记 `D-48`。
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
 
@@ -230,6 +244,7 @@
 | PERM-007 | `edu:class:query` | API-051、API-052、API-053、API-054、API-058 | 不变 |
 | PERM-042 | `edu:class:create` | API-048 | 不变（新增时一并写课程，仍只要这一个权限点） |
 | PERM-044 | `edu:class:update` | API-049、API-055、API-056、API-057、**API-079** | 不变（转班复用，不新增权限点） |
+| PERM-009 | `edu:attendance:query` | **API-146** | 复用（上课记录是点名结果的班级视角，权限与点名查询一致，不新增权限点） |
 | PERM-043 | `edu:class:delete` | API-050 | 不变 |
 
 本票不新增、不删除权限点，模块权限点数仍为 4；`API-059` 作废后不回收其 `edu:class:update` 归属（该权限点仍由其余写接口使用）。
