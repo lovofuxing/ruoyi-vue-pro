@@ -1,4 +1,4 @@
-# 菜单树与菜单种子（89 行）
+# 菜单树与菜单种子（91 行）
 
 菜单为全局表 `system_menu`（无 `tenant_id`），租户可见范围由套餐 `system_tenant_package.menu_ids` 裁剪。本设计**不改套餐、不改 `TenantPackageServiceImpl`**；上线时由平台运营把下列菜单勾进教育套餐。
 
@@ -21,6 +21,9 @@
 |  | `30117` 排课计划 | `/academic/schedule-plan` | `edu/schedule-plan/index` | `edu:schedule:query`（PERM-011） |
 |  | `30118` 约课管理 | `/academic/reservation` | `edu/reservation/index` | `edu:reservation:query`（PERM-012） |
 |  | `30119` 私教约课 | `/academic/tutoring` | `edu/tutoring/index` | `edu:tutoring:query`（PERM-013） |
+|  | `30143` 课后作业 | `/academic/homework` | `edu/homework/index` | `edu:homework:query`（PERM-079） |
+|  | `30257` 布置作业（按钮） | — | — | `edu:homework:publish`（PERM-080） |
+|  | `30258` 登记与批改（按钮） | — | — | `edu:homework:record`（PERM-081） |
 | `30120` 财务中心 | — | `/finance` | Layout | — |
 |  | `30121` 订单管理 | `/finance/order` | `edu/order/index` | `edu:order:query`（PERM-014） |
 |  | `30122` 收款管理 | `/finance/payment` | `edu/payment/index` | `edu:payment:query`（PERM-015） |
@@ -41,7 +44,7 @@
 | 参考系统一级模块 | 本产品首发 | 说明 |
 |---|---|---|
 | 销售中心 | 做 | 线索/跟进/试听三个二级菜单 + 预警（P1） |
-| 教务中心 | 做 | 学员/课程/班级/排课/点名/老师/班级约课/私教约课八个二级菜单 |
+| 教务中心 | 做 | 学员/课程/班级/排课/点名/老师/班级约课/私教约课/课后作业九个二级菜单 |
 | 财务中心 | 做 | 订单/收款/退费/课时账户/对账五个二级菜单 |
 | 数据中心 | 做 | 经营汇总 + 财务数据（P1：招生·教务·销售） |
 | 机构设置 | 做 | 教育设置 + 节假日维护；员工/角色/日志复用 system、infra 既有页面 |
@@ -52,4 +55,4 @@
 
 ## 3. 种子 SQL
 
-见 `sql/V1__edu_menu_seed.sql`（89 行，含按钮）。
+见 `sql/V1__edu_menu_seed.sql`（92 行，含按钮）。课后作业菜单 `30143` 下两个按钮：`30257` 布置作业、`30258` 登记与批改（`D-49`）。

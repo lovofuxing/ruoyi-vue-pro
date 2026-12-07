@@ -118,14 +118,14 @@
 | 编号 | 方法 | 路径 | 权限点 | 入参 | 出参 | 错误码 | 说明 |
 |---|---|---|---|---|---|---|---|
 | API-060 | POST | `/admin-api/edu/lesson/create` | `edu:lesson:create` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `EDU_PARAM_ERROR` 1_003_000_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 课次新增（`class_id` 非空时课程须在班级课程集合内） |
-| API-061 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 课次修改 |
-| API-062 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次删除 |
+| API-061 | PUT | `/admin-api/edu/lesson/update` | `edu:lesson:update` | EduLessonSaveReqVO（含 `confirmConflict`） | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006；`LESSON_HAS_ATTENDANCE` 1_003_006_003；`LESSON_STATUS_INVALID` 1_003_006_004；`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 | 课次修改（改动排课字段时按 `§2.2` 校验课次状态） |
+| API-062 | DELETE | `/admin-api/edu/lesson/delete?id=` | `edu:lesson:delete` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`LESSON_HAS_ATTENDANCE` 1_003_006_003 | 课次删除（`status ∈ {0,2,3}` 可删，`1 已上课` 拒绝，见 `§2.2`） |
 | API-063 | GET | `/admin-api/edu/lesson/get?id=` | `edu:lesson:query` | id: Long | EduLessonRespVO | `LESSON_NOT_EXISTS` 1_003_006_000 | 课次查询详情 |
 | API-064 | GET | `/admin-api/edu/lesson/page` | `edu:lesson:query` | EduLessonPageReqVO | PageResult<EduLessonRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 课次分页查询 |
-| API-065 | GET | `/admin-api/edu/lesson/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO | List<EduLessonCalendarRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课次日历查询 |
+| API-065 | GET | `/admin-api/edu/lesson/calendar` | `edu:lesson:query` | EduLessonCalendarReqVO（`dateFrom`、`dateTo` 必填，区间 ≤62 天；`classId`、`teacherId` 可选，均传时取交集） | List<EduLessonCalendarRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 课次日历查询（`classId` 为空 = 全校课表；`classId` 非空 = 班级课表，`D-40`，响应字段见 §2.1） |
 | API-066 | POST | `/admin-api/edu/lesson/batch-create` | `edu:lesson:create` | EduLessonBatchCreateReqVO | EduLessonBatchCreateRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 课次批量新增 |
 | API-067 | PUT | `/admin-api/edu/lesson/cancel?id=` | `edu:lesson:update` | id: Long | Boolean | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次取消 |
-| API-068 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | EduLessonRescheduleReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次调课 |
+| API-068 | PUT | `/admin-api/edu/lesson/reschedule` | `edu:lesson:update` | EduLessonRescheduleReqVO | EduLessonSaveRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000；`LESSON_HAS_ATTENDANCE` 1_003_006_003；`LESSON_STATUS_INVALID` 1_003_006_004；`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013 | 课次调课（仅 `status = 0 待上课`） |
 | API-069 | POST | `/admin-api/edu/lesson/check-conflict` | `edu:lesson:query` | EduLessonConflictReqVO | EduLessonConflictRespVO | `LESSON_NOT_EXISTS` 1_003_006_000；`EDU_PARAM_ERROR` 1_003_000_000 | 课次check-conflict |
 | API-070 | GET | `/admin-api/edu/lesson/conflict-today` | `edu:lesson:query` | EduLessonConflictTodayReqVO | List<EduLessonConflictTodayRespVO> | `EDU_PARAM_ERROR` 1_003_000_000 | 今日冲突课次（`FR-02`） |
 | API-071 | GET | `/admin-api/edu/lesson/reserve-page` | `edu:reservation:query` | EduLessonReservePageReqVO（classId、dateFrom、dateTo、openReserve） | PageResult<EduLessonReserveRespVO>（含 `openReserve`、`reserveCapacity`、`maxPerStudent`、`reservedCount`） | `CLASS_NOT_EXISTS` 1_003_005_000 | 可开放约课的课次分页（课次开放设置用，D-35） |
@@ -134,10 +134,38 @@
 | API-074 | PUT | `/admin-api/edu/schedule-plan/update` | `edu:schedule:update` | EduSchedulePlanSaveReqVO | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 修改排课计划与时段规则 |
 | API-075 | DELETE | `/admin-api/edu/schedule-plan/delete?id=` | `edu:schedule:delete` | id: Long | Boolean | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 删除排课计划（已生成课次时拒绝） |
 | API-076 | GET | `/admin-api/edu/schedule-plan/get?id=` | `edu:schedule:query` | id: Long | EduSchedulePlanRespVO | `SCHEDULE_PLAN_NOT_EXISTS` 1_003_006_010 | 排课计划详情（含时段规则） |
-| API-077 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | EduSchedulePlanPageReqVO | PageResult<EduSchedulePlanRespVO> | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 排课计划分页 |
+| API-077 | GET | `/admin-api/edu/schedule-plan/page` | `edu:schedule:query` | EduSchedulePlanPageReqVO（`classId`、`courseId`、`status` 可选） | PageResult<EduSchedulePlanRespVO>（含 `rules`、`generatedCount`，见 §2.1） | 无业务错误码（参数校验失败返回 `EDU_PARAM_ERROR` 1_003_000_000） | 排课计划分页（`classId` 服务班级详情「排课信息」页签） |
 | API-078 | POST | `/admin-api/edu/schedule-plan/generate?id=` | `edu:schedule:update` | id: Long | EduScheduleGenerateRespVO | `SCHEDULE_PLAN_EMPTY_RULE` 1_003_006_012；`SCHEDULE_PLAN_STATUS_INVALID` 1_003_006_011；`CLASS_COURSE_NOT_EXISTS` 1_003_005_006 | 按计划规则批量生成课次（冲突按 lesson.conflict.mode 处理；课程须在班级课程集合内） |
 
 约定：`@Valid` 校验失败统一返回 `EDU_PARAM_ERROR` 1_003_000_000；租户由请求头 `tenant-id` 决定，出入参不出现 `tenantId`；每个写接口都必须带 `@PreAuthorize("@ss.hasPermission('...')")`。
+
+### 2.1 班级课表与班级排课信息的复用口径（ALTA-21，D-41）
+
+班级详情页的「班级课表」「排课信息」两个页签**不新增接口**，复用本模块既有接口，只加可选过滤字段与聚合出参：
+
+- `EduLessonCalendarReqVO` 增加可选 `classId`：为空时行为与现状一致（全校课表）；非空时只返回 `edu_lesson.class_id = ?` 且 `status != 2 已取消` 的课次（班级视角要看到「已停课 3」用于提示复课）。班级课表前端默认请求区间为当前周/月，单次区间 ≤62 天，超出返回 `EDU_PARAM_ERROR`。
+- `EduLessonCalendarRespVO`（`classId` 非空时每个元素含）：`lessonId`、`classId`、`className`、`lessonDate`、`startTime`、`endTime`、`courseId`、`courseName`、`teacherId`、`teacherName`、`classroom`、`status`、`decCount`、`capacity`（= `reserve_capacity` 为 0 时取班级 `capacity`，否则取 `reserve_capacity`）、`reservedCount`（= `edu_reservation` 中 `biz_type = 1` 且 `target_id = lessonId` 且 `status IN (0 待确认, 1 已确认, 5 待审核)` 的行数——待确认与待审核同样占座，取消/爽约/已上课释放）、`openReserve`、`conflictFlag`。`reservedCount` 的 SQL 口径与 `API-071` 的 `reservedCount` 完全一致（共用同一查询片段，禁止两处各写一份）。
+- `EduSchedulePlanPageReqVO` 增加可选 `classId`；`EduSchedulePlanRespVO` 增加两个聚合出参：`rules`（`List`，元素 `weekDay` / `startTime` / `endTime` / `classroom` / `teacherId`，按 `week_day, start_time` 升序）与 `generatedCount`（该计划已实际生成的课次数，`COUNT(edu_lesson WHERE schedule_id = plan.id AND deleted = 0)`，区别于计划字段 `lesson_count` 预排数量）。单页 ≤100 行，`rules` 与 `generatedCount` 各做一次 `IN` 批量查询，禁止 N+1。
+- 排课计划段只读：写操作仍走 `API-073` / `API-074` / `API-078`，前端跳排课计划页完成。
+
+### 2.2 班级排课信息页签的「课次」段（ALTA-21 追加，D-47 / D-48）
+
+班级详情页「排课信息」页签的第二段列该班课次，支持行内修改与删除、批量删除。**全部复用本模块既有接口，不新增接口与权限点**：
+
+- 列表：`API-064 GET /admin-api/edu/lesson/page`。`EduLessonPageReqVO` 增加三个可选字段 `classId`（Long）、`lessonDateFrom`、`lessonDateTo`（`LocalDate`，区间含端点，为空不限）；排序在 `classId` 非空时固定 `lesson_date DESC, start_time DESC, id DESC`。`EduLessonRespVO` 增加三个只读聚合出参：`expectedCount`（= `edu_class_student` 中该班 `status = 1 在读` 行数）、`capacity`（口径同 `API-065`：`reserve_capacity = 0` 取班级 `capacity`，否则取 `reserve_capacity`）、`reservedCount`（口径同 `API-071` 与 `API-065`，共用同一 SQL 片段）。三个聚合按当页 `lessonId` 做一次 `IN` 批量查询，禁止 N+1；单页上限 100 条。
+- 修改：`API-061 PUT /admin-api/edu/lesson/update`（`EduLessonSaveReqVO`）；只改日期/开始结束时间/老师/教室时前端改走 `API-068 PUT /admin-api/edu/lesson/reschedule`，保留 `confirmConflict` 冲突二次确认（`LESSON_CONFLICT_UNCONFIRMED` 1_003_006_013）。
+- 删除：`API-062 DELETE /admin-api/edu/lesson/delete?id=`；批量删除由前端逐条调用，不新增批量接口（每次上限 100 条，逐条拿到错误码做跳过统计）。
+- 名单：06 模块 `API-079 GET /admin-api/edu/lesson-student/list-by-lesson?lessonId=`，权限 `edu:attendance:query`（PERM-009）。
+
+**改删的服务端兜底**（前端置灰只是体验，服务端是唯一权威）：
+
+| 动作 | `status = 0 待上课` | `status = 1 已上课` | `status = 2 已取消` | `status = 3 已停课` |
+|---|---|---|---|---|
+| 修改（`API-061` 改动日期/时间/老师/教室，或 `API-068`） | 允许 | `LESSON_HAS_ATTENDANCE` 1_003_006_003 | `LESSON_STATUS_INVALID` 1_003_006_004 | `LESSON_STATUS_INVALID` 1_003_006_004（复课只改 `status` 的请求不受此限，见 `FR-05-06`） |
+| 删除（`API-062`） | 允许 | `LESSON_HAS_ATTENDANCE` 1_003_006_003 | 允许 | 允许（`FR-05-13` 现状，见 `D-48`） |
+
+- `API-061` 的判定按「本次请求是否改动了 `lesson_date` / `start_time` / `end_time` / `teacher_id` / `classroom` / `course_id`」区分：未改动这些字段的纯状态迁移（`0 → 3` 停课、`3 → 0` 复课、`0 → 2` 取消）沿用 `FR-05-06` 既有校验，不被本表拦截。
+- 前端班级详情页对 `status = 3` 不提供删除入口（`D-48`），但服务端 `API-062` 保持 `FR-05-13` 既有语义不收紧。
 
 ## 3. 状态机
 
