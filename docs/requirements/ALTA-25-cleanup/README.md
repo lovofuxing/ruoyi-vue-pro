@@ -1,9 +1,10 @@
 # ALTA-25 解耦缺陷清理 · 需求文档（PRD）
 
 - 票号：ALTA-25
-- 状态：待 Jonny 签字
+- 状态：待 Jonny 签字（2026-12-08 文档验收二审修订版）
 - 范围：`docs/modules/*/sql/ddl.sql`、各模块 `design.md` / `prd.md`、`docs/modules/cross/*` 登记表。**`src/` 零改动，不建表，不执行任何 SQL。**
-- 依据：Jonny 2026-12-07 封版 I（A1–A5 / B1–B5 十条）+ 封版 II（唯一键与软删 / 唯一键全量边界 / RISK 编号拆分三条）。票面正文仍是 v1，与两份封版冲突处**以封版为准**。
+- 依据：Jonny 2026-12-07 封版 I（A1–A5 / B1–B5 十条）+ 封版 II（唯一键与软删 / 唯一键全量边界 / RISK 编号拆分三条）+ 2026-12-08 文档验收裁决（三处定稿 + 必修 2 项）。票面正文仍是 v1，与上述裁决冲突处**以裁决为准**。
+- 本版修订：① 目录 slug 改为 `docs/requirements/ALTA-25-cleanup/`，全库不再出现旧 slug；② `edu_lesson_student.consume_course_id` 改 `NULL` 口径并新增 `CONSUME_COURSE_REQUIRED` 错误码；③ 哨兵逐列口径按 `D-65` 定稿（2 列改 `NULL`、8 列保留 `0`）；④ 免扣比例 50% 明确为不可配置常量。
 
 ## 0. 一页结论（给 Jonny）
 
@@ -11,12 +12,13 @@
 
 本票只做一件事：**把说明书改到自洽**。改完的判定标准是——开发按文档建表、写代码、跑验收时，不会再遇到「文档说要取课程、课程上没这列」「两个地方对同一个意思写两种默认值」「唯一键拦不住重复、或者拦死了重建」这类事。
 
-你已经在封版 I / II 里把 13 条口径定死了，本 PRD 把它们落成可验收的条目，不再问你同一件事。**只有两处数值是我拟的，签字时请特别看**：
+你已经在封版 I / II 与 2026-12-08 文档验收裁决里把口径定死了，本 PRD 把它们落成可验收的条目，不再问你同一件事。以下三条**已定稿，不再讨论**：
 
-| 位置 | 我拟的值 | 依据 |
-|---|---|---|
-| `leave_deduct_mode = 2`（部分免扣）的免扣比例 | 50% | 仓库内无任何来源；不改业务形态，只给一个内置默认 |
-| `capacity_overflow = 1`（可超额）的超额上限 | 不设上限 | 原文「超额比例取课程」在课程上无列，取消比例概念后只剩「可 / 不可」 |
+| 事项 | 定稿口径 |
+|---|---|
+| `leave_deduct_mode = 2`（部分免扣）的免扣比例 | **50%，系统内置常量，不可配置**；改这个数需要发版 |
+| `capacity_overflow` | **0 = 不可超额（默认）；1 = 可超额且不设比例上限**；班级级 opt-in，全局默认不可超额 |
+| 哨兵 `0` 逐列口径 | **只 2 列改 `NULL`**（`edu_schedule_plan.class_id`、`edu_lesson_student.consume_course_id`），**其余 8 列保留 `0`** 并逐列写明语义；`D-65` 按此定稿 |
 
 ## 1. 本票在解决谁的什么问题
 
@@ -87,9 +89,9 @@ flowchart TD
 | `edu_class.teach_lessons` | decimal(4,1) | 是 | 0.0–99.9 | 每次授课课时（课酬结算口径）；**0 = 内置默认 1.0** | 机构 |
 | `edu_class.lesson_minutes` | int | 是 | 30–300 | 单次上课时长；0 = 取课程 `lesson_minutes`。**保留覆盖语义** | 机构 |
 | `edu_class.min_open_students` | int | 是 | 0–500 | 开课人数下限；**0 = 内置默认 0（不限制）** | 机构 |
-| `edu_class.leave_deduct_mode` | tinyint | 是 | 0/1/2 | 请假扣课：0 不扣 1 扣 2 部分免扣；**2 的免扣比例 = 内置默认 50%** | 机构 |
+| `edu_class.leave_deduct_mode` | tinyint | 是 | 0/1/2 | 请假扣课：0 不扣 1 扣 2 部分免扣；**2 的免扣比例 = 系统内置常量 50%，不可配置，改这个数需要发版** | 机构 |
 | `edu_class.absent_deduct` | bit(1) | 是 | b'0'/b'1' | 未到是否扣课时；**1 = 内置默认扣（D-05）** | 机构 |
-| `edu_class.capacity_overflow` | tinyint | 是 | 0/1 | 超额限制；**0 = 内置默认不可超额，1 = 可超额且不设上限** | 机构 |
+| `edu_class.capacity_overflow` | tinyint | 是 | 0/1 | 超额限制；**0 = 不可超额（默认），1 = 可超额且不设比例上限**；班级级 opt-in，全局默认不可超额 | 机构 |
 | `edu_class.allow_online_select` | bit(1) | 是 | b'0'/b'1' | 该班是否允许被约/被选（D-33）。班级自足，不涉及课程 | 机构 |
 | `edu_class_course.dec_lessons` | decimal(4,1) | 是 | 0.0–99.9 | 该班该课程每次扣课数；0 = 继承下一层。**优先级最高的一层配置** | 机构 |
 | `edu_class_course` 唯一键 | — | — | — | `uk_tenant_class_course (tenant_id, class_id, course_id)`，**本票确认不含 `deleted`** | 机构 |
@@ -113,23 +115,40 @@ sequenceDiagram
 
 ### 4.1 业务说明
 
-老师点名后，系统按课次应扣数写实扣，并从学员的课时账户里扣。本模块要修两件事：`consume_course_id` / `consume_teacher_id` 用 `0` 表示「无」，与「无班级」用 `NULL` 的写法不统一；实扣数 `dec_lessons` 在优先级链上是最后一层，需要明确它是「结果值」而不是「配置值」。
+老师点名后，系统按课次应扣数写实扣，并从学员的课时账户里扣。本模块要修两件事：`consume_course_id` 现在用 `0` 表示「还没定」，等于留了一条静默写入 `0` 的路径——既然点名时必须知道扣哪门课，这一列就该用 `NULL` 表示「尚未确定」；实扣数 `dec_lessons` 在优先级链上是最后一层，需要明确它是「结果值」而不是「配置值」。
 
 ### 4.2 功能清单
 
 | 功能 | 使用角色 | 前置条件 | 主流程 | 异常与边界 | 权限点 |
 |---|---|---|---|---|---|
-| FR-16-02 10 处哨兵 `0` 逐列裁决 | 开发 | — | 对 10 列逐列给出「改 `NULL`」或「保留 `0` 并写明 0 是合法业务值」；裁决写入 `D-53` | 改 `NULL` 的列必须同步唯一键等价性说明；未列入的同类列不计入统计 | — |
+| FR-16-02 10 处哨兵 `0` 逐列裁决 | 开发 | — | 对 10 列逐列给出「改 `NULL`」或「保留 `0` 并写明 `0` 的语义」；裁决写入 `D-65`，逐列表见 §4.5 | 改 `NULL` 的列必须同步唯一键等价性说明；未列入的同类列不计入统计 | — |
 | FR-16-08 扣课时数优先级表 | 教务 | 课次已生成 | 点名时按优先级表算出实扣，写入 `edu_lesson_student.dec_lessons` | 请假/补课不扣（D-05）；余额不足按 `attendance.allow-negative` 决定是否扣成负数 | `edu:attendance:update` |
 
 ### 4.3 字段清单
 
 | 字段名 | 类型 | 必填 | 取值范围 | 说明 | 归属 |
 |---|---|---|---|---|---|
-| `edu_lesson_student.consume_course_id` | bigint | 是 | 课程 id | 实际消费课程，扣课账户由此决定。**裁决：保留 `0`，`0` 不是合法课程 id，落库前必须填真实课程** | 机构 |
+| `edu_lesson_student.consume_course_id` | bigint | 否 | `NULL` 或课程 id | 实际消费课程，扣课账户由此决定。**定稿：`NULL DEFAULT NULL`，`NULL` = 尚未确定消费课程**。点名成功时必须写真实 `course_id`；写入前为空则拒绝点名并返回 `CONSUME_COURSE_REQUIRED` `1_003_006_014`。该列不在任何唯一键内，改 `NULL` 不引发重复放行 | 机构 |
 | `edu_lesson_student.consume_teacher_id` | bigint | 是 | 老师 id 或 `0` | 实际消费老师；**保留 `0`，`0` = 班课共用账户，是合法业务值（D-16）** | 机构 |
 | `edu_lesson_student.dec_lessons` | decimal(4,1) | 是 | 0.0–99.9 | 实扣课时数。**结果值**，由点名按优先级表算出后写入，不参与配置继承 | 机构 |
 | `edu_lesson_student.class_id` | bigint | 否 | `NULL` 或班级 id | 班级编号；为空 = 补课/调课生。**已是 NULL 口径，本票不改** | 机构 |
+
+### 4.5 哨兵 `0` 十列逐列裁决表（`D-65`）
+
+| # | 列名 | 文件:行 | 现状 | 裁决 | 语义 / 理由 |
+|---|---|---|---|---|---|
+| 1 | `edu_class_student.consume_course_id` | `04-class/sql/ddl.sql:36` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 未指定默认消费课程；点名时按「课次学员 `consume_course_id` → 本列 → 课次 `course_id`」三级解析 |
+| 2 | `edu_schedule_plan.class_id` | `05-schedule/sql/ddl.sql:43` | `NOT NULL DEFAULT 0` | **改 `NULL`** | `NULL` = 私教 / 无班计划；与 `edu_lesson.class_id` 口径一致 |
+| 3 | `edu_lesson_student.consume_course_id` | `06-attendance/sql/ddl.sql:11` | `NOT NULL DEFAULT 0` | **改 `NULL`** | `NULL` = 尚未确定消费课程；点名成功时必须写真实 `course_id`，否则 `CONSUME_COURSE_REQUIRED` `1_003_006_014` |
+| 4 | `edu_lesson_student.consume_teacher_id` | `06-attendance/sql/ddl.sql:12` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 班课共用账户，是真实业务维度（D-16），不是「无关联」 |
+| 5 | `edu_student_course.teacher_id` | `09-account/sql/ddl.sql:10` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 班课共用账户；进唯一键 `uk_tenant_student_course_teacher`，`0` 参与唯一性判定 |
+| 6 | `edu_reservation.target_id` | `14-reservation/sql/ddl.sql:9` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 未指定约课目标；落库前必填真实目标；进唯一键 `uk_tenant_biz_target_student`，`0` 参与唯一性判定 |
+| 7 | `edu_reservation.course_id` | `14-reservation/sql/ddl.sql:11` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 未确定课程；班级约课取该班课程，私教取所购课程 |
+| 8 | `edu_reservation.teacher_id` | `14-reservation/sql/ddl.sql:12` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 班级约课，上课老师取课次老师 |
+| 9 | `edu_reservation.lesson_id` | `14-reservation/sql/ddl.sql:18` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 尚未成课；成课后回填课次 id |
+| 10 | `edu_reservation.operator_id` | `14-reservation/sql/ddl.sql:21` | `NOT NULL DEFAULT 0` | 保留 `0` | `0` = 系统自动生成（非人工操作） |
+
+合计：**2 列改 `NULL`（#2、#3），8 列保留 `0`**。与封版 I `A1` 字面口径（10 列全改 `NULL`）的关系：`A1` 的落地形态由同封版的 `B1` 给出——保留 `0` 时写明「哨兵值 / 是否参与唯一键 / 为何保留」，逐列落笔即满足 `B1`；`D-65` 按本表定稿。
 
 ### 4.4 流程图
 
@@ -379,7 +398,7 @@ flowchart TD
 | FR | 内容 | 挂的 AC |
 |---|---|---|
 | FR-16-01 | 统一「无班级」空值表达为 `NULL` | AC-16-01 |
-| FR-16-02 | 10 处哨兵 `0` 逐列裁决 | AC-16-02 |
+| FR-16-02 | 10 处哨兵 `0` 逐列裁决（2 列改 `NULL`、8 列保留 `0`，`D-65`） | AC-16-02、AC-16-18 |
 | FR-16-03 | 唯一键与重复校验契约（两表 + 恢复预期） | AC-16-03、AC-16-11 |
 | FR-16-04 | 唯一键软删口径统一为「不含 `deleted` + 恢复原行」 | AC-16-08、AC-16-11 |
 | FR-16-05 | 5 项悬空继承改「0 = 系统内置默认 N」 | AC-16-04 |
@@ -391,7 +410,7 @@ flowchart TD
 | FR-16-11 | `dashboard.show-finance` 只读化 | AC-16-07 |
 | FR-16-12 | 死列 `total_lessons` 处置 | AC-16-12 |
 | FR-16-13 | 迁移注记 `M27` 起三段内容 | AC-16-09 |
-| FR-16-14 | DDL / design / prd / seed 四处同步 | AC-16-10、AC-16-13、AC-16-14 |
+| FR-16-14 | DDL / design / prd / seed 四处同步；目录 slug 统一为「票号-主题」 | AC-16-10、AC-16-13、AC-16-14、AC-16-17 |
 
 ### 11.2 业务规则
 
@@ -412,8 +431,8 @@ flowchart TD
 
 | AC | 判定内容 | 验收命令 / 证据 |
 |---|---|---|
-| AC-16-01 | 「无班级」全库一种写法：`edu_lesson.class_id` 与 `edu_schedule_plan.class_id` 的 DEFAULT 均为 `NULL`，COMMENT 均为「为空 = 私教/无班」口径；`D-53` 有对应条目 | `grep -n "class_id" docs/modules/05-schedule/sql/ddl.sql` 输出两行均不含 `DEFAULT 0`；`grep -n "无班\|私教" docs/modules/cross/07-decisions.md` 命中 `D-53` |
-| AC-16-02 | 10 列逐列对照表齐全：列名 / 文件:行 / 裁决结果 三列，10 行无缺 | `grep -cE "^(consume_course_id\|class_id\|consume_teacher_id\|teacher_id\|target_id\|course_id\|lesson_id\|operator_id)" docs/requirements/ALTA-25-decoupling-cleanup/README.md` 结果 ≥ 10；表内行数与 10 相符 |
+| AC-16-01 | 「无班级」全库一种写法：`edu_lesson.class_id` 与 `edu_schedule_plan.class_id` 的 DEFAULT 均为 `NULL`，COMMENT 均为「为空 = 私教/无班」口径；`D-65` 有对应条目 | `grep -n "class_id" docs/modules/05-schedule/sql/ddl.sql` 输出两行均不含 `DEFAULT 0`；`grep -n "D-65" docs/modules/cross/07-decisions.md` 命中 |
+| AC-16-02 | 10 列逐列裁决表齐全：`§4.5` 表含列名 / 文件:行 / 裁决结果，10 行无缺；裁决分布 = 2 列改 `NULL` + 8 列保留 `0` | `grep -cE "^\| [0-9]+ \| \`" docs/requirements/ALTA-25-cleanup/README.md` = 10；文档内「改 `NULL`」出现 2 次于该表裁决列、其余 8 行为「保留 `0`」 |
 | AC-16-03 | 每个受影响唯一键都有「允许重复 / 必须禁止」两表 + 恢复接口 + 错误码；校验落在具体接口而非「业务层」 | 文档内 `uk_tenant_student_course_teacher`、`uk_tenant_biz_target_student` 各出现 ≥ 3 次，且各自邻接 `API-` 编号与 `1_003_` 错误码 |
 | AC-16-04 | 5 项悬空 COMMENT 改为「0 = 系统内置默认 N」且 N 写明 | `grep -rn "取课程" docs/modules/04-class/sql/ddl.sql` 对 `teach_lessons` / `min_open_students` / `leave_deduct_mode` / `absent_deduct` / `capacity_overflow` 零命中 |
 | AC-16-05 | `FR-04-09` 与 `04-class/design.md` 同步：8 项中仅 3 项写「覆盖课程」 | `grep -n "覆盖课程\|取课程" docs/modules/04-class/prd.md docs/modules/04-class/design.md` 命中数 = 3 |
@@ -425,9 +444,11 @@ flowchart TD
 | AC-16-11 | 软删恢复闭环：同一业务键「加入 → 退出 → 再加入 → 再退出」两轮，两次退出均不报唯一键冲突，全程表内 1 行 | 文档内该场景的 sequence 图与文字预期齐备，且写明第二次退出的预期结果 |
 | AC-16-12 | `total_lessons` 已删除，或已改可空且注释含「废弃」 | `grep -n "total_lessons" docs/modules/03-course/sql/ddl.sql` 无输出，或输出行不含 `NOT NULL` |
 | AC-16-13 | 改动只落在 `docs/`；`src/` 零改动；`CREATE TABLE` 计数 = 32 | `git diff --stat master-jdk25...HEAD` 全部路径以 `docs/` 开头；`grep -c "CREATE TABLE" docs/modules/*/sql/ddl.sql` 求和 = 32 |
-| AC-16-14 | 编号单调、无重复、无跳号 | `grep -oE "(FR\|BR\|AC\|KPI)-16-[0-9]{2}" docs/requirements/ALTA-25-decoupling-cleanup/README.md \| sort -u` 各前缀连续无缺号 |
+| AC-16-14 | 编号单调、无重复、无跳号 | `grep -oE "(FR\|BR\|AC\|KPI)-16-[0-9]{2}" docs/requirements/ALTA-25-cleanup/README.md \| sort -u` 各前缀连续无缺号 |
 | AC-16-15 | 冗余 `course_id` 三事件各有成文规则：班级移除课程 / 课程删除 / 课次改课 | 文档 2.2 与 3.4 覆盖三事件，每事件写明历史数据、新数据、错误码三项 |
-| AC-16-16 | `RISK-22` 与 `RISK-23` 一号一义，全文引用不混用 | `grep -n "RISK-22\|RISK-23" docs/requirements/ALTA-25-decoupling-cleanup/README.md` 每处语义与定义一致 |
+| AC-16-16 | `RISK-22` 与 `RISK-23` 一号一义，全文引用不混用 | `grep -n "RISK-22\|RISK-23" docs/requirements/ALTA-25-cleanup/README.md` 每处语义与定义一致 |
+| AC-16-17 | 目录 slug 已对齐「票号-主题」：全库不再出现旧 slug；`ALTA-25` 的 requirements 路径存在，architecture 路径由 design 步同步后存在 | `ls docs/requirements docs/architecture \| grep -E "^ALTA-" \| grep -vE "^ALTA-(21\|25)-"` 输出为空；`test -f docs/requirements/ALTA-25-cleanup/README.md` 返回 0；design 步合并后 `test -f docs/architecture/ALTA-25-cleanup/README.md` 返回 0 |
+| AC-16-18 | `consume_course_id` 不再自相矛盾：DDL 为 `bigint NULL DEFAULT NULL`，且「必须写真实课程」有对应错误码 | `grep -n "consume_course_id" docs/modules/06-attendance/sql/ddl.sql` 所在行不含 `NOT NULL DEFAULT 0`；`grep -n "CONSUME_COURSE_REQUIRED" docs/requirements/ALTA-25-cleanup/README.md docs/modules/cross/04-errors.md` 两处均命中 |
 
 ### 11.4 指标
 
@@ -455,17 +476,17 @@ flowchart TD
 
 | OP | 问题 | 结论 | 关闭来源 |
 |---|---|---|---|
-| OP-15 | 哨兵改 `NULL` 后唯一键不再拦重复，是否接受 | 改：10 处改 `NULL`；重复校验由业务层前置拦截，逐唯一键写明接口与错误码 | 封版 I · A1 |
+| OP-15 | 哨兵改 `NULL` 后唯一键不再拦重复，是否接受 | 改：逐列裁决（`D-65`）——2 列改 `NULL`（`edu_schedule_plan.class_id`、`edu_lesson_student.consume_course_id`），8 列保留 `0` 并逐列写明语义；重复校验由业务层前置拦截，逐唯一键写明接口与错误码 | 封版 I · A1 + 2026-12-08 验收裁决三·1 / P2 |
 | OP-16 | 5 项悬空继承是补课程列还是改内置默认 | 不改（不补列）：课程级不可配，改为「0 = 系统内置默认 N」 | 封版 I · A2 |
 | OP-17 | 班级级 `deduct_lessons` 与班级-课程级 `dec_lessons` 同时非 0 谁赢 | 改：班级-课程级优先，更具体者覆盖 | 封版 I · A3 |
 | OP-18 | 配置写权限拆分给谁；`dashboard.show-finance` 如何处置 | 改：写权限只给校长（本 PRD 细化为 5 组，财务/教务/顾问按组持有）；该项禁止由配置写权限修改；「角色-数据范围」另开票 | 封版 I · A4 |
 | OP-19 | 唯一键软删口径含不含 `deleted` | 改：不含 `deleted`；软删后重新加入 = 恢复原行 | 封版 II · 1 |
 
-> 本票无新增待确认项。上表两处数值（部分免扣 50%、可超额不设上限）为本 PRD 拟定值，签字即生效。
+> 本票无新增待确认项。表中三处口径（部分免扣 50% 不可配置、可超额不设比例上限、哨兵逐列裁决）已由 2026-12-08 验收裁决定稿，不再是待签字项。
 
 ## 12. 编号说明
 
 - `FR-` / `BR-` / `AC-` / `KPI-` 采用模块号段 `16`：全库现有 `FR-01-xx`–`FR-15-xx`、`AC-01-xx`–`AC-15-xx`，无 `16` 号段，本票从 `16` 起，与封版 I 指定的 `AC-16-01` 起一致。
 - `RISK-` 接 `cross/08-risks.md` 现最大号 `RISK-21`，本票 `RISK-22` 起；其中 `RISK-22` / `RISK-23` 的含义由封版 II 第 3 条固定，不得互换。
 - `OP-` 接 `cross/09-open-questions.md` 现最大号 `OP-14`，本票 `OP-15`–`OP-19` 已全部关闭，未新增。
-- `D-` 新决策从 `D-53` 起（`cross/07-decisions.md` 现最大号 `D-52`）；`M` 迁移注记从 `M27` 起（`MIGRATION-NOTES.md` 现最大号 `M26`，无连字符、无前导零）。
+- `D-` 决策号段由设计稿占用 `D-53`–`D-65`；本 PRD 引用的哨兵逐列口径为 `D-65`；`M` 迁移注记从 `M27` 起（`MIGRATION-NOTES.md` 现最大号 `M26`，无连字符、无前导零）。
