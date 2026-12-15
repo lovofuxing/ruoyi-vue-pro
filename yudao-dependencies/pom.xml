@@ -14,7 +14,7 @@
     <url>https://github.com/YunaiV/ruoyi-vue-pro</url>
 
     <properties>
-        <revision>2026.10-jdk25-SNAPSHOT</revision>
+        <revision>2026.11-jdk25-SNAPSHOT</revision>
         <flatten-maven-plugin.version>1.7.2</flatten-maven-plugin.version>
         <!-- 统一依赖管理 -->
         <spring.boot.version>4.1.2</spring.boot.version>
@@ -37,6 +37,7 @@
         <kingbase.jdbc.version>9.0.1.jre7</kingbase.jdbc.version>
         <opengauss.jdbc.version>7.0.0-og</opengauss.jdbc.version>
         <taos.version>3.10.0</taos.version>
+        <sap.hana.jdbc.version>2.30.12</sap.hana.jdbc.version>
         <iotdb.version>2.0.8</iotdb.version>  <!-- TODO 特殊：暂不升级 2.0.10/2.0.11，其 TablePreparedStatement.execute 不设置 ResultSet，导致 Mapper 的 SELECT 为空、COUNT 为 null -->
         <!-- 消息队列 -->
         <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
@@ -81,8 +82,8 @@
         <okio.version>3.18.1</okio.version>
         <californium.version>3.14.0</californium.version>
         <j2mod.version>3.4.0</j2mod.version>
-        <yudao-milo.version>1.2.0-RC3-preview-20261123</yudao-milo.version>
         <rhino.version>1.9.2</rhino.version>
+        <nashorn.version>15.6</nashorn.version>
         <!-- 三方云服务相关 -->
         <awssdk.version>2.59.4</awssdk.version>
         <justauth.version>1.16.7</justauth.version>
@@ -94,9 +95,10 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <alipay-sdk-java.version>4.40.1067.ALL</alipay-sdk-java.version>
         <!-- AI 相关 -->
-        <spring-ai.version>2.1.0-jdk25-preview-20261119</spring-ai.version>
+        <spring-ai.version>2.1.1-jdk25-preview-20261206</spring-ai.version>
         <spring-ai-alibaba.version>1.1.2.2-jdk25-20261119</spring-ai-alibaba.version>
-        <tinyflow.version>1.2.6</tinyflow.version>
+        <yudao-spring-ai-agent-utils.version>0.14.0-20261123</yudao-spring-ai-agent-utils.version>
+        <langgraph4j.version>1.9.10-jdk17-20261128</langgraph4j.version>
         <!-- https://mvnrepository.com/artifact/com.volcengine/volcengine-java-sdk-ark-runtime -->
         <!-- 注意：使用 volcengine-java-sdk-ark-runtime 系列（2.0.0 起兼容 Jackson 2.20+ 的 PropertyNamingStrategies），
              与 TinyFlow 间接依赖的同名构件统一为该版本；不使用 com.volcengine:ark-runtime（0.17.0 仍引用已移除的 SNAKE_CASE） -->
@@ -352,6 +354,12 @@
                 <groupId>com.taosdata.jdbc</groupId>
                 <artifactId>taos-jdbcdriver</artifactId>
                 <version>${taos.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.sap.cloud.db.jdbc</groupId>
+                <artifactId>ngdbc</artifactId>
+                <version>${sap.hana.jdbc.version}</version>
             </dependency>
 
             <dependency>
@@ -713,20 +721,16 @@
                 <version>${j2mod.version}</version>
             </dependency>
 
-            <!-- OPC UA 相关 - 芋道 Milo（JDK 17/25 使用 yudao-milo-bom；JDK 8 分支使用 yudao-milo-jdk8-bom 及 -jdk8 版本） -->
-            <dependency>
-                <groupId>cn.iocoder.boot</groupId>
-                <artifactId>yudao-milo-bom</artifactId>
-                <version>${yudao-milo.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
             <!-- JS 脚本引擎 -->
             <dependency>
                 <groupId>org.mozilla</groupId>
                 <artifactId>rhino</artifactId>
                 <version>${rhino.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjdk.nashorn</groupId>
+                <artifactId>nashorn-core</artifactId> <!-- AJ-Report 数据集的 JS 参数校验、JS 数据转换 -->
+                <version>${nashorn.version}</version>
             </dependency>
 
             <!-- 三方云服务相关 -->
@@ -869,9 +873,16 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>dev.tinyflow</groupId>
-                <artifactId>tinyflow-java-core</artifactId> <!-- AI 工作流 -->
-                <version>${tinyflow.version}</version>
+                <groupId>cn.iocoder.spring-ai</groupId>
+                <artifactId>yudao-spring-ai-agent-utils-bom</artifactId>
+                <version>${yudao-spring-ai-agent-utils.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>cn.iocoder.langgraph4j</groupId>
+                <artifactId>langgraph4j-core</artifactId> <!-- AI 工作流图引擎 -->
+                <version>${langgraph4j.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.alibaba</groupId>
