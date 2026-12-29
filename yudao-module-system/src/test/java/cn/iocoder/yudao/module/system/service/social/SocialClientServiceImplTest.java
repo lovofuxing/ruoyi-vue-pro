@@ -24,6 +24,8 @@ import com.binarywang.spring.starter.wxjava.miniapp.properties.WxMaProperties;
 import com.binarywang.spring.starter.wxjava.mp.properties.WxMpProperties;
 import com.xkcoding.justauth.autoconfigure.JustAuthProperties;
 import jakarta.annotation.Resource;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
 import me.chanjar.weixin.common.bean.WxJsapiSignature;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -36,6 +38,7 @@ import me.zhyd.oauth.model.AuthUser;
 import me.zhyd.oauth.request.AuthRequest;
 import me.zhyd.oauth.request.AuthWechatMiniProgramRequest;
 import me.zhyd.oauth.utils.AuthStateUtils;
+import me.zhyd.oauth.utils.GlobalAuthUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -46,6 +49,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -113,7 +117,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         // mock 关闭 JustAuth 后，可选的请求工厂未注入
         ReflectUtil.setFieldValue(socialClientService, "authRequestFactory", null);
         try {
-            // 调用、断言
+            // 调用，并断言异常
             assertServiceException(() -> socialClientService.getAuthorizeUrl(socialType, userType, redirectUri),
                     SOCIAL_USER_AUTH_FAILURE, "社交登录未启用");
         } finally {
@@ -124,26 +128,50 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testGetAuthorizeUrl_sameRedirectUriForAccessToken() {
         // 使用真实的 SDK Request 在本地构造授权地址和换取令牌地址，不请求社交平台，不代表真实平台授权通过
-        for (SocialTypeEnum socialType : Arrays.asList(SocialTypeEnum.QQ, SocialTypeEnum.WEIBO)) {
-            // 准备参数：没有全局配置，只有启用的会员社交应用
+        for (SocialTypeEnum socialType : Arrays.asList(SocialTypeEnum.GITEE, SocialTypeEnum.QQ, SocialTypeEnum.WEIBO)) {
+            // 准备参数：没有全局配置，只有启用的会员社交应用；回调地址带有多个参数和 hash 路由
             Integer userType = UserTypeEnum.MEMBER.getValue();
+            String redirectUri = REDIRECT_URI + "?type=20&redirect=/index#/home";
             insertClient(socialType.getType(), userType, CommonStatusEnum.ENABLE.getStatus());
 
             // 调用
-            String authorizeUrl = socialClientService.getAuthorizeUrl(socialType.getType(), userType, REDIRECT_URI);
-            AuthRequest authRequest = socialClientService.buildAuthRequest(socialType.getType(), userType, REDIRECT_URI);
+            String authorizeUrl = socialClientService.getAuthorizeUrl(socialType.getType(), userType, redirectUri);
+            AuthRequest authRequest = socialClientService.buildAuthRequest(socialType.getType(), userType, redirectUri);
             String accessTokenUrl = (String) ReflectUtil.invoke(authRequest, "accessTokenUrl", "C1");
 
             // 断言：授权地址和换取令牌地址的 redirect_uri 都是本次回调地址，凭据来自社交应用
-            assertEquals(REDIRECT_URI, getQueryParam(authorizeUrl, "redirect_uri"), socialType.name());
-            assertEquals(REDIRECT_URI, getQueryParam(accessTokenUrl, "redirect_uri"), socialType.name());
+            assertEquals(redirectUri, getQueryParam(authorizeUrl, "redirect_uri"), socialType.name());
+            assertEquals(redirectUri, getQueryParam(accessTokenUrl, "redirect_uri"), socialType.name());
             assertEquals("db-id", getQueryParam(authorizeUrl, "client_id"), socialType.name());
             assertNotNull(getQueryParam(authorizeUrl, "state"), socialType.name());
         }
     }
 
     @Test
-    public void testAuthSocialUser_success() {
+    public void testGetAuthorizeUrl_redirectUriEncodedOnce() {
+        // 使用真实的 SDK Request 在本地构造授权地址，不请求社交平台。微信公众号由 SDK 编码，其它平台由 Service 编码
+        for (SocialTypeEnum socialType : Arrays.asList(SocialTypeEnum.GITEE, SocialTypeEnum.DINGTALK,
+                SocialTypeEnum.WECHAT_ENTERPRISE, SocialTypeEnum.WECHAT_MP, SocialTypeEnum.WECHAT_OPEN,
+                SocialTypeEnum.QQ, SocialTypeEnum.WEIBO)) {
+            // 准备参数
+            Integer userType = UserTypeEnum.ADMIN.getValue();
+            insertClient(socialType.getType(), userType, CommonStatusEnum.ENABLE.getStatus());
+
+            // 回调地址依次为：参数已整体编码、带多个参数、带 hash 路由
+            for (String redirectUri : Arrays.asList(REDIRECT_URI + "?type%3D20%26redirect%3D%252F",
+                    REDIRECT_URI + "?type=20&redirect=/index",
+                    "https://cms.test:8443/?type%3D20#/social-login")) {
+                // 调用
+                String authorizeUrl = socialClientService.getAuthorizeUrl(socialType.getType(), userType, redirectUri);
+                // 断言：只编码一次，解码一次后和传入的回调地址一致，且 state 没有被截断
+                assertEquals(redirectUri, getQueryParam(authorizeUrl, "redirect_uri"), socialType.name());
+                assertNotNull(getQueryParam(authorizeUrl, "state"), socialType.name());
+            }
+        }
+    }
+
+    @Test
+    public void testGetAuthUser_success() {
         // 准备参数
         Integer socialType = SocialTypeEnum.WECHAT_MP.getType();
         Integer userType = randomPojo(UserTypeEnum.class).getValue();
@@ -168,7 +196,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testAuthSocialUser_fail() {
+    public void testGetAuthUser_fail() {
         // 准备参数
         Integer socialType = SocialTypeEnum.WECHAT_MP.getType();
         Integer userType = randomPojo(UserTypeEnum.class).getValue();
@@ -178,7 +206,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         when(authRequest.login(any())).thenReturn(new AuthResponse<>(0, "模拟失败", null));
 
         try (MockedConstruction<AuthRequestFactory> ignored = mockAuthRequest(authRequest)) {
-            // 调用并断言
+            // 调用，并断言异常
             assertServiceException(
                     () -> socialClientService.getAuthUser(socialType, userType, randomString(), randomString(), null),
                     SOCIAL_USER_AUTH_FAILURE, "模拟失败");
@@ -186,7 +214,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testAuthSocialUser_uuidBlank() {
+    public void testGetAuthUser_uuidBlank() {
         // 准备参数
         Integer socialType = SocialTypeEnum.DINGTALK.getType();
         Integer userType = randomPojo(UserTypeEnum.class).getValue();
@@ -198,7 +226,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
                     randomPojo(AuthUser.class, o -> o.setUuid(uuid))));
 
             try (MockedConstruction<AuthRequestFactory> ignored = mockAuthRequest(authRequest)) {
-                // 调用并断言
+                // 调用，并断言异常
                 assertServiceException(
                         () -> socialClientService.getAuthUser(socialType, userType, randomString(), randomString(), null),
                         SOCIAL_USER_AUTH_FAILURE, "未获取到用户标识");
@@ -219,11 +247,11 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         try (MockedConstruction<AuthRequestFactory> ignored = mockAuthRequest(authRequest)) {
             // 调用
             AuthUser result = socialClientService.getAuthUser(socialType, userType, "C1", "S1", REDIRECT_URI);
-            // 断言：按本次合并后的配置构造，回调地址为传入的值
+            // 断言：按本次合并后的配置构造，回调地址为传入的值编码一次
             assertSame(authUser, result);
             AuthConfig config = constructedProperties.get(0).getType().get("WEIBO");
             assertEquals("db-id", config.getClientId());
-            assertEquals(REDIRECT_URI, config.getRedirectUri());
+            assertEquals(GlobalAuthUtils.urlEncode(REDIRECT_URI), config.getRedirectUri());
         }
     }
 
@@ -244,6 +272,26 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         assertEquals("https://global.test/callback", defaultConfig.getRedirectUri());
         assertSame(defaultConfig, justAuthProperties.getType().get("QQ"));
         assertEquals(1, justAuthProperties.getType().size());
+    }
+
+    @Test
+    public void testBuildAuthRequest_globalRedirectUriEncodedOnce() {
+        // 准备参数
+        Integer socialType = SocialTypeEnum.DINGTALK.getType();
+        Integer userType = UserTypeEnum.ADMIN.getValue();
+        String redirectUri = "https://global.test/callback?type=20&redirect=/index#/home";
+
+        // 全局回调地址依次为：未编码、已编码
+        for (String globalRedirectUri : Arrays.asList(redirectUri, GlobalAuthUtils.urlEncode(redirectUri))) {
+            AuthConfig defaultConfig = putDefaultConfig("DINGTALK_V2");
+            defaultConfig.setRedirectUri(globalRedirectUri);
+            // 调用
+            String url = socialClientService.buildAuthRequest(socialType, userType, null).authorize("S1");
+            // 断言：只编码一次，且不修改共享的全局配置
+            assertEquals(redirectUri, getQueryParam(url, "redirect_uri"));
+            assertEquals("S1", getQueryParam(url, "state"));
+            assertEquals(globalRedirectUri, defaultConfig.getRedirectUri());
+        }
     }
 
     @Test
@@ -298,7 +346,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         Integer userType = UserTypeEnum.MEMBER.getValue();
         insertClient(socialType, userType, CommonStatusEnum.DISABLE.getStatus());
 
-        // 调用并断言：业务错误，不构造 AuthRequest
+        // 调用，并断言异常：业务错误，不构造 AuthRequest
         assertServiceException(() -> socialClientService.buildAuthRequest(socialType, userType, null),
                 SOCIAL_USER_AUTH_FAILURE, "社交平台未配置");
     }
@@ -311,12 +359,13 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         Integer qq = SocialTypeEnum.QQ.getType();
         insertClient(qq, userType, CommonStatusEnum.ENABLE.getStatus());
 
-        // 调用并断言：回调地址为空或不是 HTTP 地址时，SDK 构造失败按授权失败返回，不作为系统异常
+        // 调用，并断言异常：回调地址为空或不是 HTTP 地址时，SDK 构造失败按授权失败返回，不作为系统异常
         for (String redirectUri : Arrays.asList("", "javascript:alert(1)")) {
             assertAuthFailure(() -> socialClientService.getAuthorizeUrl(qq, userType, redirectUri));
             assertAuthFailure(() -> socialClientService.getAuthUser(qq, userType, "C1", "S1", redirectUri));
         }
-        // 调用并断言：正常回调地址不受影响
+
+        // 调用，并断言：正常回调地址不受影响
         assertEquals(REDIRECT_URI, getQueryParam(socialClientService.getAuthorizeUrl(qq, userType, REDIRECT_URI),
                 "redirect_uri"));
     }
@@ -332,8 +381,9 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         Object factory = ReflectUtil.getFieldValue(socialClientService, "authRequestFactory");
         ReflectUtil.setFieldValue(socialClientService, "authRequestFactory", null);
         try {
-            // 调用并断言
+            // 调用，并断言：没有可用的社交类型
             assertTrue(socialClientService.getAvailableSocialTypeList(UserTypeEnum.MEMBER.getValue()).isEmpty());
+            // 调用，并断言异常：构建授权请求时提示社交登录未启用
             assertServiceException(() -> socialClientService.buildAuthRequest(SocialTypeEnum.QQ.getType(),
                     UserTypeEnum.MEMBER.getValue(), null), SOCIAL_USER_AUTH_FAILURE, "社交登录未启用");
         } finally {
@@ -399,8 +449,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
                 .setPublicKey(publicKey ? "db-public-key" : ""));
     }
 
-    // =================== 微信公众号独有 ===================
-
     @Test
     public void testCreateWxMpJsapiSignature() throws WxErrorException {
         // 准备参数
@@ -420,7 +468,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     public void testGetWxMpService_clientNull() {
         // 准备参数
         Integer userType = randomPojo(UserTypeEnum.class).getValue();
-        // mock 方法
 
         // 调用
         WxMpService result = socialClientService.getWxMpService(userType);
@@ -463,8 +510,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         assertEquals(client.getClientSecret(), result.getWxMpConfigStorage().getSecret());
     }
 
-    // =================== 微信小程序独有 ===================
-
     @Test
     public void testGetWxMaPhoneNumberInfo_success() throws WxErrorException {
         // 准备参数
@@ -493,7 +538,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         WxErrorException wxErrorException = new WxErrorException(new NullPointerException());
         when(userService.getPhoneNumber(eq(phoneCode))).thenThrow(wxErrorException);
 
-        // 调用并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> socialClientService.getWxMaPhoneNumberInfo(userType, phoneCode),
                 SOCIAL_CLIENT_WEIXIN_MINI_APP_PHONE_CODE_ERROR);
     }
@@ -502,7 +547,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     public void testGetWxMaService_clientNull() {
         // 准备参数
         Integer userType = randomPojo(UserTypeEnum.class).getValue();
-        // mock 方法
 
         // 调用
         WxMaService result = socialClientService.getWxMaService(userType);
@@ -545,8 +589,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         assertEquals(client.getClientSecret(), result.getWxMaConfig().getSecret());
     }
 
-    // =================== 客户端管理 ===================
-
     @Test
     public void testCreateSocialClient_success() {
         // 准备参数
@@ -566,6 +608,23 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateSocialClient_validateFail() {
+        // 准备参数：必填字段为空
+        SocialClientSaveReqVO reqVO = new SocialClientSaveReqVO();
+        // mock 方法：参数校验由 Spring 代理触发
+        MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
+        processor.setValidator(Validation.buildDefaultValidatorFactory().getValidator());
+        processor.afterPropertiesSet();
+        SocialClientService proxyService = (SocialClientService) processor.postProcessAfterInitialization(
+                new SocialClientServiceImpl(), "socialClientService");
+
+        // 调用，并断言异常
+        assertThrows(ConstraintViolationException.class, () -> proxyService.createSocialClient(reqVO));
+        // 断言：没有新增
+        assertEquals(0, socialClientMapper.selectCount());
+    }
+
+    @Test
     public void testUpdateSocialClient_success() {
         // mock 数据
         SocialClientDO dbSocialClient = randomPojo(SocialClientDO.class);
@@ -580,7 +639,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         socialClientService.updateSocialClient(reqVO);
-        // 校验是否更新正确
+        // 断言：更新正确
         SocialClientDO socialClient = socialClientMapper.selectById(reqVO.getId()); // 获取最新的
         assertPojoEquals(reqVO, socialClient);
     }
@@ -590,7 +649,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         SocialClientSaveReqVO reqVO = randomPojo(SocialClientSaveReqVO.class);
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> socialClientService.updateSocialClient(reqVO), SOCIAL_CLIENT_NOT_EXISTS);
     }
 
@@ -604,7 +663,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         socialClientService.deleteSocialClient(id);
-        // 校验数据不存在了
+        // 断言：数据不存在了
         assertNull(socialClientMapper.selectById(id));
     }
 
@@ -613,7 +672,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long id = randomLongId();
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> socialClientService.deleteSocialClient(id), SOCIAL_CLIENT_NOT_EXISTS);
     }
 
@@ -627,7 +686,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         SocialClientDO socialClient = socialClientService.getSocialClient(id);
-        // 校验数据正确
+        // 断言
         assertPojoEquals(dbSocialClient, socialClient);
     }
 
@@ -667,8 +726,6 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(dbSocialClient, pageResult.getList().get(0));
     }
-
-    // =================== 微信小程序订单发货 ===================
 
     @BeforeAll
     public static void setUpUploadShippingBackoff() {
@@ -723,7 +780,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         when(shippingService.upload(any(WxMaOrderShippingInfoUploadRequest.class)))
                 .thenThrow(buildWxErrorException(10060001));
 
-        // 调用并断言：重试用尽抛业务异常
+        // 调用，并断言异常：重试用尽抛业务异常
         assertServiceException(() -> socialClientService.uploadWxaOrderShippingInfo(userType, reqDTO),
                 SOCIAL_CLIENT_WEIXIN_MINI_APP_ORDER_UPLOAD_SHIPPING_INFO_ERROR);
         // 断言：共 4 次尝试（1 次首发 + 3 次重试）
@@ -740,7 +797,7 @@ public class SocialClientServiceImplTest extends BaseDbUnitTest {
         when(shippingService.upload(any(WxMaOrderShippingInfoUploadRequest.class)))
                 .thenThrow(buildWxErrorException(40001));
 
-        // 调用并断言：立即抛业务异常，无重试
+        // 调用，并断言异常：立即抛业务异常，无重试
         assertServiceException(() -> socialClientService.uploadWxaOrderShippingInfo(userType, reqDTO),
                 SOCIAL_CLIENT_WEIXIN_MINI_APP_ORDER_UPLOAD_SHIPPING_INFO_ERROR);
         verify(shippingService, times(1)).upload(any(WxMaOrderShippingInfoUploadRequest.class));

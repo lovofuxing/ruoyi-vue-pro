@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @Data
 public class MesMdUnitMeasureSaveReqVO {
 
-    @Schema(description = "单位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @Schema(description = "单位编号", example = "1024")
     private Long id;
 
     @Schema(description = "单位编码", requiredMode = Schema.RequiredMode.REQUIRED, example = "KG")
@@ -34,7 +34,7 @@ public class MesMdUnitMeasureSaveReqVO {
     @Schema(description = "与主单位换算比例", example = "1000.0000")
     private BigDecimal changeRate;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @NotNull(message = "状态不能为空")
     @InEnum(CommonStatusEnum.class)
     private Integer status;
@@ -42,4 +42,4 @@ public class MesMdUnitMeasureSaveReqVO {
     @Schema(description = "备注", example = "备注")
     private String remark;
 
-    }
+}

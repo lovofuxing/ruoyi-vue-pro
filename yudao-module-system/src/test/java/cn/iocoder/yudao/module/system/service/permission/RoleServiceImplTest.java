@@ -105,21 +105,21 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType()));
         roleMapper.insert(roleDO);
-        // 参数准备
+        // 准备参数
         Long id = roleDO.getId();
 
         // 调用
         roleService.deleteRole(id);
         // 断言
         assertNull(roleMapper.selectById(id));
-        // verify 删除相关数据
+        // 断言：删除相关数据
         verify(permissionService).processRoleDeleted(id);
     }
 
     @Test
     public void testValidateRoleDuplicate_success() {
-        // 调用，不会抛异常
-        roleService.validateRoleDuplicate(randomString(), randomString(), null);
+        // 调用，并断言
+        assertDoesNotThrow(() -> roleService.validateRoleDuplicate(randomString(), randomString(), null));
     }
 
     @Test
@@ -150,27 +150,33 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testValidateUpdateRole_success() {
+        // mock 数据
         RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.CUSTOM.getType()));
         roleMapper.insert(roleDO);
         // 准备参数
         Long id = roleDO.getId();
 
-        // 调用，无异常
-        roleService.validateRoleForUpdate(id);
+        // 调用
+        RoleDO role = roleService.validateRoleForUpdate(id);
+        // 断言
+        assertPojoEquals(roleDO, role);
     }
 
     @Test
     public void testValidateUpdateRole_roleIdNotExist() {
+        // 调用，并断言异常
         assertServiceException(() -> roleService.validateRoleForUpdate(randomLongId()), ROLE_NOT_EXISTS);
     }
 
     @Test
     public void testValidateUpdateRole_systemRoleCanNotBeUpdate() {
+        // mock 数据
         RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setType(RoleTypeEnum.SYSTEM.getType()));
         roleMapper.insert(roleDO);
         // 准备参数
         Long id = roleDO.getId();
 
+        // 调用，并断言异常
         assertServiceException(() -> roleService.validateRoleForUpdate(id),
                 ROLE_CAN_NOT_UPDATE_SYSTEM_TYPE_ROLE);
     }
@@ -180,7 +186,7 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         RoleDO roleDO = randomPojo(RoleDO.class);
         roleMapper.insert(roleDO);
-        // 参数准备
+        // 准备参数
         Long id = roleDO.getId();
 
         // 调用
@@ -194,7 +200,7 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // mock 数据（缓存）
         RoleDO roleDO = randomPojo(RoleDO.class);
         roleMapper.insert(roleDO);
-        // 参数准备
+        // 准备参数
         Long id = roleDO.getId();
 
         // 调用
@@ -318,7 +324,7 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
             // 准备参数
             Long id = dbRole.getId();
 
-            // 调用，并调用
+            // 调用，并断言
             assertTrue(roleService.hasAnySuperAdmin(singletonList(id)));
         }
     }
@@ -335,7 +341,7 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
             // 准备参数
             Long id = dbRole.getId();
 
-            // 调用，并调用
+            // 调用，并断言
             assertFalse(roleService.hasAnySuperAdmin(singletonList(id)));
         }
     }
@@ -348,8 +354,8 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         List<Long> ids = singletonList(roleDO.getId());
 
-        // 调用，无需断言
-        roleService.validateRoleList(ids);
+        // 调用，并断言
+        assertDoesNotThrow(() -> roleService.validateRoleList(ids));
     }
 
     @Test
@@ -357,19 +363,20 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         List<Long> ids = singletonList(randomLongId());
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> roleService.validateRoleList(ids), ROLE_NOT_EXISTS);
     }
 
     @Test
     public void testValidateRoleList_notEnable() {
         // mock 数据
-        RoleDO RoleDO = randomPojo(RoleDO.class, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus()));
-        roleMapper.insert(RoleDO);
+        RoleDO roleDO = randomPojo(RoleDO.class, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus()));
+        roleMapper.insert(roleDO);
         // 准备参数
-        List<Long> ids = singletonList(RoleDO.getId());
+        List<Long> ids = singletonList(roleDO.getId());
 
-        // 调用, 并断言异常
-        assertServiceException(() -> roleService.validateRoleList(ids), ROLE_IS_DISABLE, RoleDO.getName());
+        // 调用，并断言异常
+        assertServiceException(() -> roleService.validateRoleList(ids), ROLE_IS_DISABLE, roleDO.getName());
     }
+
 }

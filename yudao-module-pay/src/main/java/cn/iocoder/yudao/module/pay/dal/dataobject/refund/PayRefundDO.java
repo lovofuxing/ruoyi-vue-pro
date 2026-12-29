@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.pay.dal.dataobject.refund;
 
+import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.module.pay.enums.PayChannelEnum;
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.dto.refund.PayRefundRespDTO;
@@ -10,7 +11,10 @@ import cn.iocoder.yudao.module.pay.enums.refund.PayRefundStatusEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -81,6 +85,8 @@ public class PayRefundDO extends BaseDO {
     private Long userId;
     /**
      * 用户类型
+     *
+     * 枚举 {@link UserTypeEnum}
      */
     private Integer userType;
 

@@ -22,20 +22,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class OperateLogServiceImplTest extends BaseDbUnitTest {
 
     @Resource
-    private OperateLogService operateLogServiceImpl;
+    private OperateLogServiceImpl operateLogServiceImpl;
 
     @Resource
     private OperateLogMapper operateLogMapper;
 
     @Test
     public void testCreateOperateLog() {
-        OperateLogCreateReqDTO reqVO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class);
+        OperateLogCreateReqDTO reqDTO = RandomUtils.randomPojo(OperateLogCreateReqDTO.class);
 
-        // 调研
-        operateLogServiceImpl.createOperateLog(reqVO);
+        // 调用
+        operateLogServiceImpl.createOperateLog(reqDTO);
         // 断言
         OperateLogDO operateLogDO = operateLogMapper.selectOne(null);
-        assertPojoEquals(reqVO, operateLogDO);
+        assertPojoEquals(reqDTO, operateLogDO);
     }
 
     @Test
@@ -74,7 +74,7 @@ public class OperateLogServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<OperateLogDO> pageResult = operateLogServiceImpl.getOperateLogPage(reqVO);
-        // 断言，只查到了一条符合条件的
+        // 断言：只查到了一条符合条件的
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(operateLogDO, pageResult.getList().get(0));
@@ -104,7 +104,7 @@ public class OperateLogServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<OperateLogDO> pageResult = operateLogServiceImpl.getOperateLogPage(reqDTO);
-        // 断言，只查到了一条符合条件的
+        // 断言：只查到了一条符合条件的
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(operateLogDO, pageResult.getList().get(0));

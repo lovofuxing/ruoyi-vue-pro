@@ -140,7 +140,7 @@ public class IotOpcUaClientSecurityFactory {
             this.trustListManager = FileBasedTrustListManager.createAndInitialize(pkiDir);
             this.certificateValidator = new DefaultClientCertificateValidator(trustListManager,
                     FileBasedCertificateQuarantine.create(pkiDir.resolve("rejected")));
-            log.info("[initialize][OPC UA 客户端证书已加载，PKI 目录: {}，应用 URI: {}]", pkiDir, applicationUri);
+            log.info("[initialize][OPC UA 客户端证书已加载，PKI 目录({})，应用 URI({})]", pkiDir, applicationUri);
         } catch (Exception e) {
             close();
             throw exception(OPC_UA_SECURITY_INIT_FAILED, e.getMessage());
@@ -161,6 +161,9 @@ public class IotOpcUaClientSecurityFactory {
         }
     }
 
+    /**
+     * 加载客户端 keystore（私钥、证书链、应用 URI）；文件不存在时生成自签名证书并写入（0600）
+     */
     private void loadOrCreateKeyStore(Path file) throws Exception {
         char[] password = config.getKeystorePassword().toCharArray();
         String alias = config.getKeystoreAlias();
@@ -214,7 +217,7 @@ public class IotOpcUaClientSecurityFactory {
         this.certificate = cert;
         this.certificateChain = new X509Certificate[]{cert};
         this.applicationUri = uri;
-        log.info("[loadOrCreateKeyStore][已生成 OPC UA 客户端证书: {}]", file);
+        log.info("[loadOrCreateKeyStore][已生成 OPC UA 客户端证书({})]", file);
     }
 
     /**
@@ -238,14 +241,17 @@ public class IotOpcUaClientSecurityFactory {
             }
             Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(file);
             if (!OWNER_ONLY_PERMISSIONS.containsAll(permissions)) {
-                log.warn("[warnIfPermissive][OPC UA 客户端 keystore {} 的权限为 {}，包含客户端私钥，建议改为 600]",
+                log.warn("[warnIfPermissive][OPC UA 客户端 keystore({}) 的权限({})，包含客户端私钥，建议改为 600]",
                         file, PosixFilePermissions.toString(permissions));
             }
         } catch (IOException e) {
-            log.debug("[warnIfPermissive][读取 keystore 权限失败: {}]", file, e);
+            log.debug("[warnIfPermissive][读取 keystore({}) 权限失败]", file, e);
         }
     }
 
+    /**
+     * 本机主机名：用于自签名证书的应用 URI、DNS 名称；获取失败时返回 localhost
+     */
     private static String getLocalHostname() {
         try {
             return InetAddress.getLocalHost().getHostName();
@@ -355,6 +361,9 @@ public class IotOpcUaClientSecurityFactory {
         return new OpcUaClient(clientConfig, new OpcTcpClientTransport(transportConfig));
     }
 
+    /**
+     * GetEndpoints 发现端点：失败时再尝试 endpointUrl + /discovery，每次最多等待 2 × timeout
+     */
     private static List<EndpointDescription> getEndpoints(String endpointUrl, int timeout) throws Exception {
         try {
             return DiscoveryClient.getEndpoints(endpointUrl, b -> b.setConnectTimeout(uint(timeout)))
@@ -441,6 +450,9 @@ public class IotOpcUaClientSecurityFactory {
         return StrUtil.startWithIgnoreCase(endpoint.getEndpointUrl(), "opc.tcp://");
     }
 
+    /**
+     * 端点地址的主机（忽略大小写）、端口是否与配置一致
+     */
     private static boolean isSameHostAndPort(String endpointUrl, String host, int port) {
         return StrUtil.equalsIgnoreCase(EndpointUtil.getHost(endpointUrl), host)
                 && EndpointUtil.getPort(endpointUrl) == port;
@@ -480,16 +492,25 @@ public class IotOpcUaClientSecurityFactory {
                 .findFirst();
     }
 
+    /**
+     * 令牌的生效安全策略（未指定时取端点的）是否为已知的非 None 策略
+     */
     private static boolean isSecureTokenPolicy(UserTokenPolicy tokenPolicy, String endpointPolicyUri) {
         String uri = StrUtil.isEmpty(tokenPolicy.getSecurityPolicyUri()) ? endpointPolicyUri : tokenPolicy.getSecurityPolicyUri();
         return SecurityPolicy.fromUriSafe(uri).filter(s -> s != SecurityPolicy.None).isPresent();
     }
 
+    /**
+     * 端点的身份令牌策略（忽略 null）
+     */
     private static Stream<UserTokenPolicy> getTokenPolicies(EndpointDescription endpoint) {
         UserTokenPolicy[] policies = endpoint.getUserIdentityTokens();
         return policies != null ? Arrays.stream(policies).filter(Objects::nonNull) : Stream.empty();
     }
 
+    /**
+     * 按设备的凭据别名构建用户名身份提供者：握手时只选择安全的 UserName 令牌，不回退匿名
+     */
     private IdentityProvider buildIdentityProvider(IotOpcUaDeviceConfigRespDTO device) {
         // 只支持用户名认证：validateDevice 已拒绝匿名，这里兜底，不回退匿名
         if (!IotOpcUaAuthTypeEnum.USERNAME.getType().equals(device.getAuthType())) {
@@ -515,7 +536,7 @@ public class IotOpcUaClientSecurityFactory {
         }
         try {
             URI uri = new URI(endpointUrl);
-            if (!"opc.tcp".equalsIgnoreCase(uri.getScheme()) || StrUtil.isEmpty(uri.getHost())
+            if (!StrUtil.equalsIgnoreCase("opc.tcp", uri.getScheme()) || StrUtil.isEmpty(uri.getHost())
                     || uri.getUserInfo() != null || uri.getPort() == 0 || uri.getPort() > 65535
                     || uri.getRawQuery() != null || uri.getRawFragment() != null) {
                 return null;

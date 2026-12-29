@@ -23,7 +23,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -48,14 +55,14 @@ public class MesWmPackageLineController {
         private MesProWorkOrderService workOrderService;
 
         @PostMapping("/create")
-        @Operation(summary = "创建装箱明细")
+        @Operation(summary = "新增装箱明细")
         @PreAuthorize("@ss.hasPermission('mes:wm-package:create')")
         public CommonResult<Long> createPackageLine(@Valid @RequestBody MesWmPackageLineSaveReqVO createReqVO) {
                 return success(packageLineService.createPackageLine(createReqVO));
         }
 
         @PutMapping("/update")
-        @Operation(summary = "修改装箱明细")
+        @Operation(summary = "更新装箱明细")
         @PreAuthorize("@ss.hasPermission('mes:wm-package:update')")
         public CommonResult<Boolean> updatePackageLine(@Valid @RequestBody MesWmPackageLineSaveReqVO updateReqVO) {
                 packageLineService.updatePackageLine(updateReqVO);
@@ -72,7 +79,7 @@ public class MesWmPackageLineController {
         }
 
         @GetMapping("/get")
-        @Operation(summary = "获得装箱明细")
+        @Operation(summary = "查询装箱明细")
         @Parameter(name = "id", description = "编号", required = true, example = "1024")
         @PreAuthorize("@ss.hasPermission('mes:wm-package:query')")
         public CommonResult<MesWmPackageLineRespVO> getPackageLine(@RequestParam("id") Long id) {
@@ -84,7 +91,7 @@ public class MesWmPackageLineController {
         }
 
         @GetMapping("/page")
-        @Operation(summary = "获得装箱明细分页")
+        @Operation(summary = "查询装箱明细分页")
         @PreAuthorize("@ss.hasPermission('mes:wm-package:query')")
         public CommonResult<PageResult<MesWmPackageLineRespVO>> getPackageLinePage(
                         @Valid MesWmPackageLinePageReqVO pageReqVO) {

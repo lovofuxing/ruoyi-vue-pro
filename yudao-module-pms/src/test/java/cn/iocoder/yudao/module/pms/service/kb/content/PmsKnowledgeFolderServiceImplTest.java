@@ -112,7 +112,6 @@ public class PmsKnowledgeFolderServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long folderId = folderService.createFolder(reqVO, userId);
-
         // 断言
         PmsKnowledgeFolderDO folder = folderMapper.selectById(folderId);
         assertEquals(library.getId(), folder.getLibraryId());
@@ -176,7 +175,6 @@ public class PmsKnowledgeFolderServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         folderService.moveFolder(reqVO, userId);
-
         // 断言
         Set<Long> folderIds = new HashSet<>(Arrays.asList(parent.getId(), child.getId()));
         Set<Long> documentIds = Collections.singleton(document.getId());
@@ -220,7 +218,6 @@ public class PmsKnowledgeFolderServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         folderService.deleteFolder(parentFolder.getId(), userId);
-
         // 断言
         assertEquals(-1, folderMapper.selectById(parentFolder.getId()).getStatus());
         assertEquals(-1, folderMapper.selectById(childFolder.getId()).getStatus());
@@ -228,8 +225,6 @@ public class PmsKnowledgeFolderServiceImplTest extends BaseDbUnitTest {
         assertEquals(-1, documentMapper.selectById(childDocument.getId()).getStatus());
         verify(memberService).validateLibraryReadable(library.getId(), userId);
     }
-
-    // ========== 随机对象 ==========
 
     private PmsKnowledgeLibraryDO randomLibraryDO() {
         return randomPojo(PmsKnowledgeLibraryDO.class, library -> library.setId(null).setName("测试知识库")

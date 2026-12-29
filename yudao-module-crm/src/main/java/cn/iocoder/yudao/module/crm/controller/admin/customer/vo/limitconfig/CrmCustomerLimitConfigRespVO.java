@@ -15,7 +15,7 @@ public class CrmCustomerLimitConfigRespVO {
     @Schema(description = "编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "27930")
     private Long id;
 
-    @Schema(description = "规则类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
+    @Schema(description = "规则类型，参见 CrmCustomerLimitConfigTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
     private Integer type;
 
     @Schema(description = "规则适用人群")
@@ -27,7 +27,7 @@ public class CrmCustomerLimitConfigRespVO {
     @Schema(description = "数量上限", requiredMode = Schema.RequiredMode.REQUIRED, example = "28384")
     private Integer maxCount;
 
-    @Schema(description = "成交客户是否占有拥有客户数")
+    @Schema(description = "成交客户是否占有拥有客户数", example = "true")
     private Boolean dealCountEnabled;
 
     @Schema(description = "规则适用人群名称")

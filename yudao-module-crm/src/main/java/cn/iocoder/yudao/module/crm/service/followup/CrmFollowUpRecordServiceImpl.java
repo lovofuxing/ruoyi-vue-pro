@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.crm.service.customer.CrmCustomerService;
 import cn.iocoder.yudao.module.crm.service.followup.bo.CrmFollowUpCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -40,7 +41,7 @@ import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.FOLLOW_UP_REC
 public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
 
     @Resource
-    private CrmFollowUpRecordMapper crmFollowUpRecordMapper;
+    private CrmFollowUpRecordMapper followUpRecordMapper;
 
     @Resource
     @Lazy // 延迟，避免循环依赖报错
@@ -66,7 +67,7 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
     public Long createFollowUpRecord(CrmFollowUpRecordSaveReqVO createReqVO) {
         // 1. 创建跟进记录
         CrmFollowUpRecordDO record = BeanUtils.toBean(createReqVO, CrmFollowUpRecordDO.class);
-        crmFollowUpRecordMapper.insert(record);
+        followUpRecordMapper.insert(record);
 
         // 2. 更新 bizId 对应的记录
         if (ObjUtil.equal(CrmBizTypeEnum.CRM_CUSTOMER.getType(), record.getBizType())) { // 更新客户跟进信息
@@ -97,11 +98,11 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
     }
 
     @Override
-    public void createFollowUpRecordList(List<CrmFollowUpCreateReqBO> list) {
-        if (CollUtil.isEmpty(list)) {
+    public void createFollowUpRecordList(List<CrmFollowUpCreateReqBO> createReqBOs) {
+        if (CollUtil.isEmpty(createReqBOs)) {
             return;
         }
-        crmFollowUpRecordMapper.insertBatch(BeanUtils.toBean(list, CrmFollowUpRecordDO.class));
+        followUpRecordMapper.insertBatch(BeanUtils.toBean(createReqBOs, CrmFollowUpRecordDO.class));
     }
 
     @Override
@@ -115,12 +116,12 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
         }
 
         // 2. 删除
-        crmFollowUpRecordMapper.deleteById(id);
+        followUpRecordMapper.deleteById(id);
     }
 
     @Override
     public void deleteFollowUpRecordByBiz(Integer bizType, Long bizId) {
-        crmFollowUpRecordMapper.deleteByBiz(bizType, bizId);
+        followUpRecordMapper.deleteByBiz(bizType, bizId);
     }
 
     /**
@@ -129,8 +130,9 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
      * @param id 跟进记录编号
      * @return 跟进记录
      */
-    private CrmFollowUpRecordDO validateFollowUpRecordExists(Long id) {
-        CrmFollowUpRecordDO followUpRecord = crmFollowUpRecordMapper.selectById(id);
+    @VisibleForTesting
+    CrmFollowUpRecordDO validateFollowUpRecordExists(Long id) {
+        CrmFollowUpRecordDO followUpRecord = followUpRecordMapper.selectById(id);
         if (followUpRecord == null) {
             throw exception(FOLLOW_UP_RECORD_NOT_EXISTS);
         }
@@ -139,18 +141,18 @@ public class CrmFollowUpRecordServiceImpl implements CrmFollowUpRecordService {
 
     @Override
     public CrmFollowUpRecordDO getFollowUpRecord(Long id) {
-        return crmFollowUpRecordMapper.selectById(id);
+        return followUpRecordMapper.selectById(id);
     }
 
     @Override
     @CrmPermission(bizTypeValue = "#pageReqVO.bizType", bizId = "#pageReqVO.bizId", level = CrmPermissionLevelEnum.READ)
     public PageResult<CrmFollowUpRecordDO> getFollowUpRecordPage(CrmFollowUpRecordPageReqVO pageReqVO) {
-        return crmFollowUpRecordMapper.selectPage(pageReqVO);
+        return followUpRecordMapper.selectPage(pageReqVO);
     }
 
     @Override
     public List<CrmFollowUpRecordDO> getFollowUpRecordListByBiz(Integer bizType, Collection<Long> bizIds) {
-        return crmFollowUpRecordMapper.selectListByBiz(bizType, bizIds);
+        return followUpRecordMapper.selectListByBiz(bizType, bizIds);
     }
 
 }

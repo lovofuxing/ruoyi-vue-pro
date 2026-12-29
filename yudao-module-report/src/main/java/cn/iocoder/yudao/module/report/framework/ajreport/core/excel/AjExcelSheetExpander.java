@@ -28,7 +28,22 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -735,7 +750,7 @@ public class AjExcelSheetExpander {
         // 1. 单元格格式：没有格式、常规或数值才写成数值
         JSONObject ct = v.get(KEY_CELL_TYPE) instanceof Map ? v.getJSONObject(KEY_CELL_TYPE) : null;
         String t = ct == null ? null : ct.getString("t");
-        if (t != null && !ObjectUtils.equalsAny(t, "g", "n", "u")) {
+        if (t != null && ObjectUtils.notEqualsAny(t, "g", "n", "u")) {
             return false;
         }
         // 2. 取数值：数字，或数值格式下的纯数字文本；最多 15 位有效数字，double 能准确表示（不溢出、不下溢、往返值不变）
@@ -771,7 +786,7 @@ public class AjExcelSheetExpander {
             }
         }
         v.put(KEY_VALUE, cellValue);
-        v.put(KEY_DISPLAY, StrUtil.isEmpty(fa) || "General".equalsIgnoreCase(fa) ? NumberToTextConverter.toText(value)
+        v.put(KEY_DISPLAY, StrUtil.isEmpty(fa) || StrUtil.equalsIgnoreCase("General", fa) ? NumberToTextConverter.toText(value)
                 : numberFormatter.formatRawCellContents(value, -1, fa));
         if (ct == null) {
             ct = new JSONObject();

@@ -107,7 +107,7 @@ public class FmsBalanceSheetServiceImpl implements FmsBalanceSheetService {
     @Resource
     private FmsFinanceParameterService financeParameterService;
     @Resource
-    @Lazy // 延迟加载，避免循环依赖
+    @Lazy // 延迟，避免循环依赖报错
     private FmsClosingPeriodService closingPeriodService;
 
     @Override
@@ -432,14 +432,14 @@ public class FmsBalanceSheetServiceImpl implements FmsBalanceSheetService {
         Integer fromPeriod = reportCommonService.parsePeriod(listReqVO.getStartMonth());
         Integer toPeriod = reportCommonService.parsePeriod(listReqVO.getEndMonth());
         Integer periodType = reportCommonService.getPeriodType(fromPeriod, toPeriod);
-        List<FmsBalanceSheetReportDO> reports = balanceSheetReportMapper.selectListByPeriod(
+        List<FmsBalanceSheetReportDO> reports = balanceSheetReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports) || CollUtil.isEmpty(configs)) {
             return reports;
         }
         // 2. 锁定账套后二次查询，避免并发首次查询重复生成期间快照
         accountSetService.lockAccountSet(listReqVO.getAccountSetId());
-        reports = balanceSheetReportMapper.selectListByPeriod(
+        reports = balanceSheetReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports)) {
             return reports;

@@ -17,7 +17,13 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +42,7 @@ public class MesDvCheckPlanSubjectController {
     private MesDvSubjectService subjectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建方案项目关联")
+    @Operation(summary = "新增方案项目关联")
     @PreAuthorize("@ss.hasPermission('mes:dv-check-plan:update')")
     public CommonResult<Long> createCheckPlanSubject(@Valid @RequestBody MesDvCheckPlanSubjectSaveReqVO createReqVO) {
         return success(checkPlanSubjectService.createCheckPlanSubject(createReqVO));
@@ -52,7 +58,7 @@ public class MesDvCheckPlanSubjectController {
     }
 
     @GetMapping("/list-by-plan")
-    @Operation(summary = "获得指定方案的项目列表")
+    @Operation(summary = "查询指定方案的项目列表")
     @Parameter(name = "planId", description = "方案编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:dv-check-plan:query')")
     public CommonResult<List<MesDvCheckPlanSubjectRespVO>> getCheckPlanSubjectListByPlan(

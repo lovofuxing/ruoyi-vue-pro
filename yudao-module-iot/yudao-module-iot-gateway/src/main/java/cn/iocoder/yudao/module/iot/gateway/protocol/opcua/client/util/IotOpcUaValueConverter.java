@@ -3,7 +3,15 @@ package cn.iocoder.yudao.module.iot.gateway.protocol.opcua.client.util;
 import cn.hutool.core.util.StrUtil;
 import org.eclipse.milo.opcua.stack.core.NodeIds;
 import org.eclipse.milo.opcua.stack.core.OpcUaDataType;
-import org.eclipse.milo.opcua.stack.core.types.builtin.*;
+import org.eclipse.milo.opcua.stack.core.types.builtin.ByteString;
+import org.eclipse.milo.opcua.stack.core.types.builtin.DateTime;
+import org.eclipse.milo.opcua.stack.core.types.builtin.ExpandedNodeId;
+import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText;
+import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
+import org.eclipse.milo.opcua.stack.core.types.builtin.QualifiedName;
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode;
+import org.eclipse.milo.opcua.stack.core.types.builtin.Variant;
+import org.eclipse.milo.opcua.stack.core.types.builtin.XmlElement;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.ULong;
@@ -14,7 +22,15 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.*;
 
@@ -23,7 +39,7 @@ import static org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.
  * <ul>
  *     <li>Boolean、String 原样；有符号整数 → int / long；UByte、UShort、UInteger → int / long；UInt64 → 十进制字符串；</li>
  *     <li>Float、Double 原样，NaN、±Inf 丢弃；DateTime → 毫秒；ByteString → Base64；</li>
- *     <li>LocalizedText → 文本；QualifiedName → 名称；Guid → 字符串；NodeId、ExpandedNodeId → 字符串格式；StatusCode → 数值；</li>
+ *     <li>LocalizedText → 文本；QualifiedName → 名称；Guid → 字符串；NodeId、ExpandedNodeId → 字符串格式；StatusCode → 数值；XmlElement → XML 片段；</li>
  *     <li>一维数组 → List（元素按以上规则转换，有元素不能转换时整组丢弃）；</li>
  *     <li>ExtensionObject、多维数组（Matrix）和其它类型 → 丢弃，由调用方告警。</li>
  * </ul>
@@ -213,7 +229,7 @@ public class IotOpcUaValueConverter {
         }
         if (value instanceof String) {
             String str = StrUtil.trim((String) value);
-            if ("true".equalsIgnoreCase(str) || "false".equalsIgnoreCase(str)) {
+            if (StrUtil.equalsIgnoreCase("true", str) || StrUtil.equalsIgnoreCase("false", str)) {
                 return Boolean.parseBoolean(str);
             }
         }
@@ -252,6 +268,9 @@ public class IotOpcUaValueConverter {
         return checkIntegerRange(stripped.toBigIntegerExact(), min, max, value);
     }
 
+    /**
+     * 校验整数在 [min, max] 范围内，超出时失败
+     */
     private static BigInteger checkIntegerRange(BigInteger integer, BigInteger min, BigInteger max, Object value) {
         if (integer.compareTo(min) < 0 || integer.compareTo(max) > 0) {
             throw new IllegalArgumentException(StrUtil.format("超出范围 [{}, {}]：{}", min, max, value));

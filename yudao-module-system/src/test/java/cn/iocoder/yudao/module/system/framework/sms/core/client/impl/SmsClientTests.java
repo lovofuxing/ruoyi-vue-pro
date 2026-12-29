@@ -21,7 +21,7 @@ public class SmsClientTests {
     // ========== 阿里云 ==========
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testAliyunSmsClient_getSmsTemplate() throws Throwable {
         SmsChannelProperties properties = new SmsChannelProperties()
                 .setApiKey(System.getenv("SMS_ALIYUN_ACCESS_KEY"))
@@ -29,6 +29,7 @@ public class SmsClientTests {
         AliyunSmsClient client = new AliyunSmsClient(properties);
         // 准备参数
         String apiTemplateId = "SMS_207945135";
+
         // 调用
         SmsTemplateRespDTO template = client.getSmsTemplate(apiTemplateId);
         // 打印结果
@@ -36,7 +37,7 @@ public class SmsClientTests {
     }
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testAliyunSmsClient_sendSms() throws Throwable {
         SmsChannelProperties properties = new SmsChannelProperties()
                 .setApiKey(System.getenv("SMS_ALIYUN_ACCESS_KEY"))
@@ -47,6 +48,7 @@ public class SmsClientTests {
         Long sendLogId = System.currentTimeMillis();
         String mobile = "15601691323";
         String apiTemplateId = "SMS_207945135";
+
         // 调用
         SmsSendRespDTO sendRespDTO = client.sendSms(sendLogId, mobile, apiTemplateId, ListUtil.of(new KeyValue<>("code", "1024")));
         // 打印结果
@@ -56,7 +58,7 @@ public class SmsClientTests {
     // ========== 腾讯云 ==========
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testTencentSmsClient_sendSms() throws Throwable {
         String sdkAppId = "1400500458";
         SmsChannelProperties properties = new SmsChannelProperties()
@@ -68,6 +70,7 @@ public class SmsClientTests {
         Long sendLogId = System.currentTimeMillis();
         String mobile = "15601691323";
         String apiTemplateId = "358212";
+
         // 调用
         SmsSendRespDTO sendRespDTO = client.sendSms(sendLogId, mobile, apiTemplateId, ListUtil.of(new KeyValue<>("code", "1024")));
         // 打印结果
@@ -75,7 +78,7 @@ public class SmsClientTests {
     }
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testTencentSmsClient_getSmsTemplate() throws Throwable {
         String sdkAppId = "1400500458";
         SmsChannelProperties properties = new SmsChannelProperties()
@@ -85,6 +88,7 @@ public class SmsClientTests {
         TencentSmsClient client = new TencentSmsClient(properties);
         // 准备参数
         String apiTemplateId = "358212";
+
         // 调用
         SmsTemplateRespDTO template = client.getSmsTemplate(apiTemplateId);
         // 打印结果
@@ -94,7 +98,7 @@ public class SmsClientTests {
     // ========== 华为云 ==========
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testHuaweiSmsClient_sendSms() throws Throwable {
         String sender = "x8824060312575";
         SmsChannelProperties properties = new SmsChannelProperties()
@@ -107,6 +111,7 @@ public class SmsClientTests {
         String mobile = "17321315478";
         String apiTemplateId = "3644cdab863546a3b718d488659a99ef";
         List<KeyValue<String, Object>> templateParams = ListUtil.of(new KeyValue<>("code", "1024"));
+
         // 调用
         SmsSendRespDTO smsSendRespDTO = client.sendSms(sendLogId, mobile, apiTemplateId, templateParams);
         // 打印结果
@@ -116,7 +121,7 @@ public class SmsClientTests {
     // ========== 七牛云 ==========
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testQiniuSmsClient_sendSms() throws Throwable {
         SmsChannelProperties properties = new SmsChannelProperties()
                 .setApiKey("SMS_QINIU_ACCESS_KEY")
@@ -127,6 +132,7 @@ public class SmsClientTests {
         String mobile = "17321315478";
         String apiTemplateId = "3644cdab863546a3b718d488659a99ef";
         List<KeyValue<String, Object>> templateParams = ListUtil.of(new KeyValue<>("code", "1122"));
+
         // 调用
         SmsSendRespDTO smsSendRespDTO = client.sendSms(sendLogId, mobile, apiTemplateId, templateParams);
         // 打印结果
@@ -134,7 +140,7 @@ public class SmsClientTests {
     }
 
     @Test
-    @Disabled
+    @Disabled("需要真实的短信平台账号，手动执行")
     public void testQiniuSmsClient_getSmsTemplate() throws Throwable {
         SmsChannelProperties properties = new SmsChannelProperties()
                 .setApiKey("SMS_QINIU_ACCESS_KEY")
@@ -142,6 +148,7 @@ public class SmsClientTests {
         QiniuSmsClient client = new QiniuSmsClient(properties);
         // 准备参数
         String apiTemplateId = "3644cdab863546a3b718d488659a99ef";
+
         // 调用
         SmsTemplateRespDTO template = client.getSmsTemplate(apiTemplateId);
         // 打印结果

@@ -50,8 +50,6 @@ public class AjScriptExecutorTest {
         assertEquals(AJ_SCRIPT_EXECUTE_ERROR.getCode(), ex.getCode());
     }
 
-    // ========== JS 数据转换 ==========
-
     @Test
     public void testTransformJs_returnInputList() {
         // 准备参数
@@ -60,7 +58,6 @@ public class AjScriptExecutorTest {
         // 调用
         // 同源默认模板：直接返回入参（Java List），原样使用
         List<JSONObject> result = executor.transformJs("function dataTransform(data){\n\treturn data;\n}", data);
-
         // 断言：返回的就是入参对象本身
         assertSame(data, result);
     }
@@ -75,7 +72,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, rows("[{\"a\":1},{\"a\":2}]"));
-
         // 断言：每一行都被脚本改写
         assertEquals(2, result.size());
         assertEquals(20, result.get(1).getIntValue("b"));
@@ -92,7 +88,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, rows("[{\"a\":1},{\"a\":2},{\"a\":3}]"));
-
         // 断言：脚本通过 Java.type 创建的对象被正确返回
         assertEquals(1, result.size());
         assertEquals(3, result.get(0).getIntValue("n"));
@@ -107,7 +102,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, rows("[{\"name\":\"a\"},{\"name\":\"b\"}]"));
-
         // 断言：JS 数组转成数据行，顺序与取值正确
         assertEquals(2, result.size());
         assertEquals("a", result.get(0).getString("name"));
@@ -126,7 +120,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, data);
-
         // 断言：原样返回的行仍是入参对象，字段不变
         assertEquals(2, result.size());
         assertSame(first, result.get(0));
@@ -157,7 +150,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         JSONObject row = executor.transformJs(script, rows("[]")).get(0);
-
         // 断言：按 length 逐个下标输出，空位、null、undefined 为 null，顺序不变；附加属性 note 不作为元素
         assertEquals("[1,null,null,\"x\"]", JsonUtils.toJsonString(row.get("a")));
         assertEquals("[null,{\"k\":1}]", JsonUtils.toJsonString(row.get("b")));
@@ -183,7 +175,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         JSONObject row = executor.transformJs(script, rows("[]")).get(0);
-
         // 断言：只有自身的可枚举属性，原型上的 inherited、不可枚举的 hidden 不混入；undefined 为 null
         JSONObject o = row.getJSONObject("o");
         assertEquals(Arrays.asList("own", "und"), new ArrayList<>(o.keySet()));
@@ -202,7 +193,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, data);
-
         // 断言：仍是入参列表；写入的 JS 值转成 JSON 数组、对象，字符串与另一行原样保留
         assertSame(data, result);
         assertEquals("[\"x\"]", JsonUtils.toJsonString(result.get(0).get("tags")));
@@ -231,7 +221,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformJs(script, data);
-
         // 断言：value 是数组 [1,2]，不是原帖的 {"0":1,"1":2}；其余字段不变
         assertEquals(1, result.size());
         JSONObject row = result.get(0);
@@ -260,6 +249,7 @@ public class AjScriptExecutorTest {
 
         // 上一个脚本的函数、变量不会残留：没有定义 dataTransform 时报错，而不是调用到上一个脚本的函数
         assertScriptError(() -> executor.transformJs("var x = 1;", rows("[]")));
+
         // 调用：再执行读取 leaked 的脚本
         List<JSONObject> result = executor.transformJs("function dataTransform(data){"
                 + " data.get(0).put('t', typeof leaked); return data; }", rows("[{}]"));
@@ -279,13 +269,14 @@ public class AjScriptExecutorTest {
     @Test
     public void testTransformJs_processImplDenied() {
         // 同源黑名单的第三个类：ClassFilter 拒绝，脚本文本里的类名也会被去掉
-        // 断言：三个黑名单类不暴露给脚本，普通类放行
+        // 调用，并断言：三个黑名单类不暴露给脚本，普通类放行
         assertFalse(AjScriptExecutor.isExposedToScripts("java.lang.ProcessImpl"));
         assertFalse(AjScriptExecutor.isExposedToScripts("java.lang.Runtime"));
         assertFalse(AjScriptExecutor.isExposedToScripts("java.lang.ProcessBuilder"));
         assertTrue(AjScriptExecutor.isExposedToScripts("java.util.ArrayList"));
         // 断言：脚本文本中的类名被过滤掉
         assertEquals("Java.type('')", AjScriptExecutor.filter("Java.type('java.lang.ProcessImpl')"));
+
         // 调用，并断言异常：访问 ProcessImpl 被拒绝（字符串拼接与直接书写两种写法）
         assertScriptError(() -> executor.transformJs("function dataTransform(data){"
                 + " Java.type('java.lang.Process' + 'Impl'); return data; }", rows("[]")));
@@ -302,8 +293,6 @@ public class AjScriptExecutorTest {
         assertEquals("org.openjdk.nashorn.api.scripting.NashornScriptEngine", engine.getClass().getName());
     }
 
-    // ========== JS 参数校验 ==========
-
     @Test
     public void testValidateParam_fullParamObject() {
         // 准备参数
@@ -311,8 +300,10 @@ public class AjScriptExecutorTest {
         String script = "function verification(data){ return data.paramName + ':' + data.sampleItem + ':' + data.setCode"
                 + " + ':' + data.requiredFlag + ':' + data.orderNum + ':' + data.paramDesc + ':' + data.paramType; }";
 
-        // 调用，并断言：脚本读到参数对象的各个字段
-        assertEquals("orderNo:A1:set1:1:3:订单号:String", executor.validateParam(script, verificationParam("A1")));
+        // 调用
+        Object result = executor.validateParam(script, verificationParam("A1"));
+        // 断言：脚本读到参数对象的各个字段
+        assertEquals("orderNo:A1:set1:1:3:订单号:String", result);
     }
 
     @Test
@@ -320,16 +311,18 @@ public class AjScriptExecutorTest {
         // 入参的 setter 是链式的（返回 this）：脚本里给属性赋值仍然生效，同源 DataSetParamDto 的写法
         // 准备参数
         AjScriptExecutor.VerificationParam param = verificationParam("a1");
-        // 调用，并断言：脚本修改 sampleItem 后返回新值
-        assertEquals("A1", executor.validateParam("function verification(data){ data.sampleItem = data.sampleItem.toUpperCase();"
-                + " return data.sampleItem; }", param));
+
+        // 调用
+        Object result = executor.validateParam("function verification(data){ data.sampleItem = data.sampleItem.toUpperCase();" + " return data.sampleItem; }", param);
+        // 断言：脚本修改 sampleItem 后返回新值
+        assertEquals("A1", result);
         // 断言：入参对象本身的属性也被修改
         assertEquals("A1", param.getSampleItem());
     }
 
     @Test
     public void testValidateParam_resultTypes() {
-        // 调用，并断言：以下按返回值类型逐类验证
+        // 以下按返回值类型逐类验证
         // 布尔原样返回
         assertEquals(true, executor.validateParam("function verification(data){ return data.sampleItem == 'ok'; }",
                 verificationParam("ok")));
@@ -352,8 +345,6 @@ public class AjScriptExecutorTest {
         assertScriptError(() -> executor.validateParam("var a = 1;", verificationParam("")));
     }
 
-    // ========== Groovy ==========
-
     /**
      * 前端新建脚本的模板：新接口 AjGroovyHandler、Fastjson2 的 JSONObject
      */
@@ -373,7 +364,6 @@ public class AjScriptExecutorTest {
     public void testTransformGroovy_templateScript() {
         // 调用
         List<JSONObject> result = executor.transformGroovy(GROOVY_TEMPLATE, rows("[{\"a\":1},{\"a\":5}]"));
-
         // 断言：模板脚本能编译执行
         assertEquals(2, result.get(0).getIntValue("g"));
         assertEquals(6, result.get(1).getIntValue("g"));
@@ -383,7 +373,7 @@ public class AjScriptExecutorTest {
 
     @Test
     public void testTransformGroovy_createdRowInTransformParams() {
-        // 准备参数：前置处理的脚本自己构造新行返回
+        // 前置处理的脚本自己构造新行返回
         String script = "package com;\n\n"
                 + "import com.alibaba.fastjson2.JSONObject;\n"
                 + "import cn.iocoder.yudao.module.report.framework.ajreport.core.script.AjGroovyHandler;\n\n"
@@ -395,7 +385,7 @@ public class AjScriptExecutorTest {
                 + "    }\n"
                 + "}";
 
-        // 调用，并断言：返回的行作为改写后的参数
+        // 返回的行作为改写后的参数
         assertEquals(Collections.singletonMap("label", "created"),
                 executor.transformParams(true, script, Collections.singletonMap("label", "input")));
     }
@@ -418,7 +408,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformGroovy(script, data);
-
         // 断言：直接拿到 Fastjson2 的行，原样返回时仍是入参
         assertSame(data, result);
         assertTrue(result.get(0).getBooleanValue("native"));
@@ -426,7 +415,7 @@ public class AjScriptExecutorTest {
 
     @Test
     public void testTransformGroovy_returnNull() {
-        // 调用，并断言：返回 null 时为 null（由调用方按空数据处理）
+        // 返回 null 时为 null（由调用方按空数据处理）
         String handler = "import " + AjGroovyHandler.class.getName() + "\n";
         assertNull(executor.transformGroovy(handler + "class N implements AjGroovyHandler { List transform(List d) { null } }",
                 rows("[{\"a\":1}]")));
@@ -447,7 +436,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         List<JSONObject> result = executor.transformGroovy(script, rows("[{},{}]"));
-
         // 断言：脚本在本进程执行，能使用 Java 类
         assertEquals(1, result.size());
         assertEquals(2, result.get(0).getIntValue("n"));
@@ -459,14 +447,15 @@ public class AjScriptExecutorTest {
         // 准备参数
         List<JSONObject> data = rows("[{\"a\":1}]");
 
-        // 调用，并断言：脚本不是处理器时原样返回入参
-        assertSame(data, executor.transformGroovy("class NotHandler { def x = 1 }", data));
+        // 调用
+        List<JSONObject> result = executor.transformGroovy("class NotHandler { def x = 1 }", data);
+        // 断言：脚本不是处理器时原样返回入参
+        assertSame(data, result);
     }
 
     @Test
     public void testTransformGroovy_errors() {
-        // 调用，并断言异常
-        // 编译失败
+        // 调用，并断言异常：编译失败
         assertScriptError(() -> executor.transformGroovy("class Broken implements {", rows("[]")));
         // 执行失败
         assertScriptError(() -> executor.transformGroovy("import " + AjGroovyHandler.class.getName() + "\n"
@@ -485,8 +474,10 @@ public class AjScriptExecutorTest {
                 + "  }\n"
                 + "}";
 
-        // 调用，并断言：新接口的处理器被编译并执行
-        assertEquals("ajhandler", executor.transformGroovy(script, rows("[{\"a\":1}]")).get(0).getString("tag"));
+        // 调用
+        String result = executor.transformGroovy(script, rows("[{\"a\":1}]")).get(0).getString("tag");
+        // 断言：新接口的处理器被编译并执行
+        assertEquals("ajhandler", result);
     }
 
     @Test
@@ -495,6 +486,7 @@ public class AjScriptExecutorTest {
         // 准备参数：通过反射取出脚本编译缓存
         Map<String, Class<?>> cache = (Map<String, Class<?>>) ReflectionTestUtils.getField(executor, "groovyClassCache");
         String first = "class Cached0 { }";
+
         // 调用：首次执行，编译并放入缓存
         executor.transformGroovy(first, rows("[]"));
         Class<?> firstClass = cache.get(first);
@@ -517,18 +509,18 @@ public class AjScriptExecutorTest {
 
     @Test
     public void testToRows_andBrief() {
-        // 调用，并断言：toRows 按键顺序取出各行
+        // toRows 按键顺序取出各行
         assertEquals(Arrays.asList("a", "b"), Arrays.asList(
                 AjScriptExecutor.toRows(JSON.parseObject("{\"0\":{\"k\":\"a\"},\"1\":{\"k\":\"b\"}}")).get(0).getString("k"),
                 AjScriptExecutor.toRows(JSON.parseObject("{\"0\":{\"k\":\"a\"},\"1\":{\"k\":\"b\"}}")).get(1).getString("k")));
+
         // 调用，并断言异常：入参不是 JSON 对象
         assertThrows(IllegalArgumentException.class, () -> AjScriptExecutor.toRows("x"));
-        // 调用，并断言：brief 取最内层异常信息并去掉换行，无信息时取异常类名
+        // 断言
+        // brief 取最内层异常信息并去掉换行，无信息时取异常类名
         assertEquals("inner msg", AjScriptExecutor.brief(new RuntimeException("outer", new IllegalStateException("inner\n msg"))));
         assertEquals("IllegalStateException", AjScriptExecutor.brief(new IllegalStateException()));
     }
-
-    // ========== 前置处理 ==========
 
     private static Map<String, Object> params(Object... kv) {
         Map<String, Object> map = new LinkedHashMap<>();
@@ -550,7 +542,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         Map<String, Object> result = executor.transformParams(false, script, input);
-
         // 断言：JS 数组转成 List；undefined 为 null；入参不被修改
         assertEquals("AX", result.get("status"));
         assertEquals(Arrays.asList(1, "2"), result.get("ids"));
@@ -567,8 +558,10 @@ public class AjScriptExecutorTest {
                 + "  List<JSONObject> transform(List<JSONObject> data) { data[0].put('status', data[0].getString('status') + 'G'); data }\n"
                 + "}";
 
-        // 调用，并断言
-        assertEquals("AG", executor.transformParams(true, script, params("status", "A")).get("status"));
+        // 调用
+        Object result = executor.transformParams(true, script, params("status", "A")).get("status");
+        // 断言
+        assertEquals("AG", result);
     }
 
     @Test
@@ -584,7 +577,6 @@ public class AjScriptExecutorTest {
 
         // 调用
         Map<String, Object> result = executor.transformParams(true, script, params());
-
         // 断言
         assertEquals(Arrays.asList(1, 2), result.get("ids"));
         assertEquals(Arrays.asList("a", "b"), result.get("names"));
@@ -592,11 +584,11 @@ public class AjScriptExecutorTest {
 
     @Test
     public void testToParamValue_arrays() {
-        // 调用，并断言：基本类型数组、Object[] 转成 List
+        // 基本类型数组、Object[] 转成 List
         assertEquals(Arrays.asList(1L, 2L), AjScriptExecutor.toParamValue(new long[]{1L, 2L}));
         assertEquals(Arrays.asList(true, false), AjScriptExecutor.toParamValue(new boolean[]{true, false}));
         assertEquals(Arrays.asList("a", null), AjScriptExecutor.toParamValue(new Object[]{"a", null}));
-        // 调用，并断言：嵌套数组（含基本类型数组的数组）、对象数组不是简单值的数组
+        // 嵌套数组（含基本类型数组的数组）、对象数组不是简单值的数组
         assertFalse(AjScriptExecutor.toParamValue(new int[][]{{1}}) instanceof List);
         assertFalse(AjScriptExecutor.toParamValue(new Object[]{new int[]{1}}) instanceof List);
         assertFalse(AjScriptExecutor.toParamValue(Collections.singletonList(Collections.singletonList(1))) instanceof List);
@@ -605,9 +597,10 @@ public class AjScriptExecutorTest {
 
     @Test
     public void testTransformParams_emptyResultKeepsParams() {
-        // 调用，并断言：没有返回行时参数不变
+        // 调用
         Map<String, Object> result = executor.transformParams(false, "function dataTransform(data) { return []; }",
                 params("status", "A"));
+        // 断言：没有返回行时参数不变
         assertEquals(Collections.singletonMap("status", "A"), result);
     }
 
@@ -616,10 +609,13 @@ public class AjScriptExecutorTest {
         // 调用，并断言异常：对象、嵌套数组不是简单值
         ServiceException ex = assertThrows(ServiceException.class, () -> executor.transformParams(false,
                 "function dataTransform(data) { data[0].o = {a: 1}; return data; }", params()));
+        // 断言
         assertEquals(AJ_SCRIPT_EXECUTE_ERROR.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("o"));
-        assertThrows(ServiceException.class, () -> executor.transformParams(false,
+        ex = assertThrows(ServiceException.class, () -> executor.transformParams(false,
                 "function dataTransform(data) { data[0].o = [[1]]; return data; }", params()));
+        assertEquals(AJ_SCRIPT_EXECUTE_ERROR.getCode(), ex.getCode());
+        assertTrue(ex.getMessage().contains("o"));
     }
 
 }

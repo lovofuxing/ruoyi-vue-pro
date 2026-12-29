@@ -6,6 +6,7 @@ import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
@@ -18,7 +19,7 @@ public class MpMessagePageReqVO extends PageParam {
     @NotNull(message = "公众号账号的编号不能为空")
     private Long accountId;
 
-    @Schema(description = "消息类型 参见 WxConsts.XmlMsgType 枚举", example = "text")
+    @Schema(description = "消息类型，参见 WxConsts.XmlMsgType 枚举", example = "text")
     private String type;
 
     @Schema(description = "公众号粉丝标识", example = "o6_bmjrPTlm6_2sgVt7hMZOPfL2M")
@@ -29,6 +30,7 @@ public class MpMessagePageReqVO extends PageParam {
 
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     @Schema(description = "创建时间")
+    @Size(min = 2, max = 2, message = "创建时间范围格式不正确")
     private LocalDateTime[] createTime;
 
 }

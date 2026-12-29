@@ -15,7 +15,11 @@ import cn.iocoder.yudao.module.trade.framework.delivery.core.client.dto.kdniao.K
 import cn.iocoder.yudao.module.trade.framework.delivery.core.client.dto.kdniao.KdNiaoExpressQueryRespDTO;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
@@ -84,6 +88,7 @@ public class KdNiaoExpressClient implements ExpressClient {
      * @param respClass 对应请求的响应 class
      * @param <Req> 每个请求的请求结构 Req DTO
      * @param <Resp> 每个请求的响应结构 Resp DTO
+     * @return 响应结果
      */
     private <Req, Resp> Resp httpRequest(String url, String requestType, Req req, Class<Resp> respClass) {
         // 请求头
@@ -118,6 +123,7 @@ public class KdNiaoExpressClient implements ExpressClient {
      *
      * @param reqData 请求实体
      * @param apiKey  api Key
+     * @return 请求签名
      */
     private String generateDataSign(String reqData, String apiKey) {
         String plainText = String.format("%s%s", reqData, apiKey);

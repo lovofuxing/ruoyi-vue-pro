@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.crm.service.contact;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.crm.controller.admin.contact.vo.CrmContactBusinessReqVO;
@@ -21,6 +22,7 @@ import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -124,7 +126,8 @@ public class CrmContactServiceImpl implements CrmContactService {
      *
      * @param saveReqVO 新增/修改请求 VO
      */
-    private void validateRelationDataExists(CrmContactSaveReqVO saveReqVO) {
+    @VisibleForTesting
+    void validateRelationDataExists(CrmContactSaveReqVO saveReqVO) {
         // 1. 校验客户
         if (saveReqVO.getCustomerId() != null && customerService.getCustomer(saveReqVO.getCustomerId()) == null) {
             customerService.validateCustomer(saveReqVO.getCustomerId());
@@ -160,7 +163,7 @@ public class CrmContactServiceImpl implements CrmContactService {
         contactMapper.deleteById(id);
 
         // 3.1 删除商机关联
-        contactBusinessService.deleteContactBusinessByContactId(id);
+        contactBusinessService.deleteContactBusinessListByContactId(id);
         // 3.2 删除数据权限
         permissionService.deletePermissionByBiz(CrmBizTypeEnum.CRM_CONTACT.getType(), id);
 
@@ -174,7 +177,8 @@ public class CrmContactServiceImpl implements CrmContactService {
      * @param id 联系人编号
      * @return 联系人
      */
-    private CrmContactDO validateContactExists(Long id) {
+    @VisibleForTesting
+    CrmContactDO validateContactExists(Long id) {
         CrmContactDO contact = contactMapper.selectById(id);
         if (contact == null) {
             throw exception(CONTACT_NOT_EXISTS);
@@ -204,20 +208,20 @@ public class CrmContactServiceImpl implements CrmContactService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CUSTOMER, bizId = "#customerId", level = CrmPermissionLevelEnum.OWNER)
-    public void updateContactOwnerUserIdByCustomerId(Long customerId, Long ownerUserId) {
+    public void updateContactListOwnerUserIdByCustomerId(Long customerId, Long ownerUserId) {
         // 1. 校验存在
         List<CrmContactDO> contacts = contactMapper.selectListByCustomerId(customerId);
         if (CollUtil.isEmpty(contacts)) {
             return;
         }
-        int count = contactMapper.updateOwnerUserIdByCustomerId(customerId, ownerUserId);
+        int count = contactMapper.updateListOwnerUserIdByCustomerId(customerId, ownerUserId);
         if (count == 0) {
             throw exception(CONTACT_UPDATE_OWNER_USER_FAIL);
         }
 
         // 2. 记录操作日志
         for (CrmContactDO contact : contacts) {
-            receiveContactLog(contact, ownerUserId);
+            getSelf().receiveContactLog(contact, ownerUserId);
         }
     }
 
@@ -280,9 +284,9 @@ public class CrmContactServiceImpl implements CrmContactService {
 
     @Override
     public List<CrmContactDO> getContactList(Long userId) {
-        CrmContactPageReqVO reqVO = new CrmContactPageReqVO();
-        reqVO.setPageSize(PAGE_SIZE_NONE); // 不分页
-        return contactMapper.selectPage(reqVO, userId).getList();
+        CrmContactPageReqVO pageReqVO = new CrmContactPageReqVO();
+        pageReqVO.setPageSize(PAGE_SIZE_NONE); // 不分页
+        return contactMapper.selectPage(pageReqVO, userId).getList();
     }
 
     @Override
@@ -291,19 +295,21 @@ public class CrmContactServiceImpl implements CrmContactService {
     }
 
     @Override
-    @CrmPermission(bizType = CrmBizTypeEnum.CRM_CUSTOMER, bizId = "#pageVO.customerId", level = CrmPermissionLevelEnum.READ)
-    public PageResult<CrmContactDO> getContactPageByCustomerId(CrmContactPageReqVO pageVO) {
-        return contactMapper.selectPageByCustomerId(pageVO);
+    @CrmPermission(bizType = CrmBizTypeEnum.CRM_CUSTOMER, bizId = "#pageReqVO.customerId", level = CrmPermissionLevelEnum.READ)
+    public PageResult<CrmContactDO> getContactPageByCustomerId(CrmContactPageReqVO pageReqVO) {
+        return contactMapper.selectPageByCustomerId(pageReqVO);
     }
 
     @Override
-    @CrmPermission(bizType = CrmBizTypeEnum.CRM_BUSINESS, bizId = "#pageVO.businessId", level = CrmPermissionLevelEnum.READ)
-    public PageResult<CrmContactDO> getContactPageByBusinessId(CrmContactPageReqVO pageVO) {
-        List<CrmContactBusinessDO> contactBusinessList = contactBusinessService.getContactBusinessListByBusinessId(pageVO.getBusinessId());
+    @CrmPermission(bizType = CrmBizTypeEnum.CRM_BUSINESS, bizId = "#pageReqVO.businessId", level = CrmPermissionLevelEnum.READ)
+    public PageResult<CrmContactDO> getContactPageByBusinessId(CrmContactPageReqVO pageReqVO) {
+        // 1. 查询关联的联系人编号
+        List<CrmContactBusinessDO> contactBusinessList = contactBusinessService.getContactBusinessListByBusinessId(pageReqVO.getBusinessId());
         if (CollUtil.isEmpty(contactBusinessList)) {
             return PageResult.empty();
         }
-        return contactMapper.selectPageByIds(pageVO, convertSet(contactBusinessList, CrmContactBusinessDO::getContactId));
+        // 2. 查询联系人分页
+        return contactMapper.selectPageByIds(pageReqVO, convertSet(contactBusinessList, CrmContactBusinessDO::getContactId));
     }
 
     @Override
@@ -320,6 +326,15 @@ public class CrmContactServiceImpl implements CrmContactService {
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CUSTOMER, bizId = "#customerId", level = CrmPermissionLevelEnum.READ)
     public List<CrmContactDO> getContactListByCustomerId(Long customerId) {
         return contactMapper.selectListByCustomerId(customerId);
+    }
+
+    /**
+     * 获得自身的代理对象，解决 AOP 生效问题
+     *
+     * @return 自己
+     */
+    private CrmContactServiceImpl getSelf() {
+        return SpringUtil.getBean(getClass());
     }
 
 }

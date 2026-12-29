@@ -21,7 +21,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -40,7 +47,7 @@ public class MesProRouteController {
     private MesProRouteService routeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建工艺路线")
+    @Operation(summary = "新增工艺路线")
     @PreAuthorize("@ss.hasPermission('mes:pro-route:create')")
     public CommonResult<Long> createRoute(@Valid @RequestBody MesProRouteSaveReqVO createReqVO) {
         return success(routeService.createRoute(createReqVO));
@@ -77,7 +84,7 @@ public class MesProRouteController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得工艺路线")
+    @Operation(summary = "查询工艺路线")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:pro-route:query')")
     public CommonResult<MesProRouteRespVO> getRoute(@RequestParam("id") Long id) {
@@ -86,7 +93,7 @@ public class MesProRouteController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得工艺路线分页")
+    @Operation(summary = "查询工艺路线分页")
     @PreAuthorize("@ss.hasPermission('mes:pro-route:query')")
     public CommonResult<PageResult<MesProRouteRespVO>> getRoutePage(@Valid MesProRoutePageReqVO pageReqVO) {
         PageResult<MesProRouteDO> pageResult = routeService.getRoutePage(pageReqVO);
@@ -94,8 +101,8 @@ public class MesProRouteController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得工艺路线精简列表", description = "只包含被开启的工艺路线，主要用于前端的下拉选项")
-    public CommonResult<List<MesProRouteRespVO>> getRouteSimpleList() {
+    @Operation(summary = "查询工艺路线精简列表", description = "只包含被开启的工艺路线，主要用于前端的下拉选项")
+    public CommonResult<List<MesProRouteRespVO>> getSimpleRouteList() {
         List<MesProRouteDO> list = routeService.getRouteListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(convertList(list, route -> new MesProRouteRespVO()
                 .setId(route.getId()).setName(route.getName()).setCode(route.getCode())));

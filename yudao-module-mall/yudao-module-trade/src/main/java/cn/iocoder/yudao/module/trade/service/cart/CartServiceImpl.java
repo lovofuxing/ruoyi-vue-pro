@@ -1,12 +1,19 @@
 package cn.iocoder.yudao.module.trade.service.cart;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.product.api.sku.ProductSkuApi;
 import cn.iocoder.yudao.module.product.api.sku.dto.ProductSkuRespDTO;
 import cn.iocoder.yudao.module.product.api.spu.ProductSpuApi;
 import cn.iocoder.yudao.module.product.api.spu.dto.ProductSpuRespDTO;
-import cn.iocoder.yudao.module.trade.controller.app.cart.vo.*;
-import cn.iocoder.yudao.module.trade.convert.cart.TradeCartConvert;
+import cn.iocoder.yudao.module.product.enums.spu.ProductSpuStatusEnum;
+import cn.iocoder.yudao.module.trade.controller.app.base.vo.sku.AppProductSkuBaseRespVO;
+import cn.iocoder.yudao.module.trade.controller.app.base.vo.spu.AppProductSpuBaseRespVO;
+import cn.iocoder.yudao.module.trade.controller.app.cart.vo.AppCartAddReqVO;
+import cn.iocoder.yudao.module.trade.controller.app.cart.vo.AppCartListRespVO;
+import cn.iocoder.yudao.module.trade.controller.app.cart.vo.AppCartResetReqVO;
+import cn.iocoder.yudao.module.trade.controller.app.cart.vo.AppCartUpdateCountReqVO;
+import cn.iocoder.yudao.module.trade.controller.app.cart.vo.AppCartUpdateSelectedReqVO;
 import cn.iocoder.yudao.module.trade.dal.dataobject.cart.CartDO;
 import cn.iocoder.yudao.module.trade.dal.mysql.cart.CartMapper;
 import org.springframework.stereotype.Service;
@@ -14,9 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_STOCK_NOT_ENOUGH;
@@ -44,7 +58,7 @@ public class CartServiceImpl implements CartService {
 
     @Override
     public Long addCart(Long userId, AppCartAddReqVO addReqVO) {
-        // 查询 TradeCartDO
+        // 查询 CartDO
         CartDO cart = cartMapper.selectByUserIdAndSkuId(userId, addReqVO.getSkuId());
         // 校验 SKU：已存在时，按合并后的数量校验库存 https://github.com/YunaiV/ruoyi-vue-pro/issues/1267
         Integer count = cart != null ? cart.getCount() + addReqVO.getCount() : addReqVO.getCount();
@@ -65,18 +79,18 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public void updateCartCount(Long userId, AppCartUpdateCountReqVO updateReqVO) {
-        // 校验 TradeCartDO 存在
-        CartDO cart = cartMapper.selectByIdAndUserId(updateReqVO.getId(), userId);
+    public void updateCartCount(Long userId, AppCartUpdateCountReqVO updateCountReqVO) {
+        // 校验 CartDO 存在
+        CartDO cart = cartMapper.selectByIdAndUserId(updateCountReqVO.getId(), userId);
         if (cart == null) {
             throw exception(CARD_ITEM_NOT_FOUND);
         }
         // 校验商品 SKU
-        checkProductSku(cart.getSkuId(), updateReqVO.getCount());
+        checkProductSku(cart.getSkuId(), updateCountReqVO.getCount());
 
         // 更新数量
         cartMapper.updateById(new CartDO().setId(cart.getId())
-                .setCount(updateReqVO.getCount()));
+                .setCount(updateCountReqVO.getCount()));
     }
 
     @Override
@@ -114,7 +128,7 @@ public class CartServiceImpl implements CartService {
      */
     @Override
     public void deleteCartList(Long userId, Collection<Long> ids) {
-        // 查询 TradeCartDO 列表
+        // 查询 CartDO 列表
         List<CartDO> carts = cartMapper.selectListByIdsAndUserId(ids, userId);
         if (CollUtil.isEmpty(carts)) {
             return;
@@ -134,7 +148,7 @@ public class CartServiceImpl implements CartService {
         // 获得购物车的商品
         List<CartDO> carts = cartMapper.selectListByUserId(userId);
         carts.sort(Comparator.comparing(CartDO::getId).reversed());
-        // 如果未空，则返回空结果
+        // 如果为空，则返回空结果
         if (CollUtil.isEmpty(carts)) {
             return new AppCartListRespVO().setValidList(emptyList())
                     .setInvalidList(emptyList());
@@ -149,7 +163,7 @@ public class CartServiceImpl implements CartService {
         deleteCartListIfSpuDeleted(carts, spus);
 
         // 拼接数据
-        return TradeCartConvert.INSTANCE.convertList(carts, spus, skus);
+        return buildCartList(carts, spus, skus);
     }
 
     @Override
@@ -158,6 +172,40 @@ public class CartServiceImpl implements CartService {
             return Collections.emptyList();
         }
         return cartMapper.selectListByIdsAndUserId(ids, userId);
+    }
+
+    /**
+     * 构建购物车列表，按 SPU 状态与库存拆成有效、无效两组，组内保持购物项原顺序
+     *
+     * @param carts 购物项列表
+     * @param spus  SPU 列表
+     * @param skus  SKU 列表
+     * @return 购物车列表
+     */
+    private AppCartListRespVO buildCartList(List<CartDO> carts,
+                                            List<ProductSpuRespDTO> spus, List<ProductSkuRespDTO> skus) {
+        Map<Long, ProductSpuRespDTO> spuMap = convertMap(spus, ProductSpuRespDTO::getId);
+        Map<Long, ProductSkuRespDTO> skuMap = convertMap(skus, ProductSkuRespDTO::getId);
+        // 遍历，开始转换
+        List<AppCartListRespVO.Cart> validList = new ArrayList<>(carts.size());
+        List<AppCartListRespVO.Cart> invalidList = new ArrayList<>();
+        carts.forEach(cart -> {
+            AppCartListRespVO.Cart cartVO = new AppCartListRespVO.Cart();
+            cartVO.setId(cart.getId()).setCount(cart.getCount()).setSelected(cart.getSelected());
+            ProductSpuRespDTO spu = spuMap.get(cart.getSpuId());
+            ProductSkuRespDTO sku = skuMap.get(cart.getSkuId());
+            cartVO.setSpu(BeanUtils.toBean(spu, AppProductSpuBaseRespVO.class))
+                    .setSku(BeanUtils.toBean(sku, AppProductSkuBaseRespVO.class));
+            // 如果 SPU 不存在，或者下架，或者库存不足，说明是无效的
+            if (spu == null
+                || !ProductSpuStatusEnum.isEnable(spu.getStatus())
+                || spu.getStock() <= 0) {
+                invalidList.add(cartVO);
+            } else {
+                validList.add(cartVO);
+            }
+        });
+        return new AppCartListRespVO().setValidList(validList).setInvalidList(invalidList);
     }
 
     /**

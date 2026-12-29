@@ -3,8 +3,12 @@ package cn.iocoder.yudao.module.promotion.controller.admin.seckill;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.*;
-import cn.iocoder.yudao.module.promotion.convert.seckill.SeckillConfigConvert;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.SeckillConfigPageReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.SeckillConfigRespVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.SeckillConfigSaveReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.SeckillConfigSimpleRespVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.config.SeckillConfigUpdateStatusReqVO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillConfigDO;
 import cn.iocoder.yudao.module.promotion.service.seckill.SeckillConfigService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,7 +16,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -30,24 +41,24 @@ public class SeckillConfigController {
     private SeckillConfigService seckillConfigService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建秒杀时段")
+    @Operation(summary = "新增秒杀时段")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:create')")
-    public CommonResult<Long> createSeckillConfig(@Valid @RequestBody SeckillConfigCreateReqVO createReqVO) {
+    public CommonResult<Long> createSeckillConfig(@Valid @RequestBody SeckillConfigSaveReqVO createReqVO) {
         return success(seckillConfigService.createSeckillConfig(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新秒杀时段")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:update')")
-    public CommonResult<Boolean> updateSeckillConfig(@Valid @RequestBody SeckillConfigUpdateReqVO updateReqVO) {
+    public CommonResult<Boolean> updateSeckillConfig(@Valid @RequestBody SeckillConfigSaveReqVO updateReqVO) {
         seckillConfigService.updateSeckillConfig(updateReqVO);
         return success(true);
     }
 
     @PutMapping("/update-status")
-    @Operation(summary = "修改时段配置状态")
+    @Operation(summary = "更新秒杀时段状态")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:update')")
-    public CommonResult<Boolean> updateSeckillConfigStatus(@Valid @RequestBody SeckillConfigUpdateStatusReqVo reqVO) {
+    public CommonResult<Boolean> updateSeckillConfigStatus(@Valid @RequestBody SeckillConfigUpdateStatusReqVO reqVO) {
         seckillConfigService.updateSeckillConfigStatus(reqVO.getId(), reqVO.getStatus());
         return success(true);
     }
@@ -62,36 +73,36 @@ public class SeckillConfigController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得秒杀时段")
+    @Operation(summary = "查询秒杀时段")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:query')")
     public CommonResult<SeckillConfigRespVO> getSeckillConfig(@RequestParam("id") Long id) {
         SeckillConfigDO seckillConfig = seckillConfigService.getSeckillConfig(id);
-        return success(SeckillConfigConvert.INSTANCE.convert(seckillConfig));
+        return success(BeanUtils.toBean(seckillConfig, SeckillConfigRespVO.class));
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得所有秒杀时段列表")
+    @Operation(summary = "查询秒杀时段列表")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:query')")
     public CommonResult<List<SeckillConfigRespVO>> getSeckillConfigList() {
         List<SeckillConfigDO> list = seckillConfigService.getSeckillConfigList();
-        return success(SeckillConfigConvert.INSTANCE.convertList(list));
+        return success(BeanUtils.toBean(list, SeckillConfigRespVO.class));
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得所有开启状态的秒杀时段精简列表", description = "主要用于前端的下拉选项")
-    public CommonResult<List<SeckillConfigSimpleRespVO>> getSeckillConfigSimpleList() {
+    @Operation(summary = "查询秒杀时段精简列表", description = "只包含开启的时段，主要用于前端的下拉选项")
+    public CommonResult<List<SeckillConfigSimpleRespVO>> getSimpleSeckillConfigList() {
         List<SeckillConfigDO> list = seckillConfigService.getSeckillConfigListByStatus(
                 CommonStatusEnum.ENABLE.getStatus());
-        return success(SeckillConfigConvert.INSTANCE.convertList1(list));
+        return success(BeanUtils.toBean(list, SeckillConfigSimpleRespVO.class));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得秒杀时间段分页")
+    @Operation(summary = "查询秒杀时段分页")
     @PreAuthorize("@ss.hasPermission('promotion:seckill-config:query')")
-    public CommonResult<PageResult<SeckillConfigRespVO>> getSeckillActivityPage(@Valid SeckillConfigPageReqVO pageVO) {
-        PageResult<SeckillConfigDO> pageResult = seckillConfigService.getSeckillConfigPage(pageVO);
-        return success(SeckillConfigConvert.INSTANCE.convertPage(pageResult));
+    public CommonResult<PageResult<SeckillConfigRespVO>> getSeckillConfigPage(@Valid SeckillConfigPageReqVO pageReqVO) {
+        PageResult<SeckillConfigDO> pageResult = seckillConfigService.getSeckillConfigPage(pageReqVO);
+        return success(BeanUtils.toBean(pageResult, SeckillConfigRespVO.class));
     }
 
 }

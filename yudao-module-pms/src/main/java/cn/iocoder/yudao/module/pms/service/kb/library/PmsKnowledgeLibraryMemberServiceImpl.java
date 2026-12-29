@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -312,7 +313,8 @@ public class PmsKnowledgeLibraryMemberServiceImpl implements PmsKnowledgeLibrary
      * @param libraryId 知识库编号
      * @return 知识库
      */
-    private PmsKnowledgeLibraryDO validateLibraryExists(Long libraryId) {
+    @VisibleForTesting
+    PmsKnowledgeLibraryDO validateLibraryExists(Long libraryId) {
         PmsKnowledgeLibraryDO library = libraryService.getLibrary(libraryId);
         if (library == null || notEqual(PmsKnowledgeDocumentStatusEnum.NORMAL.getStatus(), library.getStatus())) {
             throw exception(KNOWLEDGE_LIBRARY_NOT_EXISTS);
@@ -342,7 +344,7 @@ public class PmsKnowledgeLibraryMemberServiceImpl implements PmsKnowledgeLibrary
     }
 
     /**
-     * 获得用户在知识库里的成员身份：优先取用户本人的成员记录，没有时再取所在部门的成员记录
+     * 查询用户在知识库里的成员身份：优先取用户本人的成员记录，没有时再取所在部门的成员记录
      *
      * @param libraryId 知识库编号
      * @param userId 后台用户编号

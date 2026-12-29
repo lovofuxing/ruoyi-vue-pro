@@ -38,7 +38,7 @@ public class ErpStockMoveRespVO {
     @ExcelProperty("合计金额")
     private BigDecimal totalPrice;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
+    @Schema(description = "状态，参见 ErpAuditStatus 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     @ExcelProperty(value = "状态", converter = DictConvert.class)
     @DictFormat(AUDIT_STATUS)
     private Integer status;
@@ -62,7 +62,7 @@ public class ErpStockMoveRespVO {
     @Schema(description = "调拨项列表", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<Item> items;
 
-    @Schema(description = "产品信息", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "产品信息", requiredMode = Schema.RequiredMode.REQUIRED, example = "笔记本，鼠标")
     @ExcelProperty("产品信息")
     private String productNames;
 

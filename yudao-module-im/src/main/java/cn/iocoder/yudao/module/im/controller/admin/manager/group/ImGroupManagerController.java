@@ -20,7 +20,13 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
@@ -43,7 +49,7 @@ public class ImGroupManagerController {
     private AdminUserApi adminUserApi;
 
     @GetMapping("/page")
-    @Operation(summary = "获得群分页")
+    @Operation(summary = "查询群分页")
     @PreAuthorize("@ss.hasPermission('im:manager:group:query')")
     public CommonResult<PageResult<ImGroupManagerRespVO>> getGroupPage(@Valid ImGroupManagerPageReqVO pageReqVO) {
         // 1. 分页查询群
@@ -65,7 +71,7 @@ public class ImGroupManagerController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得群详情")
+    @Operation(summary = "查询群")
     @Parameter(name = "id", description = "群编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('im:manager:group:query')")
     public CommonResult<ImGroupManagerRespVO> getGroup(@RequestParam("id") Long id) {

@@ -69,6 +69,13 @@ public class FmsIncomeStatementServiceImpl implements FmsIncomeStatementService 
     private static final String EXCLUDED_PROFIT_LOSS_CODE_PREFIX = "6";
 
     @Resource
+    private FmsIncomeStatementConfigMapper incomeStatementConfigMapper;
+    @Resource
+    private FmsIncomeStatementReportMapper incomeStatementReportMapper;
+    @Resource
+    private FmsReportTemplateMapper reportTemplateMapper;
+
+    @Resource
     private FmsAccountSetService accountSetService;
     @Resource
     private FmsReportCommonService reportCommonService;
@@ -76,12 +83,6 @@ public class FmsIncomeStatementServiceImpl implements FmsIncomeStatementService 
     private FmsSubjectService subjectService;
     @Resource
     private FmsBalanceSheetService balanceSheetService;
-    @Resource
-    private FmsReportTemplateMapper reportTemplateMapper;
-    @Resource
-    private FmsIncomeStatementConfigMapper incomeStatementConfigMapper;
-    @Resource
-    private FmsIncomeStatementReportMapper incomeStatementReportMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -267,14 +268,14 @@ public class FmsIncomeStatementServiceImpl implements FmsIncomeStatementService 
         Integer fromPeriod = reportCommonService.parsePeriod(listReqVO.getStartMonth());
         Integer toPeriod = reportCommonService.parsePeriod(listReqVO.getEndMonth());
         Integer periodType = reportCommonService.getPeriodType(fromPeriod, toPeriod);
-        List<FmsIncomeStatementReportDO> reports = incomeStatementReportMapper.selectListByPeriod(
+        List<FmsIncomeStatementReportDO> reports = incomeStatementReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports) || CollUtil.isEmpty(configs)) {
             return reports;
         }
         // 2. 锁定账套后二次查询，避免并发首次查询重复生成期间快照
         accountSetService.lockAccountSet(listReqVO.getAccountSetId());
-        reports = incomeStatementReportMapper.selectListByPeriod(
+        reports = incomeStatementReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports)) {
             return reports;

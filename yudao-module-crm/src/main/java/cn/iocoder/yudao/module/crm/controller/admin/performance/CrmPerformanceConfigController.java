@@ -21,7 +21,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
@@ -48,7 +55,7 @@ public class CrmPerformanceConfigController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建业绩目标")
+    @Operation(summary = "新增业绩目标")
     @PreAuthorize("@ss.hasPermission('crm:performance-config:create')")
     public CommonResult<Long> createPerformanceConfig(@Valid @RequestBody CrmPerformanceConfigSaveReqVO createReqVO) {
         return success(performanceConfigService.createPerformanceConfig(createReqVO));
@@ -72,28 +79,18 @@ public class CrmPerformanceConfigController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得业绩目标")
+    @Operation(summary = "查询业绩目标")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('crm:performance-config:query')")
     public CommonResult<CrmPerformanceConfigRespVO> getPerformanceConfig(@RequestParam("id") Long id) {
-        // 1. 获取业绩目标
+        // 1. 查询业绩目标
         CrmPerformanceConfigDO performanceConfig = performanceConfigService.getPerformanceConfig(id);
         // 2. 拼接数据
         return success(buildPerformanceConfigDetail(performanceConfig));
     }
 
-    private CrmPerformanceConfigRespVO buildPerformanceConfigDetail(CrmPerformanceConfigDO performanceConfig) {
-        if (performanceConfig == null) {
-            return null;
-        }
-        // 1. 转换成 VO
-        CrmPerformanceConfigRespVO respVO = BeanUtils.toBean(performanceConfig, CrmPerformanceConfigRespVO.class);
-        // 2. 拼接目标对象名称
-        return buildPerformanceConfigObjectName(respVO);
-    }
-
     @GetMapping("/page")
-    @Operation(summary = "获得业绩目标分页")
+    @Operation(summary = "查询业绩目标分页")
     @PreAuthorize("@ss.hasPermission('crm:performance-config:query')")
     public CommonResult<PageResult<CrmPerformanceConfigRespVO>> getPerformanceConfigPage(@Valid CrmPerformanceConfigPageReqVO pageReqVO) {
         // 1. 查询业绩目标分页
@@ -106,6 +103,18 @@ public class CrmPerformanceConfigController {
                 .setList(buildPerformanceConfigDetailList(pageResult.getList())));
     }
 
+    // ========== VO 拼装 ==========
+
+    private CrmPerformanceConfigRespVO buildPerformanceConfigDetail(CrmPerformanceConfigDO performanceConfig) {
+        if (performanceConfig == null) {
+            return null;
+        }
+        // 1. 转换成 VO
+        CrmPerformanceConfigRespVO respVO = BeanUtils.toBean(performanceConfig, CrmPerformanceConfigRespVO.class);
+        // 2. 拼接目标对象名称
+        return buildPerformanceConfigObjectName(respVO);
+    }
+
     private List<CrmPerformanceConfigRespVO> buildPerformanceConfigDetailList(List<CrmPerformanceConfigDO> list) {
         if (CollUtil.isEmpty(list)) {
             return emptyList();
@@ -115,8 +124,6 @@ public class CrmPerformanceConfigController {
         // 2. 拼接目标对象名称
         return buildPerformanceConfigObjectNameList(voList);
     }
-
-    // ========== VO 拼装 ==========
 
     private CrmPerformanceConfigRespVO buildPerformanceConfigObjectName(CrmPerformanceConfigRespVO config) {
         if (config == null) {

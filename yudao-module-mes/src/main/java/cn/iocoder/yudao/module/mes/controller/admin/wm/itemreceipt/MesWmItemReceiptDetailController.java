@@ -25,7 +25,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -54,14 +61,14 @@ public class MesWmItemReceiptDetailController {
     private MesWmWarehouseAreaService areaService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建采购入库明细")
+    @Operation(summary = "新增采购入库明细")
     @PreAuthorize("@ss.hasPermission('mes:wm-item-receipt:create')")
     public CommonResult<Long> createItemReceiptDetail(@Valid @RequestBody MesWmItemReceiptDetailSaveReqVO createReqVO) {
         return success(itemReceiptDetailService.createItemReceiptDetail(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改采购入库明细")
+    @Operation(summary = "更新采购入库明细")
     @PreAuthorize("@ss.hasPermission('mes:wm-item-receipt:update')")
     public CommonResult<Boolean> updateItemReceiptDetail(@Valid @RequestBody MesWmItemReceiptDetailSaveReqVO updateReqVO) {
         itemReceiptDetailService.updateItemReceiptDetail(updateReqVO);
@@ -78,7 +85,7 @@ public class MesWmItemReceiptDetailController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得采购入库明细")
+    @Operation(summary = "查询采购入库明细")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-item-receipt:query')")
     public CommonResult<MesWmItemReceiptDetailRespVO> getItemReceiptDetail(@RequestParam("id") Long id) {
@@ -90,7 +97,7 @@ public class MesWmItemReceiptDetailController {
     }
 
     @GetMapping("/list-by-line")
-    @Operation(summary = "获得采购入库明细列表（按行编号）")
+    @Operation(summary = "查询采购入库明细列表（按行编号）")
     @Parameter(name = "lineId", description = "行编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-item-receipt:query')")
     public CommonResult<List<MesWmItemReceiptDetailRespVO>> getItemReceiptDetailListByLineId(
@@ -99,7 +106,7 @@ public class MesWmItemReceiptDetailController {
         return success(buildRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmItemReceiptDetailRespVO> buildRespVOList(List<MesWmItemReceiptDetailDO> list) {
         if (CollUtil.isEmpty(list)) {

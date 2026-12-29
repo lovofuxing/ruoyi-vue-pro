@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.mes.controller.admin.dv.checkplan.vo;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.dv.MesDvCheckPlanStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -40,10 +42,11 @@ public class MesDvCheckPlanSaveReqVO {
     @NotNull(message = "周期数量不能为空")
     private Integer cycleCount;
 
-    @Schema(description = "状态", example = "0")
+    @Schema(description = "状态，参见 MesDvCheckPlanStatusEnum 枚举", example = "0")
+    @InEnum(MesDvCheckPlanStatusEnum.class)
     private Integer status;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "测试备注")
     private String remark;
 
     }

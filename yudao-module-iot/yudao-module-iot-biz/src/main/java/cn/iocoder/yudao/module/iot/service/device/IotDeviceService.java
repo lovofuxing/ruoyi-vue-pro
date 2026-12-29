@@ -1,7 +1,12 @@
 package cn.iocoder.yudao.module.iot.service.device;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.*;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDeviceAuthInfoRespVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDeviceImportExcelVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDeviceImportRespVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDevicePageReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDeviceSaveReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDeviceUpdateGroupReqVO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotDeviceAuthReqDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotSubDeviceRegisterFullReqDTO;
 import cn.iocoder.yudao.module.iot.core.enums.device.IotDeviceStateEnum;
@@ -31,7 +36,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface IotDeviceService {
 
     /**
-     * 【管理员】创建设备
+     * 【管理员】新增设备
      *
      * @param createReqVO 创建信息
      * @return 编号
@@ -76,14 +81,14 @@ public interface IotDeviceService {
     void updateDeviceListGroup(@Valid IotDeviceUpdateGroupReqVO updateReqVO);
 
     /**
-     * 删除单个设备
+     * 删除设备
      *
      * @param id 编号
      */
     void deleteDevice(Long id);
 
     /**
-     * 删除多个设备
+     * 批量删除设备
      *
      * @param ids 编号数组
      */
@@ -106,7 +111,7 @@ public interface IotDeviceService {
     IotDeviceDO validateDeviceExistsFromCache(Long id);
 
     /**
-     * 获得设备
+     * 查询设备
      *
      * @param id 编号
      * @return IoT 设备
@@ -114,7 +119,7 @@ public interface IotDeviceService {
     IotDeviceDO getDevice(Long id);
 
     /**
-     * 【缓存】获得设备信息
+     * 【缓存】查询设备
      * <p>
      * 注意：该方法会忽略租户信息，所以调用时，需要确认会不会有跨租户访问的风险！！！
      *
@@ -124,7 +129,7 @@ public interface IotDeviceService {
     IotDeviceDO getDeviceFromCache(Long id);
 
     /**
-     * 【缓存】根据产品 key 和设备名称，获得设备信息
+     * 【缓存】按产品标识和设备名称查询设备
      * <p>
      * 注意：该方法会忽略租户信息，所以调用时，需要确认会不会有跨租户访问的风险！！！
      *
@@ -135,7 +140,7 @@ public interface IotDeviceService {
     IotDeviceDO getDeviceFromCache(String productKey, String deviceName);
 
     /**
-     * 获得设备分页
+     * 查询设备分页
      *
      * @param pageReqVO 分页查询
      * @return IoT 设备分页
@@ -143,7 +148,7 @@ public interface IotDeviceService {
     PageResult<IotDeviceDO> getDevicePage(IotDevicePageReqVO pageReqVO);
 
     /**
-     * 根据条件，获得设备列表
+     * 查询符合条件的设备列表
      *
      * @param deviceType 设备类型
      * @param productId 产品编号
@@ -153,7 +158,7 @@ public interface IotDeviceService {
                                                @Nullable Long productId);
 
     /**
-     * 获得状态，获得设备列表
+     * 查询指定状态的设备列表
      *
      * @param state 状态
      * @return 设备列表
@@ -161,7 +166,7 @@ public interface IotDeviceService {
     List<IotDeviceDO> getDeviceListByState(Integer state);
 
     /**
-     * 根据产品编号，获取设备列表
+     * 按产品编号查询设备列表
      *
      * @param productId 产品编号
      * @return 设备列表
@@ -169,7 +174,7 @@ public interface IotDeviceService {
     List<IotDeviceDO> getDeviceListByProductId(Long productId);
 
     /**
-     * 基于产品编号，获得设备数量
+     * 查询指定产品的设备数量
      *
      * @param productId 产品编号
      * @return 设备数量
@@ -177,12 +182,20 @@ public interface IotDeviceService {
     Long getDeviceCountByProductId(Long productId);
 
     /**
-     * 获得设备数量
+     * 查询指定分组的设备数量
      *
      * @param groupId 分组编号
      * @return 设备数量
      */
     Long getDeviceCountByGroupId(Long groupId);
+
+    /**
+     * 查询指定分组的设备数量 Map
+     *
+     * @param groupIds 分组编号集合
+     * @return key: 分组编号, value: 设备数量；不包含没有设备的分组
+     */
+    Map<Long, Long> getDeviceCountMapByGroupIds(Collection<Long> groupIds);
 
     /**
      * 导入设备
@@ -194,7 +207,7 @@ public interface IotDeviceService {
     IotDeviceImportRespVO importDeviceList(List<IotDeviceImportExcelVO> importDevices, boolean updateSupport);
 
     /**
-     * 获得设备数量
+     * 查询设备数量
      *
      * @param createTime 创建时间，如果为空，则统计所有设备数量
      * @return 设备数量
@@ -202,7 +215,7 @@ public interface IotDeviceService {
     Long getDeviceCount(@Nullable LocalDateTime createTime);
 
     /**
-     * 获得设备认证信息
+     * 查询设备认证信息
      *
      * @param id 设备编号
      * @return MQTT 连接参数
@@ -210,14 +223,14 @@ public interface IotDeviceService {
     IotDeviceAuthInfoRespVO getDeviceAuthInfo(Long id);
 
     /**
-     * 获得各个产品下的设备数量 Map
+     * 查询各个产品下的设备数量 Map
      *
      * @return key: 产品编号, value: 设备数量
      */
     Map<Long, Integer> getDeviceCountMapByProductId();
 
     /**
-     * 获得各个状态下的设备数量 Map
+     * 查询各个状态下的设备数量 Map
      *
      * @return key: 设备状态枚举 {@link IotDeviceStateEnum}
      *         value: 设备数量
@@ -225,7 +238,7 @@ public interface IotDeviceService {
     Map<Integer, Long> getDeviceCountMapByState();
 
     /**
-     * 通过产品标识和设备名称列表获取设备列表
+     * 按产品标识和设备名称查询设备列表
      *
      * @param productKey  产品标识
      * @param deviceNames 设备名称列表
@@ -250,7 +263,7 @@ public interface IotDeviceService {
     List<IotDeviceDO> validateDeviceList(Collection<Long> ids);
 
     /**
-     * 获得设备列表
+     * 按编号查询设备列表
      *
      * @param ids 设备编号数组
      * @return 设备列表
@@ -258,7 +271,7 @@ public interface IotDeviceService {
     List<IotDeviceDO> getDeviceList(Collection<Long> ids);
 
     /**
-     * 获得设备 Map
+     * 查询指定编号的设备 Map
      *
      * @param ids 设备编号数组
      * @return 设备 Map
@@ -285,7 +298,7 @@ public interface IotDeviceService {
     void updateDeviceLocation(IotDeviceDO device, BigDecimal longitude, BigDecimal latitude);
 
     /**
-     * 获得有位置信息的设备列表
+     * 查询有位置信息的设备列表
      *
      * @return 设备列表
      */
@@ -310,7 +323,7 @@ public interface IotDeviceService {
     void unbindDeviceGateway(Collection<Long> subIds, Long gatewayId);
 
     /**
-     * 获取未绑定网关的子设备分页
+     * 查询未绑定网关的子设备分页
      *
      * @param pageReqVO 分页查询参数（仅使用 productId、deviceName、nickname）
      * @return 子设备分页
@@ -318,7 +331,7 @@ public interface IotDeviceService {
     PageResult<IotDeviceDO> getUnboundSubDevicePage(IotDevicePageReqVO pageReqVO);
 
     /**
-     * 根据网关编号获取子设备列表
+     * 查询网关的子设备列表
      *
      * @param gatewayId 网关设备编号
      * @return 子设备列表

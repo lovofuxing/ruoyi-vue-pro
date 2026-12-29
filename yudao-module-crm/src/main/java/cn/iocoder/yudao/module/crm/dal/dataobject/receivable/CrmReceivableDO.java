@@ -9,7 +9,10 @@ import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,7 +31,7 @@ import java.time.LocalDateTime;
 public class CrmReceivableDO extends BaseDO {
 
     /**
-     * ID
+     * 编号
      */
     @TableId
     private Long id;
@@ -70,7 +73,7 @@ public class CrmReceivableDO extends BaseDO {
      */
     private Integer returnType;
     /**
-     * 计划回款金额，单位：元
+     * 回款金额，单位：元
      */
     private BigDecimal price;
     /**

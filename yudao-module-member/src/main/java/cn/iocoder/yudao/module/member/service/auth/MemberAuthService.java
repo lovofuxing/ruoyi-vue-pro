@@ -1,6 +1,13 @@
 package cn.iocoder.yudao.module.member.service.auth;
 
-import cn.iocoder.yudao.module.member.controller.app.auth.vo.*;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthLoginReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthLoginRespVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthRegisterReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthSmsLoginReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthSmsSendReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthSmsValidateReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthSocialLoginReqVO;
+import cn.iocoder.yudao.module.member.controller.app.auth.vo.AppAuthWeixinMiniAppLoginReqVO;
 
 import jakarta.validation.Valid;
 
@@ -37,9 +44,9 @@ public interface MemberAuthService {
     void logout(String token);
 
     /**
-     * 手机 + 验证码登陆
+     * 手机 + 验证码登录
      *
-     * @param reqVO    登陆信息
+     * @param reqVO 登录信息
      * @return 登录结果
      */
     AppAuthLoginRespVO smsLogin(@Valid AppAuthSmsLoginReqVO reqVO);
@@ -61,11 +68,11 @@ public interface MemberAuthService {
     AppAuthLoginRespVO weixinMiniAppLogin(AppAuthWeixinMiniAppLoginReqVO reqVO);
 
     /**
-     * 获得社交认证 URL
+     * 查询社交授权跳转 URL
      *
      * @param type 社交平台类型
      * @param redirectUri 跳转地址
-     * @return 认证 URL
+     * @return 授权跳转 URL
      */
     String getSocialAuthorizeUrl(Integer type, String redirectUri);
 

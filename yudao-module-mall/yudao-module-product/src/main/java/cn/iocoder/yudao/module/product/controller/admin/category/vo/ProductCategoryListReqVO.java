@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.product.controller.admin.category.vo;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -12,7 +14,8 @@ public class ProductCategoryListReqVO {
     @Schema(description = "分类名称", example = "办公文具")
     private String name;
 
-    @Schema(description = "开启状态", example = "0")
+    @Schema(description = "开启状态，参见 CommonStatusEnum 枚举", example = "0")
+    @InEnum(CommonStatusEnum.class)
     private Integer status;
 
     @Schema(description = "父分类编号", example = "1")

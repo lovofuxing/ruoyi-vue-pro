@@ -28,7 +28,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -54,7 +61,7 @@ public class FmsSubjectController {
     private FmsAuxiliaryTypeService auxiliaryTypeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建科目")
+    @Operation(summary = "新增科目")
     @PreAuthorize("@ss.hasPermission('fms:config:subject:create')")
     public CommonResult<Long> createSubject(@Valid @RequestBody FmsSubjectSaveReqVO createReqVO) {
         return success(subjectService.createSubject(createReqVO, getLoginUserId()));
@@ -69,7 +76,7 @@ public class FmsSubjectController {
     }
 
     @DeleteMapping("/delete-list")
-    @Operation(summary = "删除科目")
+    @Operation(summary = "批量删除科目")
     @PreAuthorize("@ss.hasPermission('fms:config:subject:delete')")
     public CommonResult<Boolean> deleteSubjectList(@Valid @RequestBody FmsSubjectDeleteReqVO deleteReqVO) {
         subjectService.deleteSubjectList(deleteReqVO, getLoginUserId());
@@ -85,7 +92,7 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得科目")
+    @Operation(summary = "查询科目")
     @Parameters({
             @Parameter(name = "accountSetId", description = "账套编号", required = true, example = "1024"),
             @Parameter(name = "id", description = "科目编号", required = true, example = "1024")
@@ -98,7 +105,7 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/get-usage")
-    @Operation(summary = "获得科目使用情况")
+    @Operation(summary = "查询科目使用情况")
     @Parameters({
             @Parameter(name = "accountSetId", description = "账套编号", required = true, example = "1024"),
             @Parameter(name = "id", description = "科目编号", required = true, example = "1024")
@@ -111,7 +118,7 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得科目列表")
+    @Operation(summary = "查询科目列表")
     @PreAuthorize("@ss.hasPermission('fms:config:subject:query')")
     public CommonResult<List<FmsSubjectRespVO>> getSubjectList(@Valid FmsSubjectListReqVO listReqVO) {
         List<FmsSubjectDO> subjects = subjectService.getSubjectList(listReqVO, getLoginUserId());
@@ -119,8 +126,8 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得科目精简列表")
-    public CommonResult<List<FmsSubjectRespVO>> getSubjectSimpleList(@Valid FmsSubjectListReqVO listReqVO) {
+    @Operation(summary = "查询科目精简列表")
+    public CommonResult<List<FmsSubjectRespVO>> getSimpleSubjectList(@Valid FmsSubjectListReqVO listReqVO) {
         List<FmsSubjectDO> subjects = subjectService.getSubjectList(listReqVO, getLoginUserId());
         return success(convertList(subjects, subject -> new FmsSubjectRespVO()
                 .setId(subject.getId()).setParentId(subject.getParentId())
@@ -131,10 +138,10 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/export-excel")
-    @Operation(summary = "导出科目")
+    @Operation(summary = "导出科目 Excel")
     @PreAuthorize("@ss.hasPermission('fms:config:subject:export')")
     @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
-    public void exportSubject(@Valid FmsSubjectListReqVO listReqVO,
+    public void exportSubjectExcel(@Valid FmsSubjectListReqVO listReqVO,
             HttpServletResponse response) throws IOException {
         List<FmsSubjectDO> subjects = subjectService.getSubjectList(listReqVO, getLoginUserId());
         ExcelUtils.write(response, "科目设置.xlsx", "科目设置", FmsSubjectRespVO.class,
@@ -142,10 +149,10 @@ public class FmsSubjectController {
     }
 
     @GetMapping("/get-import-template")
-    @Operation(summary = "获得科目导入模板")
+    @Operation(summary = "下载科目导入模板")
     @PreAuthorize("@ss.hasPermission('fms:config:subject:import')")
     @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
-    public void getSubjectImportTemplate(HttpServletResponse response) throws IOException {
+    public void importTemplate(HttpServletResponse response) throws IOException {
         List<FmsSubjectImportExcelVO> list = Arrays.asList(
                 FmsSubjectImportExcelVO.builder().code("1001").name("库存现金")
                         .parentSubjectCode("0").balanceDirection("借").categoryName("流动资产").build(),
@@ -163,14 +170,14 @@ public class FmsSubjectController {
     })
     @PreAuthorize("@ss.hasPermission('fms:config:subject:import')")
     @ApiAccessLog(operateType = OperateTypeEnum.IMPORT)
-    public CommonResult<FmsSubjectImportRespVO> importSubject(
+    public CommonResult<FmsSubjectImportRespVO> importExcel(
             @RequestParam("accountSetId") @NotNull Long accountSetId,
             @RequestParam("file") MultipartFile file) throws IOException {
         List<FmsSubjectImportExcelVO> importSubjects = ExcelUtils.read(file, FmsSubjectImportExcelVO.class);
         return success(subjectService.importSubjectList(accountSetId, importSubjects, getLoginUserId()));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<FmsSubjectRespVO> buildSubjectRespVOList(List<FmsSubjectDO> subjects) {
         Map<Long, FmsAuxiliaryTypeDO> auxiliaryTypeMap = auxiliaryTypeService.getAuxiliaryTypeMap(
@@ -179,7 +186,7 @@ public class FmsSubjectController {
             FmsSubjectRespVO subjectVO = BeanUtils.toBean(subject, FmsSubjectRespVO.class)
                     .setCategoryDictValue(subject.getType() + "-" + subject.getCategory());
             subjectVO.setAuxiliaryTypeNames(convertList(subject.getAuxiliaryTypeIds(),
-                    auxiliaryTypeId -> auxiliaryTypeMap.get(auxiliaryTypeId).getName()));
+                    auxiliaryTypeId -> auxiliaryTypeMap.get(auxiliaryTypeId).getName(), auxiliaryTypeMap::containsKey));
             if (Boolean.FALSE.equals(subject.getQuantityAccounting())) {
                 subjectVO.setQuantityUnit("");
             }

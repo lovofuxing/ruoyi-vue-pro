@@ -8,7 +8,11 @@ import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.*;
+import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessPageReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessSaveReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessTransferReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessUpdateStatusReqVO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessProductDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessStatusDO;
@@ -31,7 +35,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -41,6 +52,7 @@ import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.pojo.PageParam.PAGE_SIZE_NONE;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -68,7 +80,7 @@ public class CrmBusinessController {
     private DeptApi deptApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建商机")
+    @Operation(summary = "新增商机")
     @PreAuthorize("@ss.hasPermission('crm:business:create')")
     public CommonResult<Long> createBusiness(@Valid @RequestBody CrmBusinessSaveReqVO createReqVO) {
         return success(businessService.createBusiness(createReqVO, getLoginUserId()));
@@ -78,6 +90,9 @@ public class CrmBusinessController {
     @Operation(summary = "更新商机")
     @PreAuthorize("@ss.hasPermission('crm:business:update')")
     public CommonResult<Boolean> updateBusiness(@Valid @RequestBody CrmBusinessSaveReqVO updateReqVO) {
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("商机编号不能为空");
+        }
         businessService.updateBusiness(updateReqVO);
         return success(true);
     }
@@ -100,7 +115,7 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得商机")
+    @Operation(summary = "查询商机")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
     public CommonResult<CrmBusinessRespVO> getBusiness(@RequestParam("id") Long id) {
@@ -125,7 +140,7 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/simple-all-list")
-    @Operation(summary = "获得商机的精简列表")
+    @Operation(summary = "查询商机精简列表")
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
     public CommonResult<List<CrmBusinessRespVO>> getSimpleContactList() {
         CrmBusinessPageReqVO reqVO = new CrmBusinessPageReqVO();
@@ -137,7 +152,7 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/list-by-customer")
-    @Operation(summary = "获得商机列表，基于指定客户")
+    @Operation(summary = "查询指定客户的商机列表")
     @Parameter(name = "customerId", description = "客户编号", required = true)
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
     public CommonResult<List<CrmBusinessRespVO>> getBusinessListByCustomer(@RequestParam("customerId") Long customerId) {
@@ -148,7 +163,7 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/list-by-contact")
-    @Operation(summary = "获得商机列表，基于指定联系人")
+    @Operation(summary = "查询指定联系人的商机列表")
     @Parameter(name = "contactId", description = "联系人编号", required = true)
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
     public CommonResult<List<CrmBusinessRespVO>> getBusinessListByContact(@RequestParam("contactId") Long contactId) {
@@ -157,15 +172,15 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得商机分页")
+    @Operation(summary = "查询商机分页")
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
-    public CommonResult<PageResult<CrmBusinessRespVO>> getBusinessPage(@Valid CrmBusinessPageReqVO pageVO) {
-        PageResult<CrmBusinessDO> pageResult = businessService.getBusinessPage(pageVO, getLoginUserId());
+    public CommonResult<PageResult<CrmBusinessRespVO>> getBusinessPage(@Valid CrmBusinessPageReqVO pageReqVO) {
+        PageResult<CrmBusinessDO> pageResult = businessService.getBusinessPage(pageReqVO, getLoginUserId());
         return success(new PageResult<>(buildBusinessDetailList(pageResult.getList()), pageResult.getTotal()));
     }
 
     @GetMapping("/page-by-customer")
-    @Operation(summary = "获得商机分页，基于指定客户")
+    @Operation(summary = "查询指定客户的商机分页")
     public CommonResult<PageResult<CrmBusinessRespVO>> getBusinessPageByCustomer(@Valid CrmBusinessPageReqVO pageReqVO) {
         if (pageReqVO.getCustomerId() == null) {
             throw exception(CUSTOMER_NOT_EXISTS);
@@ -175,7 +190,7 @@ public class CrmBusinessController {
     }
 
     @GetMapping("/page-by-contact")
-    @Operation(summary = "获得联系人的商机分页")
+    @Operation(summary = "查询指定联系人的商机分页")
     @PreAuthorize("@ss.hasPermission('crm:business:query')")
     public CommonResult<PageResult<CrmBusinessRespVO>> getBusinessContactPage(@Valid CrmBusinessPageReqVO pageReqVO) {
         PageResult<CrmBusinessDO> pageResult = businessService.getBusinessPageByContactId(pageReqVO);
@@ -186,33 +201,33 @@ public class CrmBusinessController {
     @Operation(summary = "导出商机 Excel")
     @PreAuthorize("@ss.hasPermission('crm:business:export')")
     @ApiAccessLog(operateType = EXPORT)
-    public void exportBusinessExcel(@Valid CrmBusinessPageReqVO exportReqVO,
+    public void exportBusinessExcel(@Valid CrmBusinessPageReqVO pageReqVO,
                                     HttpServletResponse response) throws IOException {
-        exportReqVO.setPageSize(PAGE_SIZE_NONE);
-        List<CrmBusinessDO> list = businessService.getBusinessPage(exportReqVO, getLoginUserId()).getList();
+        pageReqVO.setPageSize(PAGE_SIZE_NONE);
+        List<CrmBusinessDO> list = businessService.getBusinessPage(pageReqVO, getLoginUserId()).getList();
         // 导出 Excel
         ExcelUtils.write(response, "商机.xls", "数据", CrmBusinessRespVO.class,
                 buildBusinessDetailList(list));
     }
 
-    public List<CrmBusinessRespVO> buildBusinessDetailList(List<CrmBusinessDO> list) {
-        if (CollUtil.isEmpty(list)) {
+    public List<CrmBusinessRespVO> buildBusinessDetailList(List<CrmBusinessDO> businesses) {
+        if (CollUtil.isEmpty(businesses)) {
             return Collections.emptyList();
         }
         // 1.1 获取客户列表
         Map<Long, CrmCustomerDO> customerMap = customerService.getCustomerMap(
-                convertSet(list, CrmBusinessDO::getCustomerId));
+                convertSet(businesses, CrmBusinessDO::getCustomerId));
         // 1.2 获取创建人、负责人列表
-        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(convertListByFlatMap(list,
-                contact -> Stream.of(NumberUtils.parseLong(contact.getCreator()), contact.getOwnerUserId())));
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(convertListByFlatMap(businesses,
+                business -> Stream.of(NumberUtils.parseLong(business.getCreator()), business.getOwnerUserId())));
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(userMap.values(), AdminUserRespDTO::getDeptId));
         // 1.3 获得商机状态组
         Map<Long, CrmBusinessStatusTypeDO> statusTypeMap = businessStatusService.getBusinessStatusTypeMap(
-                convertSet(list, CrmBusinessDO::getStatusTypeId));
+                convertSet(businesses, CrmBusinessDO::getStatusTypeId));
         Map<Long, CrmBusinessStatusDO> statusMap = businessStatusService.getBusinessStatusMap(
-                convertSet(list, CrmBusinessDO::getStatusId));
+                convertSet(businesses, CrmBusinessDO::getStatusId));
         // 2. 拼接数据
-        return BeanUtils.toBean(list, CrmBusinessRespVO.class, businessVO -> {
+        return BeanUtils.toBean(businesses, CrmBusinessRespVO.class, businessVO -> {
             // 2.1 设置客户名称
             MapUtils.findAndThen(customerMap, businessVO.getCustomerId(), customer -> businessVO.setCustomerName(customer.getName()));
             // 2.2 设置创建人、负责人名称
@@ -230,7 +245,7 @@ public class CrmBusinessController {
     }
 
     @PutMapping("/transfer")
-    @Operation(summary = "商机转移")
+    @Operation(summary = "转移商机")
     @PreAuthorize("@ss.hasPermission('crm:business:update')")
     public CommonResult<Boolean> transferBusiness(@Valid @RequestBody CrmBusinessTransferReqVO reqVO) {
         businessService.transferBusiness(reqVO, getLoginUserId());

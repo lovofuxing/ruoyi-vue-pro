@@ -13,9 +13,12 @@ import cn.iocoder.yudao.module.system.framework.sms.core.client.SmsClientFactory
 import cn.iocoder.yudao.module.system.framework.sms.core.enums.SmsChannelEnum;
 import cn.iocoder.yudao.module.system.framework.sms.core.property.SmsChannelProperties;
 import jakarta.annotation.Resource;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
 import java.util.List;
 import java.util.Map;
@@ -60,9 +63,26 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
         Long smsChannelId = smsChannelService.createSmsChannel(reqVO);
         // 断言
         assertNotNull(smsChannelId);
-        // 校验记录的属性是否正确
+        // 断言：记录的属性是否正确
         SmsChannelDO smsChannel = smsChannelMapper.selectById(smsChannelId);
         assertPojoEquals(reqVO, smsChannel, "id");
+    }
+
+    @Test
+    public void testCreateSmsChannel_validateFail() {
+        // 准备参数：必填字段为空
+        SmsChannelSaveReqVO reqVO = new SmsChannelSaveReqVO();
+        // mock 方法：参数校验由 Spring 代理触发
+        MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
+        processor.setValidator(Validation.buildDefaultValidatorFactory().getValidator());
+        processor.afterPropertiesSet();
+        SmsChannelService proxyService = (SmsChannelService) processor.postProcessAfterInitialization(
+                new SmsChannelServiceImpl(), "smsChannelService");
+
+        // 调用，并断言异常
+        assertThrows(ConstraintViolationException.class, () -> proxyService.createSmsChannel(reqVO));
+        // 断言：没有新增
+        assertEquals(0, smsChannelMapper.selectCount());
     }
 
     @Test
@@ -90,7 +110,7 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
         // 准备参数
         SmsChannelSaveReqVO reqVO = randomPojo(SmsChannelSaveReqVO.class);
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> smsChannelService.updateSmsChannel(reqVO), SMS_CHANNEL_NOT_EXISTS);
     }
 
@@ -104,7 +124,7 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
 
         // 调用
         smsChannelService.deleteSmsChannel(id);
-        // 校验数据不存在了
+        // 断言：数据不存在了
         assertNull(smsChannelMapper.selectById(id));
     }
 
@@ -113,7 +133,7 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
         // 准备参数
         Long id = randomLongId();
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> smsChannelService.deleteSmsChannel(id), SMS_CHANNEL_NOT_EXISTS);
     }
 
@@ -127,7 +147,7 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
         // mock 方法
         when(smsTemplateService.getSmsTemplateCountByChannelId(eq(id))).thenReturn(10L);
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> smsChannelService.deleteSmsChannel(id), SMS_CHANNEL_HAS_CHILDREN);
     }
 
@@ -162,31 +182,31 @@ public class SmsChannelServiceTest extends BaseDbUnitTest {
 
     @Test
     public void testGetSmsChannelPage() {
-       // mock 数据
-       SmsChannelDO dbSmsChannel = randomPojo(SmsChannelDO.class, o -> { // 等会查询到
-           o.setSignature("芋道源码");
-           o.setStatus(CommonStatusEnum.ENABLE.getStatus());
-           o.setCreateTime(buildTime(2020, 12, 12));
-       });
-       smsChannelMapper.insert(dbSmsChannel);
-       // 测试 signature 不匹配
-       smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setSignature("源码")));
-       // 测试 status 不匹配
-       smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus())));
-       // 测试 createTime 不匹配
-       smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setCreateTime(buildTime(2020, 11, 11))));
-       // 准备参数
-       SmsChannelPageReqVO reqVO = new SmsChannelPageReqVO();
-       reqVO.setSignature("芋道");
-       reqVO.setStatus(CommonStatusEnum.ENABLE.getStatus());
-       reqVO.setCreateTime(buildBetweenTime(2020, 12, 1, 2020, 12, 24));
+        // mock 数据
+        SmsChannelDO dbSmsChannel = randomPojo(SmsChannelDO.class, o -> { // 等会查询到
+            o.setSignature("芋道源码");
+            o.setStatus(CommonStatusEnum.ENABLE.getStatus());
+            o.setCreateTime(buildTime(2020, 12, 12));
+        });
+        smsChannelMapper.insert(dbSmsChannel);
+        // 测试 signature 不匹配
+        smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setSignature("源码")));
+        // 测试 status 不匹配
+        smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus())));
+        // 测试 createTime 不匹配
+        smsChannelMapper.insert(cloneIgnoreId(dbSmsChannel, o -> o.setCreateTime(buildTime(2020, 11, 11))));
+        // 准备参数
+        SmsChannelPageReqVO reqVO = new SmsChannelPageReqVO();
+        reqVO.setSignature("芋道");
+        reqVO.setStatus(CommonStatusEnum.ENABLE.getStatus());
+        reqVO.setCreateTime(buildBetweenTime(2020, 12, 1, 2020, 12, 24));
 
-       // 调用
-       PageResult<SmsChannelDO> pageResult = smsChannelService.getSmsChannelPage(reqVO);
-       // 断言
-       assertEquals(1, pageResult.getTotal());
-       assertEquals(1, pageResult.getList().size());
-       assertPojoEquals(dbSmsChannel, pageResult.getList().get(0));
+        // 调用
+        PageResult<SmsChannelDO> pageResult = smsChannelService.getSmsChannelPage(reqVO);
+        // 断言
+        assertEquals(1, pageResult.getTotal());
+        assertEquals(1, pageResult.getList().size());
+        assertPojoEquals(dbSmsChannel, pageResult.getList().get(0));
     }
 
     @Test

@@ -89,7 +89,7 @@ public class IotOpcUaServerCertificateManager {
             KeyPair keyPair = loadOrCreateKeyStore(pkiDir.resolve("own").resolve("server.pfx"));
             this.trustListManager = FileBasedTrustListManager.createAndInitialize(pkiDir);
             this.certificateManager = buildCertificateManager(pkiDir, keyPair);
-            log.info("[initialize][OPC UA Server 证书已加载，PKI 目录: {}，应用 URI: {}]", pkiDir, applicationUri);
+            log.info("[initialize][OPC UA Server 证书已加载，PKI 目录({})，应用 URI({})]", pkiDir, applicationUri);
         } catch (Exception e) {
             close();
             throw exception(OPC_UA_SERVER_SECURITY_INIT_FAILED, e.getMessage());
@@ -110,6 +110,9 @@ public class IotOpcUaServerCertificateManager {
         }
     }
 
+    /**
+     * 构建 Milo 的证书管理器：证书工厂只返回已加载的服务端证书，客户端证书按信任列表校验，未信任的放进 rejected
+     */
     private DefaultCertificateManager buildCertificateManager(Path pkiDir, KeyPair keyPair) throws Exception {
         CertificateQuarantine quarantine = FileBasedCertificateQuarantine.create(pkiDir.resolve("rejected"));
         X509Certificate[] chain = certificateChain;
@@ -133,6 +136,9 @@ public class IotOpcUaServerCertificateManager {
         return new DefaultCertificateManager(quarantine, group);
     }
 
+    /**
+     * 加载服务端 keystore（私钥、证书链、应用 URI）；文件不存在时生成自签名证书并写入（0600）
+     */
     private KeyPair loadOrCreateKeyStore(Path file) throws Exception {
         char[] password = config.getKeystorePassword().toCharArray();
         String alias = config.getKeystoreAlias();
@@ -185,7 +191,7 @@ public class IotOpcUaServerCertificateManager {
         this.certificate = cert;
         this.certificateChain = new X509Certificate[]{cert};
         this.applicationUri = uri;
-        log.info("[loadOrCreateKeyStore][已生成 OPC UA Server 证书: {}]", file);
+        log.info("[loadOrCreateKeyStore][已生成 OPC UA Server 证书({})]", file);
         return keyPair;
     }
 

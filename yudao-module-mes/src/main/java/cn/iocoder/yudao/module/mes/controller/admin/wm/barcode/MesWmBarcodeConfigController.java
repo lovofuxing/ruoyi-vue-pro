@@ -15,7 +15,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -29,7 +36,7 @@ public class MesWmBarcodeConfigController {
     private MesWmBarcodeConfigService barcodeConfigService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建条码配置")
+    @Operation(summary = "新增条码配置")
     @PreAuthorize("@ss.hasPermission('mes:wm-barcode-config:create')")
     public CommonResult<Long> createBarcodeConfig(@Valid @RequestBody MesWmBarcodeConfigSaveReqVO createReqVO) {
         return success(barcodeConfigService.createBarcodeConfig(createReqVO));
@@ -53,7 +60,7 @@ public class MesWmBarcodeConfigController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得条码配置")
+    @Operation(summary = "查询条码配置")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-barcode-config:query')")
     public CommonResult<MesWmBarcodeConfigRespVO> getBarcodeConfig(@RequestParam("id") Long id) {
@@ -62,7 +69,7 @@ public class MesWmBarcodeConfigController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得条码配置分页")
+    @Operation(summary = "查询条码配置分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-barcode-config:query')")
     public CommonResult<PageResult<MesWmBarcodeConfigRespVO>> getBarcodeConfigPage(
             @Valid MesWmBarcodeConfigPageReqVO pageReqVO) {

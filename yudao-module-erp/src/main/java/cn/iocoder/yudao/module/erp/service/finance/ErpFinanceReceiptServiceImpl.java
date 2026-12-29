@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.erp.service.sale.ErpSaleOutService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleReturnService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -67,7 +68,7 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createFinanceReceipt(ErpFinanceReceiptSaveReqVO createReqVO) {
-        // 1.1 校验订单项的有效性
+        // 1.1 校验收款单项的有效性
         List<ErpFinanceReceiptItemDO> receiptItems = validateFinanceReceiptItems(
                 createReqVO.getCustomerId(), createReqVO.getItems());
         // 1.2 校验客户
@@ -164,7 +165,8 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
      *
      * 应收金额、业务单号取自关联单据，销售退货的应收金额记为负数
      */
-    private List<ErpFinanceReceiptItemDO> validateFinanceReceiptItems(
+    @VisibleForTesting
+    List<ErpFinanceReceiptItemDO> validateFinanceReceiptItems(
             Long customerId,
             List<ErpFinanceReceiptSaveReqVO.Item> list) {
         return convertList(list, o -> BeanUtils.toBean(o, ErpFinanceReceiptItemDO.class, item -> {
@@ -238,7 +240,7 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         receipts.forEach(receipt -> {
             // 2.1 删除收款单
             financeReceiptMapper.deleteById(receipt.getId());
@@ -251,7 +253,14 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
         });
     }
 
-    private ErpFinanceReceiptDO validateFinanceReceiptExists(Long id) {
+    /**
+     * 校验收款单存在
+     *
+     * @param id 编号
+     * @return 收款单
+     */
+    @VisibleForTesting
+    ErpFinanceReceiptDO validateFinanceReceiptExists(Long id) {
         ErpFinanceReceiptDO receipt = financeReceiptMapper.selectById(id);
         if (receipt == null) {
             throw exception(FINANCE_RECEIPT_NOT_EXISTS);
@@ -268,8 +277,6 @@ public class ErpFinanceReceiptServiceImpl implements ErpFinanceReceiptService {
     public PageResult<ErpFinanceReceiptDO> getFinanceReceiptPage(ErpFinanceReceiptPageReqVO pageReqVO) {
         return financeReceiptMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 收款单项 ====================
 
     @Override
     public List<ErpFinanceReceiptItemDO> getFinanceReceiptItemListByReceiptId(Long receiptId) {

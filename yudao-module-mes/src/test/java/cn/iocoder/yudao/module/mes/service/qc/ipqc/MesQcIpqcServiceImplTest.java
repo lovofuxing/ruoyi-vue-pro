@@ -35,6 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
@@ -110,7 +111,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         ipqcService.finishIpqc(ipqc.getId());
-        // 断言 1：状态更新为已完成
+        // 断言：1：状态更新为已完成
         MesQcIpqcDO updatedIpqc = ipqcMapper.selectById(ipqc.getId());
         assertEquals(MesQcStatusEnum.FINISHED.getStatus(), updatedIpqc.getStatus());
         // 断言 2：五个数量按顺序原值回写给报工单（数量经过 DB 存取后 scale 会变，例如 80 → 80.00，所以按数值比较）
@@ -171,7 +172,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         ipqcService.finishIpqc(ipqc.getId());
-        // 断言 1：状态更新成功
+        // 断言：1：状态更新成功
         MesQcIpqcDO updatedIpqc = ipqcMapper.selectById(ipqc.getId());
         assertEquals(MesQcStatusEnum.FINISHED.getStatus(), updatedIpqc.getStatus());
         // 断言 2：不应该调用 feedbackService
@@ -181,7 +182,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIpqc_writeBack_sourceDocTypeDirtyData() {
-        // 准备数据：sourceDocType 非空但 sourceDocId 为空，应该抛异常
+        // mock 数据：sourceDocType 非空但 sourceDocId 为空，应该抛异常
         MesQcIpqcDO ipqc = randomPojo(MesQcIpqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(1);
@@ -197,7 +198,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIpqc_writeBack_unknownSourceDocType() {
-        // 准备数据：sourceDocType 无法识别
+        // mock 数据：sourceDocType 无法识别
         MesQcIpqcDO ipqc = randomPojo(MesQcIpqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(1);
@@ -213,7 +214,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIpqc_checkResultEmpty() {
-        // 准备数据：checkResult 为空，应该报错
+        // mock 数据：checkResult 为空，应该报错
         MesQcIpqcDO ipqc = randomPojo(MesQcIpqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(null); // 检测结论为空
@@ -221,24 +222,22 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         });
         ipqcMapper.insert(ipqc);
 
-        // 调用，应该抛异常（检测结论必填）
-        assertThrows(Exception.class, () -> ipqcService.finishIpqc(ipqc.getId()));
+        // 调用，并断言异常（检测结论必填）
+        assertServiceException(() -> ipqcService.finishIpqc(ipqc.getId()), QC_IPQC_CHECK_RESULT_EMPTY);
     }
 
     @Test
     public void testFinishIpqc_notDraftStatus() {
-        // 准备数据：已完成状态，不能再次完成
+        // mock 数据：已完成状态，不能再次完成
         MesQcIpqcDO ipqc = randomPojo(MesQcIpqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.FINISHED.getStatus());
             o.setCheckResult(1);
         });
         ipqcMapper.insert(ipqc);
 
-        // 调用，应该抛异常（不是草稿状态）
-        assertThrows(Exception.class, () -> ipqcService.finishIpqc(ipqc.getId()));
+        // 调用，并断言异常（不是草稿状态）
+        assertServiceException(() -> ipqcService.finishIpqc(ipqc.getId()), QC_IPQC_NOT_PREPARE);
     }
-
-    // ==================== processId 推导行为测试 ====================
 
     /**
      * 工位有工序 + 该工序在产品工艺路线中 → processId 应该被设置为工位工序
@@ -252,39 +251,36 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long processId = randomLongId();
         Long routeId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-TEST-001");
         reqVO.setWorkstationId(workstationId);
         reqVO.setWorkOrderId(workOrderId);
         reqVO.setInspectorUserId(randomLongId());
-
-        // mock 工位返回有工序
+        // mock 方法（工位返回有工序）
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(processId);
         when(workstationService.validateWorkstationExists(workstationId)).thenReturn(workstation);
-        // mock 工单
+        // mock 方法（工单）
         MesProWorkOrderDO workOrder = new MesProWorkOrderDO();
         workOrder.setId(workOrderId);
         workOrder.setProductId(productId);
         when(workOrderService.validateWorkOrderExists(workOrderId)).thenReturn(workOrder);
         when(workOrderService.validateWorkOrderConfirmed(workOrderId)).thenReturn(workOrder);
-        // mock 模板匹配
+        // mock 方法（模板匹配）
         MesQcTemplateItemDO templateItem = new MesQcTemplateItemDO();
         templateItem.setTemplateId(templateId);
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
-        // mock 工艺路线
+        // mock 方法（工艺路线）
         MesProRouteProductDO routeProduct = new MesProRouteProductDO();
         routeProduct.setRouteId(routeId);
         when(routeProductService.getRouteProductByItemId(productId)).thenReturn(routeProduct);
-        // mock 工序在路线中
+        // mock 方法（工序在路线中）
         when(routeProcessService.getRouteProcessByRouteIdAndProcessId(routeId, processId))
                 .thenReturn(new MesProRouteProcessDO());
 
         // 调用
         Long ipqcId = ipqcService.createIpqc(reqVO);
-
         // 断言：processId 应该是工位工序
         MesQcIpqcDO ipqc = ipqcMapper.selectById(ipqcId);
         assertEquals(processId, ipqc.getProcessId());
@@ -301,40 +297,37 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long productId = randomLongId();
         Long taskId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-TEST-002");
         reqVO.setWorkstationId(workstationId);
         reqVO.setWorkOrderId(workOrderId);
         reqVO.setTaskId(taskId); // 故意传入 taskId，验证不会回退
         reqVO.setInspectorUserId(randomLongId());
-
-        // mock 工位没有工序
+        // mock 方法（工位没有工序）
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(null); // 无工序
         when(workstationService.validateWorkstationExists(workstationId)).thenReturn(workstation);
-        // mock 工单
+        // mock 方法（工单）
         MesProWorkOrderDO workOrder = new MesProWorkOrderDO();
         workOrder.setId(workOrderId);
         workOrder.setProductId(productId);
         when(workOrderService.validateWorkOrderExists(workOrderId)).thenReturn(workOrder);
         when(workOrderService.validateWorkOrderConfirmed(workOrderId)).thenReturn(workOrder);
-        // mock 任务
+        // mock 方法（任务）
         MesProTaskDO task = new MesProTaskDO();
         task.setId(taskId);
         task.setWorkOrderId(workOrderId);
         task.setWorkstationId(workstationId);
         task.setItemId(productId);
         when(taskService.validateTaskNotFinished(taskId)).thenReturn(task);
-        // mock 模板匹配
+        // mock 方法（模板匹配）
         MesQcTemplateItemDO templateItem = new MesQcTemplateItemDO();
         templateItem.setTemplateId(templateId);
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
 
         // 调用
         Long ipqcId = ipqcService.createIpqc(reqVO);
-
         // 断言：processId 应该是 null，即使传入了 taskId 也不应该回退
         MesQcIpqcDO ipqc = ipqcMapper.selectById(ipqcId);
         assertNull(ipqc.getProcessId(),
@@ -355,45 +348,40 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long processId = randomLongId();
         Long routeId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-TEST-003");
         reqVO.setWorkstationId(workstationId);
         reqVO.setWorkOrderId(workOrderId);
         reqVO.setInspectorUserId(randomLongId());
-
-        // mock 工位有工序
+        // mock 方法（工位有工序）
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(processId);
         when(workstationService.validateWorkstationExists(workstationId)).thenReturn(workstation);
-        // mock 工单
+        // mock 方法（工单）
         MesProWorkOrderDO workOrder = new MesProWorkOrderDO();
         workOrder.setId(workOrderId);
         workOrder.setProductId(productId);
         when(workOrderService.validateWorkOrderExists(workOrderId)).thenReturn(workOrder);
         when(workOrderService.validateWorkOrderConfirmed(workOrderId)).thenReturn(workOrder);
-        // mock 模板匹配
+        // mock 方法（模板匹配）
         MesQcTemplateItemDO templateItem = new MesQcTemplateItemDO();
         templateItem.setTemplateId(templateId);
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
-        // mock 工艺路线存在
+        // mock 方法（工艺路线存在）
         MesProRouteProductDO routeProduct = new MesProRouteProductDO();
         routeProduct.setRouteId(routeId);
         when(routeProductService.getRouteProductByItemId(productId)).thenReturn(routeProduct);
-        // mock 工序不在路线中
+        // mock 方法（工序不在路线中）
         when(routeProcessService.getRouteProcessByRouteIdAndProcessId(routeId, processId))
                 .thenReturn(null);
 
         // 调用
         Long ipqcId = ipqcService.createIpqc(reqVO);
-
         // 断言：processId 应该是 null
         MesQcIpqcDO ipqc = ipqcMapper.selectById(ipqcId);
         assertNull(ipqc.getProcessId());
     }
-
-    // ==================== sourceLineId 校验测试 ====================
 
     /**
      * sourceDocType=PRO_FEEDBACK 时 sourceLineId 为空 → 创建失败
@@ -406,7 +394,6 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long productId = randomLongId();
         Long feedbackId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-SL-001");
         reqVO.setWorkstationId(workstationId);
@@ -415,8 +402,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         reqVO.setSourceDocType(MesBizTypeConstants.PRO_FEEDBACK);
         reqVO.setSourceDocId(feedbackId);
         reqVO.setSourceLineId(null); // 不传 sourceLineId
-
-        // mock
+        // mock 方法
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(null);
@@ -431,8 +417,9 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
         when(feedbackService.validateFeedbackExists(feedbackId)).thenReturn(new MesProFeedbackDO());
 
-        // 调用，断言异常
+        // 调用，并断言异常
         ServiceException ex = assertThrows(ServiceException.class, () -> ipqcService.createIpqc(reqVO));
+        // 断言
         assertEquals(QC_IPQC_SOURCE_LINE_REQUIRED.getCode(), ex.getCode());
     }
 
@@ -448,7 +435,6 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long feedbackId = randomLongId();
         Long sourceLineId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-SL-002");
         reqVO.setWorkstationId(workstationId);
@@ -457,8 +443,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         reqVO.setSourceDocType(MesBizTypeConstants.PRO_FEEDBACK);
         reqVO.setSourceDocId(feedbackId);
         reqVO.setSourceLineId(sourceLineId);
-
-        // mock
+        // mock 方法
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(null);
@@ -472,15 +457,16 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         templateItem.setTemplateId(templateId);
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
         when(feedbackService.validateFeedbackExists(feedbackId)).thenReturn(new MesProFeedbackDO());
-        // mock：产出行存在但 feedbackId 不匹配
+        // mock 方法：产出行存在但 feedbackId 不匹配
         MesWmProductProduceLineDO line = new MesWmProductProduceLineDO();
         line.setId(sourceLineId);
         line.setFeedbackId(randomLongId()); // 不同的 feedbackId
         line.setQualityStatus(MesWmQualityStatusEnum.PENDING.getStatus());
         when(productProduceLineService.validateProductProduceLineExists(sourceLineId)).thenReturn(line);
 
-        // 调用，断言异常
+        // 调用，并断言异常
         ServiceException ex = assertThrows(ServiceException.class, () -> ipqcService.createIpqc(reqVO));
+        // 断言
         assertEquals(QC_IPQC_SOURCE_LINE_NOT_BELONG.getCode(), ex.getCode());
     }
 
@@ -496,7 +482,6 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long feedbackId = randomLongId();
         Long sourceLineId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-SL-003");
         reqVO.setWorkstationId(workstationId);
@@ -505,8 +490,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         reqVO.setSourceDocType(MesBizTypeConstants.PRO_FEEDBACK);
         reqVO.setSourceDocId(feedbackId);
         reqVO.setSourceLineId(sourceLineId);
-
-        // mock
+        // mock 方法
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(null);
@@ -520,15 +504,16 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         templateItem.setTemplateId(templateId);
         when(templateItemService.getRequiredTemplateByItemIdAndType(eq(productId), anyInt())).thenReturn(templateItem);
         when(feedbackService.validateFeedbackExists(feedbackId)).thenReturn(new MesProFeedbackDO());
-        // mock：产出行存在且归属正确，但不是 PENDING 状态
+        // mock 方法：产出行存在且归属正确，但不是 PENDING 状态
         MesWmProductProduceLineDO line = new MesWmProductProduceLineDO();
         line.setId(sourceLineId);
         line.setFeedbackId(feedbackId);
         line.setQualityStatus(MesWmQualityStatusEnum.PASS.getStatus()); // 已合格，非待检
         when(productProduceLineService.validateProductProduceLineExists(sourceLineId)).thenReturn(line);
 
-        // 调用，断言异常
+        // 调用，并断言异常
         ServiceException ex = assertThrows(ServiceException.class, () -> ipqcService.createIpqc(reqVO));
+        // 断言
         assertEquals(QC_IPQC_SOURCE_LINE_NOT_PENDING.getCode(), ex.getCode());
     }
 
@@ -544,7 +529,6 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         Long feedbackId = randomLongId();
         Long sourceLineId = randomLongId();
         Long templateId = randomLongId();
-
         MesQcIpqcSaveReqVO reqVO = new MesQcIpqcSaveReqVO();
         reqVO.setCode("IPQC-SL-004");
         reqVO.setWorkstationId(workstationId);
@@ -553,8 +537,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         reqVO.setSourceDocType(MesBizTypeConstants.PRO_FEEDBACK);
         reqVO.setSourceDocId(feedbackId);
         reqVO.setSourceLineId(sourceLineId);
-
-        // mock
+        // mock 方法
         MesMdWorkstationDO workstation = new MesMdWorkstationDO();
         workstation.setId(workstationId);
         workstation.setProcessId(null);
@@ -571,7 +554,7 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
         feedback.setId(feedbackId);
         feedback.setCode("FB-001");
         when(feedbackService.validateFeedbackExists(feedbackId)).thenReturn(feedback);
-        // mock：产出行存在、归属正确、PENDING 状态
+        // mock 方法：产出行存在、归属正确、PENDING 状态
         MesWmProductProduceLineDO line = new MesWmProductProduceLineDO();
         line.setId(sourceLineId);
         line.setFeedbackId(feedbackId);
@@ -580,13 +563,38 @@ public class MesQcIpqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long ipqcId = ipqcService.createIpqc(reqVO);
-
         // 断言：创建成功，sourceDocCode 回写
         MesQcIpqcDO ipqc = ipqcMapper.selectById(ipqcId);
         assertNotNull(ipqc);
         assertEquals(feedbackId, ipqc.getSourceDocId());
         assertEquals(sourceLineId, ipqc.getSourceLineId());
         assertEquals("FB-001", ipqc.getSourceDocCode());
+    }
+
+    @Test
+    public void testGetIpqc_success() {
+        // mock 数据
+        MesQcIpqcDO dbIpqc = randomPojo(MesQcIpqcDO.class);
+        ipqcMapper.insert(dbIpqc);
+        // 准备参数
+        Long id = dbIpqc.getId();
+
+        // 调用
+        MesQcIpqcDO ipqc = ipqcService.getIpqc(id);
+        // 断言
+        assertEquals(id, ipqc.getId());
+        assertEquals(dbIpqc.getCode(), ipqc.getCode());
+    }
+
+    @Test
+    public void testGetIpqc_notExists() {
+        // 准备参数
+        Long id = randomLongId();
+
+        // 调用
+        MesQcIpqcDO ipqc = ipqcService.getIpqc(id);
+        // 断言
+        assertNull(ipqc);
     }
 
 }

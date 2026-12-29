@@ -27,7 +27,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -56,14 +63,14 @@ public class MesWmMiscIssueLineController {
     private MesWmWarehouseAreaService warehouseAreaService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建杂项出库单行")
+    @Operation(summary = "新增杂项出库单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-misc-issue:create')")
     public CommonResult<Long> createMiscIssueLine(@Valid @RequestBody MesWmMiscIssueLineSaveReqVO createReqVO) {
         return success(miscIssueLineService.createMiscIssueLine(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改杂项出库单行")
+    @Operation(summary = "更新杂项出库单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-misc-issue:update')")
     public CommonResult<Boolean> updateMiscIssueLine(@Valid @RequestBody MesWmMiscIssueLineSaveReqVO updateReqVO) {
         miscIssueLineService.updateMiscIssueLine(updateReqVO);
@@ -80,7 +87,7 @@ public class MesWmMiscIssueLineController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得杂项出库单行")
+    @Operation(summary = "查询杂项出库单行")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-misc-issue:query')")
     public CommonResult<MesWmMiscIssueLineRespVO> getMiscIssueLine(@RequestParam("id") Long id) {
@@ -92,7 +99,7 @@ public class MesWmMiscIssueLineController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得杂项出库单行分页")
+    @Operation(summary = "查询杂项出库单行分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-misc-issue:query')")
     public CommonResult<PageResult<MesWmMiscIssueLineRespVO>> getMiscIssueLinePage(
             @Valid MesWmMiscIssueLinePageReqVO pageReqVO) {
@@ -100,7 +107,7 @@ public class MesWmMiscIssueLineController {
         return success(new PageResult<>(buildRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmMiscIssueLineRespVO> buildRespVOList(List<MesWmMiscIssueLineDO> list) {
         if (CollUtil.isEmpty(list)) {

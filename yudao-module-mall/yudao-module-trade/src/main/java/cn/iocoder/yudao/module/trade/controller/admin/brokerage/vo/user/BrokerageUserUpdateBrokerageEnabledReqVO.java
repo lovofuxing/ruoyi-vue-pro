@@ -6,7 +6,7 @@ import lombok.ToString;
 
 import jakarta.validation.constraints.NotNull;
 
-@Schema(description = "管理后台 - 分销用户 - 修改推广员 Request VO")
+@Schema(description = "管理后台 - 分销用户 - 更新推广资格 Request VO")
 @Data
 @ToString(callSuper = true)
 public class BrokerageUserUpdateBrokerageEnabledReqVO {
@@ -15,7 +15,7 @@ public class BrokerageUserUpdateBrokerageEnabledReqVO {
     @NotNull(message = "用户编号不能为空")
     private Long id;
 
-    @Schema(description = "推广资格", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "推广资格", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "推广资格不能为空")
     private Boolean enabled;
 

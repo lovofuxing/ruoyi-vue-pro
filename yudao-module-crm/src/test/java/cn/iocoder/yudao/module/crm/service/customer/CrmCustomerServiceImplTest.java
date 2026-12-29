@@ -111,8 +111,6 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
         LogRecordContext.clear();
     }
 
-    // ========== 创建、删除 ==========
-
     @Test
     public void testCreateCustomer_exceedOwnerLimit() {
         // 准备参数
@@ -157,8 +155,6 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
         verify(customerMapper, never()).deleteById(1L);
         verifyNoInteractions(permissionService);
     }
-
-    // ========== 转移、锁定 ==========
 
     @Test
     public void testTransferCustomer_withContact() {
@@ -238,8 +234,6 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
         verify(customerMapper, never()).updateById(any(CrmCustomerDO.class));
     }
 
-    // ========== 导入 ==========
-
     @Test
     public void testImportCustomerList() {
         // 准备参数：客户乙已存在，但不支持更新；客户甲不存在
@@ -269,8 +263,6 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
         verify(customerMapper, never()).updateById(any(CrmCustomerDO.class));
     }
 
-    // ========== 公海 ==========
-
     @Test
     public void testPutCustomerPool_success() {
         // mock 方法（客户有负责人，未锁定）
@@ -287,7 +279,7 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
                         && createReqBO.getPostOwnerUserId() == null));
         // 断言：先清空联系人的负责人，再删除客户负责人的数据权限。清空联系人负责人的入口要校验客户的负责人权限，顺序反了会被拒绝
         InOrder inOrder = inOrder(contactService, permissionService);
-        inOrder.verify(contactService).updateContactOwnerUserIdByCustomerId(1L, null);
+        inOrder.verify(contactService).updateContactListOwnerUserIdByCustomerId(1L, null);
         inOrder.verify(permissionService).deletePermissionByBizAndLevel(BIZ_TYPE, 1L, CrmPermissionLevelEnum.OWNER.getLevel());
         assertEquals("客户1", LogRecordContext.getVariable("customerName"));
     }
@@ -324,6 +316,7 @@ public class CrmCustomerServiceImplTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常
         ServiceException exception = assertThrows(ServiceException.class, () -> customerService.putCustomerPool(1L));
+        // 断言
         assertEquals(CUSTOMER_UPDATE_OWNER_USER_FAIL.getCode(), exception.getCode());
         // 断言：未记录负责人变更，未处理联系人和数据权限
         verifyNoInteractions(ownerRecordService, contactService, permissionService);

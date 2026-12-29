@@ -234,8 +234,6 @@ public class CrmContractServiceImplTest extends BaseMockitoUnitTest {
         verifyNoInteractions(adminUserApi);
     }
 
-    // ========== 合同金额 ==========
-
     @Test
     public void testCreateContract_calculateTotalPrice() {
         // 准备参数：一个产品项，合同价格 80、数量 2，整单折扣 10%
@@ -280,8 +278,6 @@ public class CrmContractServiceImplTest extends BaseMockitoUnitTest {
         verify(contractProductMapper, never()).insertBatch(anyCollection());
     }
 
-    // ========== 合同状态 ==========
-
     @Test
     public void testUpdateContract_approved() {
         // 准备参数
@@ -325,8 +321,6 @@ public class CrmContractServiceImplTest extends BaseMockitoUnitTest {
         verify(contractMapper, never()).updateById(any(CrmContractDO.class));
     }
 
-    // ========== 删除合同 ==========
-
     @Test
     public void testDeleteContract_success() {
         // mock 方法（合同记录；没有被回款使用）
@@ -336,7 +330,7 @@ public class CrmContractServiceImplTest extends BaseMockitoUnitTest {
         contractService.deleteContract(CONTRACT_ID);
         // 断言：删除合同、合同产品和数据权限
         verify(contractMapper).deleteById(CONTRACT_ID);
-        verify(contractProductMapper).deleteByContractId(CONTRACT_ID);
+        verify(contractProductMapper).deleteListByContractId(CONTRACT_ID);
         verify(crmPermissionService).deletePermissionByBiz(CrmBizTypeEnum.CRM_CONTRACT.getType(), CONTRACT_ID);
     }
 

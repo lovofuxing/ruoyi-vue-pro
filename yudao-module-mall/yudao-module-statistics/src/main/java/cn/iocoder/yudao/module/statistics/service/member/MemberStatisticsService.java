@@ -1,7 +1,13 @@
 package cn.iocoder.yudao.module.statistics.service.member;
 
 import cn.iocoder.yudao.module.statistics.controller.admin.common.vo.DataComparisonRespVO;
-import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.*;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAnalyseDataRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAreaStatisticsRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberCountRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberRegisterCountRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberSexStatisticsRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberSummaryRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberTerminalStatisticsRespVO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,14 +20,14 @@ import java.util.List;
 public interface MemberStatisticsService {
 
     /**
-     * 获取会员统计（实时统计）
+     * 查询会员统计（实时统计）
      *
      * @return 会员统计
      */
     MemberSummaryRespVO getMemberSummary();
 
     /**
-     * 获取会员分析对照数据
+     * 查询会员分析对照数据
      *
      * @param beginTime 起始时间
      * @param endTime   截止时间
@@ -31,28 +37,28 @@ public interface MemberStatisticsService {
                                                                                  LocalDateTime endTime);
 
     /**
-     * 按照省份，获得会员统计列表
+     * 查询会员统计列表（按省份）
      *
      * @return 会员统计列表
      */
     List<MemberAreaStatisticsRespVO> getMemberAreaStatisticsList();
 
     /**
-     * 按照性别，获得会员统计列表
+     * 查询会员统计列表（按性别）
      *
      * @return 会员统计列表
      */
     List<MemberSexStatisticsRespVO> getMemberSexStatisticsList();
 
     /**
-     * 按照终端，获得会员统计列表
+     * 查询会员统计列表（按终端）
      *
      * @return 会员统计列表
      */
     List<MemberTerminalStatisticsRespVO> getMemberTerminalStatisticsList();
 
     /**
-     * 获取用户注册数量列表
+     * 查询会员注册数量列表
      *
      * @param beginTime 起始时间
      * @param endTime   截止时间
@@ -61,9 +67,9 @@ public interface MemberStatisticsService {
     List<MemberRegisterCountRespVO> getMemberRegisterCountList(LocalDateTime beginTime, LocalDateTime endTime);
 
     /**
-     * 获得用户数量量统计对照
+     * 查询会员数量对照（今日与昨日）
      *
-     * @return 用户数量量统计对照
+     * @return 会员数量对照
      */
     DataComparisonRespVO<MemberCountRespVO> getUserCountComparison();
 

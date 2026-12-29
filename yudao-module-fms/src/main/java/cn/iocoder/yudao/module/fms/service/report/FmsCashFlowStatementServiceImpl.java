@@ -187,7 +187,7 @@ public class FmsCashFlowStatementServiceImpl implements FmsCashFlowStatementServ
         Integer toPeriod = reportCommonService.parsePeriod(updateReqVO.getEndMonth());
         Integer periodType = reportCommonService.getPeriodType(fromPeriod, toPeriod);
         List<Long> ids = convertList(updateReqVO.getItems(), FmsCashFlowStatementUpdateReqVO.Item::getId);
-        List<FmsCashFlowStatementReportDO> reports = cashFlowStatementReportMapper.selectListByIdsAndPeriod(
+        List<FmsCashFlowStatementReportDO> reports = cashFlowStatementReportMapper.selectListByIdsAndAccountSetIdAndFromPeriodAndToPeriodAndType(
                 ids, updateReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         Map<Long, FmsCashFlowStatementReportDO> reportMap = convertMap(
                 reports, FmsCashFlowStatementReportDO::getId);
@@ -311,11 +311,11 @@ public class FmsCashFlowStatementServiceImpl implements FmsCashFlowStatementServ
         Integer fromPeriod = reportCommonService.parsePeriod(listReqVO.getStartMonth());
         Integer toPeriod = reportCommonService.parsePeriod(listReqVO.getEndMonth());
         Integer periodType = reportCommonService.getPeriodType(fromPeriod, toPeriod);
-        List<FmsCashFlowExtendDataDO> dataList = cashFlowExtendDataMapper.selectListByPeriod(
+        List<FmsCashFlowExtendDataDO> dataList = cashFlowExtendDataMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndTypeAndCategory(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType, CASH_FLOW_CATEGORY_MAIN);
         if (CollUtil.isEmpty(dataList) && CollUtil.isNotEmpty(configs)) {
             accountSetService.lockAccountSet(listReqVO.getAccountSetId());
-            dataList = cashFlowExtendDataMapper.selectListByPeriod(
+            dataList = cashFlowExtendDataMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndTypeAndCategory(
                     listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType, CASH_FLOW_CATEGORY_MAIN);
             if (CollUtil.isEmpty(dataList)) {
                 dataList = convertList(configs, config -> BeanUtils.toBean(config,
@@ -591,6 +591,7 @@ public class FmsCashFlowStatementServiceImpl implements FmsCashFlowStatementServ
      * @param currentBalanceMap 本期资产负债行次到报表项目的 Map
      * @param yearBalanceMap 本年资产负债行次到报表项目的 Map
      * @param adjustmentMap 辅助数据行次到项目的 Map
+     * @param reportMap 行次到期间报表快照的 Map，快照已保存人工调整金额时不覆盖
      */
     private void reconcileCashFlow(List<FmsReportItemRespVO> result,
             Map<Integer, FmsReportItemRespVO> lineMap,
@@ -683,14 +684,14 @@ public class FmsCashFlowStatementServiceImpl implements FmsCashFlowStatementServ
         Integer fromPeriod = reportCommonService.parsePeriod(listReqVO.getStartMonth());
         Integer toPeriod = reportCommonService.parsePeriod(listReqVO.getEndMonth());
         Integer periodType = reportCommonService.getPeriodType(fromPeriod, toPeriod);
-        List<FmsCashFlowStatementReportDO> reports = cashFlowStatementReportMapper.selectListByPeriod(
+        List<FmsCashFlowStatementReportDO> reports = cashFlowStatementReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports) || CollUtil.isEmpty(configs)) {
             return reports;
         }
         // 2. 锁定账套后二次查询，避免并发首次查询重复生成期间快照
         accountSetService.lockAccountSet(listReqVO.getAccountSetId());
-        reports = cashFlowStatementReportMapper.selectListByPeriod(
+        reports = cashFlowStatementReportMapper.selectListByAccountSetIdAndFromPeriodAndToPeriodAndType(
                 listReqVO.getAccountSetId(), fromPeriod, toPeriod, periodType);
         if (CollUtil.isNotEmpty(reports)) {
             return reports;

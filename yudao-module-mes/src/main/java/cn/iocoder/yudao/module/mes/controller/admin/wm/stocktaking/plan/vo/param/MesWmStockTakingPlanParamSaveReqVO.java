@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.mes.controller.admin.wm.stocktaking.plan.vo.param;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.wm.MesWmStockTakingPlanParamTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -15,8 +17,9 @@ public class MesWmStockTakingPlanParamSaveReqVO {
     @NotNull(message = "方案 ID 不能为空")
     private Long planId;
 
-    @Schema(description = "参数类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "102")
+    @Schema(description = "参数类型，参见 MesWmStockTakingPlanParamTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "102")
     @NotNull(message = "参数类型不能为空")
+    @InEnum(MesWmStockTakingPlanParamTypeEnum.class)
     private Integer type;
 
     @Schema(description = "参数值 ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")

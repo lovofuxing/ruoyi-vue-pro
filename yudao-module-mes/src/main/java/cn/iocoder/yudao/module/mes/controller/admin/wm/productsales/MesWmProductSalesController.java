@@ -26,10 +26,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -49,14 +58,14 @@ public class MesWmProductSalesController {
     private MesWmSalesNoticeService salesNoticeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建销售出库单")
+    @Operation(summary = "新增销售出库单")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-sales:create')")
     public CommonResult<Long> createProductSales(@Valid @RequestBody MesWmProductSalesSaveReqVO createReqVO) {
         return success(productSalesService.createProductSales(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改销售出库单")
+    @Operation(summary = "更新销售出库单")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-sales:update')")
     public CommonResult<Boolean> updateProductSales(@Valid @RequestBody MesWmProductSalesSaveReqVO updateReqVO) {
         productSalesService.updateProductSales(updateReqVO);
@@ -73,7 +82,7 @@ public class MesWmProductSalesController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得销售出库单")
+    @Operation(summary = "查询销售出库单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-sales:query')")
     public CommonResult<MesWmProductSalesRespVO> getProductSales(@RequestParam("id") Long id) {
@@ -85,7 +94,7 @@ public class MesWmProductSalesController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得销售出库单分页")
+    @Operation(summary = "查询销售出库单分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-sales:query')")
     public CommonResult<PageResult<MesWmProductSalesRespVO>> getProductSalesPage(
             @Valid MesWmProductSalesPageReqVO pageReqVO) {
@@ -119,7 +128,7 @@ public class MesWmProductSalesController {
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:wm-product-sales:query')")
     public CommonResult<Boolean> checkProductSalesQuantity(@RequestParam("id") Long id) {
-        return success(productSalesService.checkProductSalesQuantity(id));
+        return success(productSalesService.isProductSalesQuantityMatched(id));
     }
 
     @PutMapping("/stock")
@@ -157,7 +166,7 @@ public class MesWmProductSalesController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmProductSalesRespVO> buildRespVOList(List<MesWmProductSalesDO> list) {
         if (CollUtil.isEmpty(list)) {

@@ -14,6 +14,7 @@ import cn.iocoder.yudao.framework.tenant.core.db.TenantDatabaseInterceptor;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.infra.api.file.FileApi;
 import cn.iocoder.yudao.module.report.enums.ajreport.report.AjReportViewScopeEnum;
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.document.AjDocumentController;
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.document.vo.AjDocumentDesignReqVO;
@@ -33,6 +34,7 @@ import cn.iocoder.yudao.module.report.dal.mysql.ajreport.report.AjReportMapper;
 import cn.iocoder.yudao.module.report.dal.mysql.ajreport.share.AjShareMapper;
 import cn.iocoder.yudao.module.report.dal.redis.ajreport.AjShareVerifyRedisDAO;
 import cn.iocoder.yudao.module.report.framework.ajreport.config.AjReportProperties;
+import cn.iocoder.yudao.module.report.framework.ajreport.core.pdf.AjPdfImporter;
 import cn.iocoder.yudao.module.report.framework.ajreport.core.pdf.AjPdfImporterTest;
 import cn.iocoder.yudao.module.report.framework.ajreport.core.security.AjShareSecurityUtils;
 import cn.iocoder.yudao.module.report.framework.ajreport.core.word.AjWordTestFixtures;
@@ -86,7 +88,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
@@ -141,6 +152,8 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
     @MockitoBean
     private DictDataApi dictDataApi;
     @MockitoBean
+    private FileApi fileApi;
+    @MockitoBean
     private SecurityFrameworkService securityFrameworkService;
     @MockitoBean
     private AdminUserApi adminUserApi;
@@ -161,8 +174,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
     public void clearLogin() {
         SecurityContextHolder.clearContext();
     }
-
-    // ========== 工具 ==========
 
     private AjReportDO insertReport(String code, String type) {
         AjReportDO report = AjReportDO.builder().name("发票套打").code(code).groupName("演示").type(type).build();
@@ -248,7 +259,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
      */
     static String templateJson() throws Exception {
         JSONObject snapshot = JSON.parseObject(new String(JSON.toJSONBytes(
-                cn.iocoder.yudao.module.report.framework.ajreport.core.pdf.AjPdfImporter.read(AjPdfImporterTest.basePdf(false), "invoice.pdf")
+                AjPdfImporter.read(AjPdfImporterTest.basePdf(false), "invoice.pdf")
                         .getSnapshot()), StandardCharsets.UTF_8));
         String pageId = snapshot.getJSONObject("document").getJSONArray("pageOrder").getString(0);
         JSONObject elements = snapshot.getJSONObject("editState").getJSONObject("elementsByPage").getJSONObject(pageId);
@@ -287,8 +298,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         return template;
     }
 
-    // ========== get / save ==========
-
     @Test
     public void testGetPdfController_notSavedYet_basicInfoThenSavedContent() {
         // mock 数据：新建的 PDF 报表还没有内容；另有 Word 报表、大屏
@@ -296,8 +305,9 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         insertReport("word_demo", "word");
         insertReport("screen_demo", "screen");
 
-        // 调用：读未保存内容的 PDF 报表；断言：报表编号、编码、名称、类型和报表当前的版本号照常返回，内容、数据集、参数为空
+        // 调用：读未保存内容的 PDF 报表
         AjDocumentDesignRespVO unsaved = documentController.getDocumentDesign(REPORT_CODE).getData();
+        // 断言：报表编号、编码、名称、类型和报表当前的版本号照常返回，内容、数据集、参数为空
         assertEquals(report.getId(), unsaved.getReportId());
         assertEquals(REPORT_CODE, unsaved.getReportCode());
         assertEquals("发票套打", unsaved.getReportName());
@@ -312,10 +322,12 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         // 断言：接口不分类型，Word 报表的编码按库里的类型返回；页面按 reportType 判断是不是本设计器的报表
         assertEquals("word", documentController.getDocumentDesign("word_demo").getData().getReportType());
 
-        // 调用：带报表当前的版本号首次保存，再读取；断言：原样返回内容、版本号、报表信息
-        assertEquals(1, documentController.designDocument(saveReq(REPORT_CODE, Collections.singletonList("order"), SET_PARAM, PDF_JSON,
-                unsaved.getVersion())).getData());
+        // 调用：带报表当前的版本号首次保存，再读取
+        Integer version = documentController.designDocument(saveReq(REPORT_CODE, Collections.singletonList("order"), SET_PARAM, PDF_JSON,
+                unsaved.getVersion())).getData();
         AjDocumentDesignRespVO saved = documentController.getDocumentDesign(REPORT_CODE).getData();
+        // 断言：原样返回内容、版本号、报表信息
+        assertEquals(1, version);
         assertEquals(PDF_JSON, saved.getContent());
         assertEquals(Collections.singletonList("order"), saved.getSetCodes());
         assertEquals(SET_PARAM, saved.getSetParam());
@@ -331,13 +343,18 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         insertReport("word_demo", "word");
         insertReport("screen_demo", "screen");
 
-        // 调用：首次保存（带当前的版本号 0）、带版本号更新；断言：版本号递增
-        assertEquals(1, documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 0)));
-        assertEquals(2, documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"B\"}", 1)));
+        // 调用：首次保存（带当前的版本号 0）、带版本号更新
+        Integer firstVersion = documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 0));
+        Integer secondVersion = documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"B\"}", 1));
+        // 断言：版本号递增
+        assertEquals(1, firstVersion);
+        assertEquals(2, secondVersion);
         assertEquals("{\"id\":\"B\"}", documentService.getDocumentDesign(REPORT_CODE).getContent());
+
         // 调用，并断言异常：版本号过期；不带版本号（从未保存过的报表也一样）
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 1)), AJ_DATA_VERSION_CONFLICT);
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, null)), AJ_REPORT_VERSION_REQUIRED);
+
         // 调用，并断言异常：报表编号不一致（删除后同编码重建）、没带报表编号，报表不存在、不是数据报表（大屏）；
         // Word 报表按库里的类型由 Word 的处理类校验内容（错误码是 Word 的），请求不指定类型
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 2).setReportId(-1L)),
@@ -347,6 +364,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         assertServiceException(() -> documentService.designDocument(saveReq("no_such_code", null, null, PDF_JSON, 0)), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentService.designDocument(saveReq("screen_demo", null, null, PDF_JSON, 0)), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentService.designDocument(saveReq("word_demo", null, null, "{'a':1}", 0)), AJ_WORD_JSON_INVALID);
+
         // 调用，并断言异常：内容不是严格 JSON 对象、查询参数不是对象
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, "[1]", 2)), AJ_PDF_JSON_INVALID);
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, "{'a':1}", 2)), AJ_PDF_JSON_INVALID);
@@ -364,9 +382,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         insertReport(REPORT_CODE, PDF);
         assertEquals(1, documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 0)));
 
-        // B 也带着版本 0 保存：冲突，不覆盖 A
+        // 调用，并断言异常：B 也带着版本 0 保存，冲突，不覆盖 A
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"B\"}", 0)),
                 AJ_DATA_VERSION_CONFLICT);
+        // 断言
         assertEquals(PDF_JSON, selectReport(REPORT_CODE).getContent());
         assertEquals(1, countContentRows(REPORT_CODE));
     }
@@ -388,7 +407,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         updateReqVO.setVersion(1);
         reportService.updateReport(updateReqVO, Collections.singletonList(PDF));
         assertEquals(2, version(REPORT_CODE));
-
         // 断言：旧设计页面 A 带着版本 1 保存，冲突，内容没被覆盖
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"A\"}", opened.getVersion())),
                 AJ_DATA_VERSION_CONFLICT);
@@ -409,16 +427,19 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         assertEquals(1, countRows(REPORT_CODE, true));
         AjReportDO newReport = insertReport(REPORT_CODE, PDF);
 
-        // 调用，并断言：旧设计器带旧报表编号保存，拒绝，不在新报表上建内容
+        // 调用，并断言异常：旧设计器带旧报表编号保存，拒绝，不在新报表上建内容
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, "{}", 0).setReportId(oldReport.getId())),
                 AJ_REPORT_NOT_EXISTS);
+        // 断言
         assertEquals(0, countContentRows(REPORT_CODE));
+
         // 调用：新设计器首次保存，版本号 0 到 1，与旧设计器手上的版本号相同
         assertEquals(1, documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"new\"}", 0)));
         assertEquals(1, stale.getVersion());
-        // 调用，并断言：旧设计器带旧报表编号、同样的版本号保存，拒绝，新内容不被覆盖
+        // 调用，并断言异常：旧设计器带旧报表编号、同样的版本号保存，拒绝，新内容不被覆盖
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, stale.getContent(), stale.getVersion())
                 .setReportId(stale.getReportId())), AJ_REPORT_NOT_EXISTS);
+        // 断言
         assertEquals("{\"id\":\"new\"}", documentService.getDocumentDesign(REPORT_CODE).getContent());
         // 断言：新设计器带新报表编号继续保存
         assertEquals(2, documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"new2\"}", 1).setReportId(newReport.getId())));
@@ -433,14 +454,15 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
 
         // 调用，并断言异常：范围外拒绝，不落库
         assertServiceException(() -> documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 0)), AJ_REPORT_NO_ACCESS);
+        // 断言
         assertEquals(0, countContentRows(REPORT_CODE));
+
         // 调用：指定的用户可以保存
         mockLogin(999L);
         assertEquals(1, documentService.designDocument(saveReq(REPORT_CODE, null, null, PDF_JSON, 0)));
     }
 
-    // TODO DONE @AI:congtrooer 暂时不写单测；AjDocumentControllerTest、AjDashboardControllerTest、AjPrintControllerTest 已删除，
-    // 不再单测接口绑定。它们涉及的业务合同已由各服务测试覆盖；只有按编号读数据报表基本信息（getDocument）原来没有服务测试，补在这里
+    // 按编号查询数据报表基本信息（getDocument）原来没有服务测试，补在这里
     @Test
     public void testGetDocument_basicInfoAndViewScope() {
         // mock 数据：只指定用户 999、角色 3 可见的 PDF 报表；另有一张大屏
@@ -450,9 +472,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         reportMapper.insert(report);
         AjReportDO screen = insertReport("screen_demo", "screen");
 
-        // 调用：指定的用户按编号读；断言：基本信息、可见范围、版本号
+        // 调用：指定的用户按编号读
         mockLogin(999L);
         AjReportRespVO respVO = documentService.getDocument(report.getId());
+        // 断言：基本信息、可见范围、版本号
         assertEquals(report.getId(), respVO.getId());
         assertEquals(REPORT_CODE, respVO.getCode());
         assertEquals(PDF, respVO.getType());
@@ -468,8 +491,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         mockLogin(101L);
         assertServiceException(() -> documentService.getDocument(report.getId()), AJ_REPORT_NO_ACCESS);
     }
-
-    // ========== preview / export / import ==========
 
     @Test
     public void testPreviewPdf_bindingFilledSetParamMerged() throws Exception {
@@ -496,7 +517,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
 
         // 调用：请求只改 order 的 orderNo
         AjDocumentDesignRespVO preview = documentController.previewDocument(previewReq(REPORT_CODE, "{\"order\":{\"orderNo\":\"A002\"}}")).getData();
-
         // 断言：填好数据的快照，只有实际输出的页面、元素
         JSONObject snapshot = JSON.parseObject(preview.getContent());
         JSONObject elements = snapshot.getJSONObject("editState").getJSONObject("elementsByPage").getJSONObject(pageId);
@@ -518,8 +538,9 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         assertEquals(template.toJSONString(), documentService.getDocumentDesign(REPORT_CODE).getContent());
         assertEquals("发票套打", preview.getReportName());
 
-        // 调用：同一查询参数服务端导出；断言：底图两页，叠加了同一份数据
+        // 调用：同一查询参数服务端导出
         byte[] pdf = documentService.exportDocument(previewReq(REPORT_CODE, "{\"order\":{\"orderNo\":\"A002\"}}")).getContent();
+        // 断言：底图两页，叠加了同一份数据
         try (PDDocument document = Loader.loadPDF(pdf)) {
             assertEquals(2, document.getNumberOfPages());
             String text = new PDFTextStripper().getText(document);
@@ -540,6 +561,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
                 "底图只支持内嵌的 PDF（data:application/pdf;base64），不读取外部地址");
         assertServiceException(() -> documentService.previewDocumentForShare(id(REPORT_CODE), PDF, null), AJ_PDF_TEMPLATE_UNSUPPORTED,
                 "底图只支持内嵌的 PDF（data:application/pdf;base64），不读取外部地址");
+
         // 调用：登录预览只返回快照，服务端不生成 PDF，也不读取底图
         assertTrue(documentService.previewDocument(previewReq(REPORT_CODE, null)).getContent().contains("http://127.0.0.1:1/secret.pdf"));
         verifyNoInteractions(dataSetService);
@@ -555,7 +577,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
 
         // 调用：通过接口导出
         documentController.exportDocument(previewReq(REPORT_CODE, null), response);
-
         // 断言：PDF 附件，文件名为报表编码
         assertEquals("application/pdf", response.getContentType());
         assertTrue(response.getHeader("Content-Disposition").startsWith("attachment;"));
@@ -575,13 +596,16 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
     public void testExportPdf_errors() throws Exception {
         // 调用，并断言异常：报表不存在、不是数据报表（大屏）、尚未保存内容
         assertServiceException(() -> documentService.exportDocument(previewReq("no_such_code", null)), AJ_REPORT_NOT_EXISTS);
+        // 断言
         insertReport("screen_demo", "screen");
         assertServiceException(() -> documentService.previewDocument(previewReq("screen_demo", null)), AJ_REPORT_NOT_EXISTS);
         insertReport(REPORT_CODE, PDF);
         assertServiceException(() -> documentService.exportDocument(previewReq(REPORT_CODE, null)), AJ_PDF_CONTENT_NOT_EXISTS);
+
         // 调用，并断言异常：库里的内容不是 JSON 对象（绕过保存校验写入）
         writeContent(REPORT_CODE, "not json");
         assertServiceException(() -> documentService.previewDocument(previewReq(REPORT_CODE, null)), AJ_PDF_JSON_INVALID);
+
         // 调用，并断言异常：有不支持的元素
         writeContent(REPORT_CODE, "{\"schema\":\"univer-pdf-unit\",\"document\":{\"pageOrder\":[\"p\"],"
                 + "\"pages\":{\"p\":{\"id\":\"p\"}}},\"editState\":{\"elementsByPage\":{\"p\":{\"q\":{\"id\":\"q\",\"type\":\"qrcode\","
@@ -593,7 +617,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         verifyNoInteractions(dataSetService);
     }
 
-    // ========== 登录入口的查看权限（validateReportViewable） ==========
+    // 登录入口的查看权限（validateReportViewable）
 
     /**
      * 直接改报表行的状态、可见范围，不动版本号、内容（模拟别处已有的数据）
@@ -618,6 +642,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         // 调用：有设计权限时，预览、导出取数不限制参数
         documentService.previewDocument(previewReq(REPORT_CODE, null));
         documentService.exportDocument(previewReq(REPORT_CODE, null));
+        // 断言
         assertEquals(Arrays.asList(false, false, false, false), declaredOnly);
 
         // 调用：没有设计权限时，预览、导出取数都只接受数据集声明的参数；未登记的 other 仍不取数
@@ -625,6 +650,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         when(securityFrameworkService.hasPermission(AJ_DOCUMENT_DESIGN)).thenReturn(false);
         AjDocumentDesignRespVO preview = documentService.previewDocument(previewReq(REPORT_CODE, "{\"order\":{\"orderNo\":\"A002\"}}"));
         documentService.exportDocument(previewReq(REPORT_CODE, null));
+        // 断言
         assertEquals(Arrays.asList(true, true, true, true), declaredOnly);
         verify(dataSetService, never()).getDataSetDataPage(eq("other"), any());
         assertTrue(preview.getContent().contains("客户：张三"));
@@ -642,6 +668,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         when(securityFrameworkService.hasPermission(AJ_DOCUMENT_DESIGN)).thenReturn(false);
         assertServiceException(() -> documentService.previewDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentService.exportDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NOT_EXISTS);
+        // 断言
         verifyNoInteractions(dataSetService);
 
         // 调用：有设计权限的人仍能预览
@@ -660,6 +687,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         mockLogin(101L);
         assertServiceException(() -> documentService.previewDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NO_ACCESS);
         assertServiceException(() -> documentService.exportDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NO_ACCESS);
+        // 断言
         SecurityContextHolder.clearContext();
         assertServiceException(() -> documentService.previewDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NO_ACCESS);
         verifyNoInteractions(dataSetService);
@@ -686,7 +714,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         // 调用：通过接口导入带活动内容的 PDF
         AjDocumentImportRespVO result = documentController.importDocument(PDF, new MockMultipartFile("file", "增值税发票.pdf", "application/pdf",
                 AjPdfImporterTest.basePdf(true))).getData();
-
         // 断言：快照、文件名、页数、提示
         JSONObject snapshot = JSON.parseObject(result.getContent());
         assertEquals("增值税发票", snapshot.getString("name"));
@@ -706,7 +733,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
                 AJ_PDF_IMPORT_FAILED, "不是有效的 PDF 文件，或内容无法解析");
     }
 
-    // ========== 详情的状态与可见范围、按编号取内容、文件转换 ==========
+    // 详情的状态与可见范围、按编号取内容、文件转换
 
     @Test
     public void testGetPdf_noDesignPermissionAndReportClosed_notExists() {
@@ -715,9 +742,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
                 .status(CommonStatusEnum.DISABLE.getStatus()).build());
         when(securityFrameworkService.hasPermission(AJ_DOCUMENT_DESIGN)).thenReturn(false);
 
-        // 调用，并断言：没有设计权限且报表已关闭，按报表不存在处理；有设计权限的人仍能读
+        // 调用，并断言异常：没有设计权限且报表已关闭，按报表不存在处理；有设计权限的人仍能读
         assertServiceException(() -> documentService.getDocumentDesign(REPORT_CODE), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentController.getDocumentDesign(REPORT_CODE), AJ_REPORT_NOT_EXISTS);
+        // 断言
         when(securityFrameworkService.hasPermission(AJ_DOCUMENT_DESIGN)).thenReturn(true);
         assertNotNull(documentService.getDocumentDesign(REPORT_CODE));
     }
@@ -729,8 +757,9 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
                 .viewScope(AjReportViewScopeEnum.ASSIGN.getScope()).viewUserIds(Collections.singletonList(999L)).build());
         mockLogin(101L);
 
-        // 调用，并断言：指定范围外的登录用户得到无权限；指定的用户可以读
+        // 调用，并断言异常：指定范围外的登录用户得到无权限；指定的用户可以读
         assertServiceException(() -> documentService.getDocumentDesign(REPORT_CODE), AJ_REPORT_NO_ACCESS);
+        // 断言
         mockLogin(999L);
         assertNotNull(documentService.getDocumentDesign(REPORT_CODE));
     }
@@ -748,7 +777,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         Long newId = insertReport(REPORT_CODE, PDF).getId();
         assertNotEquals(oldId, newId);
         documentService.designDocument(saveReq(REPORT_CODE, null, null, "{\"id\":\"new\"}", 0));
-
         // 断言：旧编号取不到内容，按链接失效处理，不会读到同编码新报表的内容，也不取数
         assertServiceException(() -> documentService.previewDocumentForShare(oldId, PDF, null), AJ_SHARE_LINK_INVALID);
         assertServiceException(() -> documentService.exportDocumentForShare(oldId, PDF, null, null), AJ_SHARE_LINK_INVALID);
@@ -767,13 +795,16 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         Long screenId = id(REPORT_CODE);
         Long wordId = insertReport("word_demo", "word").getId();
 
-        // 调用，并断言：大屏不是数据报表，元数据校验就按不存在拒绝，没有按该编号去读内容，也没有取数
+        // 调用，并断言异常：大屏不是数据报表，元数据校验就按不存在拒绝，没有按该编号去读内容，也没有取数
         assertServiceException(() -> documentService.previewDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentService.exportDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NOT_EXISTS);
         assertServiceException(() -> documentService.printDocument(previewReq(REPORT_CODE, null)), AJ_REPORT_NOT_EXISTS);
+        // 断言
         verify(reportService, never()).getReportWithContent(eq(screenId), anyString());
-        // 调用，并断言：请求不带类型，Word 报表按库里的类型交给 Word 的处理类，内容按该行的编号和类型读取
+
+        // 调用，并断言异常：请求不带类型，Word 报表按库里的类型交给 Word 的处理类，内容按该行的编号和类型读取
         assertServiceException(() -> documentService.previewDocument(previewReq("word_demo", null)), AJ_WORD_CONTENT_NOT_EXISTS);
+        // 断言
         verify(reportService).getReportWithContent(wordId, "word");
         verify(reportService, never()).getReportWithContent(eq(wordId), eq(PDF));
         verifyNoInteractions(dataSetService);
@@ -787,10 +818,13 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         pdfHandler.setFontFinder(AjWordTestFixtures.requireSystemFont());
         Long id = id(REPORT_CODE);
 
-        // 调用，并断言：PDF 报表只导出 PDF，导出类型不传或传 pdf 都可以；登录、匿名分享相同
-        assertEquals("pdf_invoice.pdf", documentService.exportDocument(previewReq(REPORT_CODE, null)).getFileName());
+        // 调用
+        String result = documentService.exportDocument(previewReq(REPORT_CODE, null)).getFileName();
+        // 断言：PDF 报表只导出 PDF，导出类型不传或传 pdf 都可以；登录、匿名分享相同
+        assertEquals("pdf_invoice.pdf", result);
         assertEquals("pdf_invoice.pdf", documentService.exportDocument(previewReq(REPORT_CODE, null).setExportType("pdf")).getFileName());
         assertEquals("pdf_invoice.pdf", documentService.exportDocumentForShare(id, PDF, null, "pdf").getFileName());
+
         // 调用，并断言异常：导出成 xlsx、docx 不支持，在取数之前拒绝
         clearInvocations(dataSetService);
         for (String exportType : Arrays.asList("excel", "word")) {
@@ -811,6 +845,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         // 调用，并断言异常：打印目前只有 Word 报表支持，PDF 报表的登录、匿名分享都拒绝，不取数
         assertServiceException(() -> documentService.printDocument(previewReq(REPORT_CODE, null)), AJ_DOCUMENT_PRINT_UNSUPPORTED);
         assertServiceException(() -> documentService.printDocumentForShare(id(REPORT_CODE), PDF, null), AJ_DOCUMENT_PRINT_UNSUPPORTED);
+        // 断言
         verifyNoInteractions(dataSetService);
     }
 
@@ -820,15 +855,18 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         String template = saveTemplate(SET_PARAM);
         mockData();
 
-        // 调用：匿名预览；断言：只有报表名称、类型和公开快照，不给原快照、编号、编码、版本号、查询参数、数据集编码
+        // 调用：匿名预览
         AjDocumentDesignRespVO shared = documentService.previewDocumentForShare(id(REPORT_CODE), PDF, null);
+        // 断言：只有报表名称、类型和公开快照，不给原快照、编号、编码、版本号、查询参数、数据集编码
         assertEquals(new HashSet<>(Arrays.asList("reportName", "reportType", "content")),
                 JSON.parseObject(JsonUtils.toJsonString(shared)).keySet());
         assertNotEquals(JSON.parseObject(template).getJSONObject("sourceDocumentRef"),
                 JSON.parseObject(shared.getContent()).getJSONObject("sourceDocumentRef"));
         assertFalse(shared.getContent().contains("bindingField"));
-        // 调用：登录预览；断言：填好数据的快照，另有报表编号、编码、版本号、查询参数、数据集编码
+
+        // 调用：登录预览
         AjDocumentDesignRespVO admin = documentService.previewDocument(previewReq(REPORT_CODE, null));
+        // 断言：填好数据的快照，另有报表编号、编码、版本号、查询参数、数据集编码
         assertEquals(AjDocumentDesignRespVO.class, admin.getClass());
         assertTrue(JSON.parseObject(JsonUtils.toJsonString(admin)).keySet().containsAll(
                 Arrays.asList("id", "reportId", "reportCode", "version", "setParam", "setCodes", "content")));
@@ -858,8 +896,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         assertEquals("order.orderNo", elements.getJSONObject("orderNo").getString("bindingField"));
         assertEquals(JSON.parseObject(template).getJSONObject("sourceDocumentRef"), snapshot.getJSONObject("sourceDocumentRef"));
         assertEquals(SET_PARAM, preview.getSetParam());
-        // 调用：服务端导出；断言：表格同浏览器分页为 7 / 7 / 7 / 7 / 2 行，每页都是底图第 1 页，客户、单号只在首页，之后是底图第 2 页
+
+        // 调用：服务端导出
         byte[] pdf = documentService.exportDocument(previewReq(REPORT_CODE, null)).getContent();
+        // 断言：表格同浏览器分页为 7 / 7 / 7 / 7 / 2 行，每页都是底图第 1 页，客户、单号只在首页，之后是底图第 2 页
         try (PDDocument document = Loader.loadPDF(pdf)) {
             assertEquals(6, document.getNumberOfPages());
             for (int p = 1; p <= 6; p++) {
@@ -885,8 +925,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
                 + "\"sourcePageNumber\":1}}}}");
         Long id = id(REPORT_CODE);
 
-        // 调用，并断言：元数据校验之后，内容按已校验那一行的编号和类型读取，再交给处理类
-        assertTrue(documentService.previewDocument(previewReq(REPORT_CODE, null)).getContent().contains("http://127.0.0.1:1/secret.pdf"));
+        // 调用
+        boolean result = documentService.previewDocument(previewReq(REPORT_CODE, null)).getContent().contains("http://127.0.0.1:1/secret.pdf");
+        // 断言：元数据校验之后，内容按已校验那一行的编号和类型读取，再交给处理类
+        assertTrue(result);
         verify(reportService).getReportWithContent(id, PDF);
     }
 
@@ -895,19 +937,22 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         // mock 数据：库里没有任何报表，也没有登录用户
         assertEquals(0L, reportMapper.selectCount());
 
-        // 调用，并断言：只把文件转成快照返回，不读、不校验、不写任何报表
+        // 准备参数
         byte[] pdf = AjPdfImporterTest.basePdf(true);
+
+        // 调用
         AjDocumentImportRespVO result = documentService.importDocument(PDF, pdf, "增值税发票.pdf");
+        // 断言：只把文件转成快照返回，不读、不校验、不写任何报表
         assertEquals("增值税发票.pdf", result.getFileName());
         assertEquals(0L, reportMapper.selectCount());
+
         // 调用，并断言异常：导入没有目标报表，要传转成哪种类型，只能是 Excel、Word、PDF
         assertServiceException(() -> documentService.importDocument("print", pdf, "增值税发票.pdf"),
                 AJ_REPORT_TYPE_NOT_SUPPORTED, "print");
+        // 断言
         verifyNoInteractions(roleApi, permissionApi, adminUserApi);
         verify(securityFrameworkService, never()).hasPermission(anyString());
     }
-
-    // ========== 多租户 ==========
 
     /**
      * 挂上宿主的租户插件，验证同编码的 PDF 报表按租户隔离，同 Word
@@ -931,6 +976,8 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         private AjDataSetService dataSetService;
         @MockitoBean
         private DictDataApi dictDataApi;
+        @MockitoBean
+        private FileApi fileApi;
         @MockitoBean
         private SecurityFrameworkService securityFrameworkService;
         @MockitoBean
@@ -977,24 +1024,27 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
             TenantUtils.execute(TENANT_ID, () -> documentService.designDocument(saveReq(report, PDF_JSON, 0)));
             TenantUtils.execute(OTHER_TENANT_ID, () -> documentService.designDocument(saveReq(otherReport, "{\"id\":\"other\"}", 0)));
 
-            // 调用：本租户更新；断言：只改本租户的行
+            // 调用：本租户更新
             TenantContextHolder.setTenantId(TENANT_ID);
-            assertEquals(2, documentService.designDocument(saveReq(report, "{\"id\":\"A\"}", 1)));
+            Integer updatedVersion = documentService.designDocument(saveReq(report, "{\"id\":\"A\"}", 1));
+            // 断言：只改本租户的行
+            assertEquals(2, updatedVersion);
             assertEquals("{\"id\":\"A\"}", documentController.getDocumentDesign(REPORT_CODE).getData().getContent());
             AjDocumentDesignRespVO other = TenantUtils.execute(OTHER_TENANT_ID, () -> documentController.getDocumentDesign(REPORT_CODE).getData());
             assertEquals("{\"id\":\"other\"}", other.getContent());
             assertEquals(1, other.getVersion());
+
             // 调用，并断言异常：本租户用另一租户的报表编号保存，同编码的报表编号对不上，拒绝
             assertServiceException(() -> documentService.designDocument(saveReq(otherReport, PDF_JSON, 1)), AJ_REPORT_NOT_EXISTS);
-            // 调用：另一租户删除自己的报表（内容同行）；断言：本租户的内容仍在
+
+            // 调用：另一租户删除自己的报表（内容同行）
             TenantUtils.execute(OTHER_TENANT_ID, () -> reportService.deleteReport(otherReport.getId(), Collections.singletonList(PDF)));
+            // 断言：本租户的内容仍在
             assertNull(TenantUtils.execute(OTHER_TENANT_ID, () -> documentController.getDocumentDesign(REPORT_CODE).getData()));
             assertEquals("{\"id\":\"A\"}", documentService.getDocumentDesign(REPORT_CODE).getContent());
         }
 
     }
-
-    // ========== 匿名分享 ==========
 
     /**
      * {@link TenantTest} 的配置：绑定 AjReportProperties，并为 MyBatis Plus 增加宿主的租户插件
@@ -1058,6 +1108,8 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
         private AjDataSetService dataSetService;
         @MockitoBean
         private DictDataApi dictDataApi;
+        @MockitoBean
+        private FileApi fileApi;
         @MockitoBean
         private AjDashboardService dashboardService;
         @MockitoBean
@@ -1126,8 +1178,9 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
             String token = createShareAndVerify();
             verify(securityFrameworkService).hasPermission(AJ_DOCUMENT_SHARE);
 
-            // 调用：匿名详情；断言：只有报表名称、类型
+            // 调用：匿名详情
             AjShareDocumentRespVO detail = controller.getDocument(token).getData();
+            // 断言：只有报表名称、类型
             assertEquals("{\"reportName\":\"发票套打\",\"reportType\":\"pdf\"}", JsonUtils.toJsonString(detail));
 
             // 调用：匿名预览与后台预览，同一查询参数（系统中文字体）
@@ -1167,9 +1220,10 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
             assertEquals(Arrays.asList(true, true, false, false), shareExecutions);
             verify(dataSetService, times(2)).getDataSetDataPage(eq("order"), eq(params("orderNo", "INV-9")));
 
-            // 调用：匿名导出；断言：PDF 附件，内容同匿名预览
+            // 调用：匿名导出
             MockHttpServletResponse response = new MockHttpServletResponse();
             controller.exportDocument(token, null, response);
+            // 断言：PDF 附件，内容同匿名预览
             assertEquals("application/pdf", response.getContentType());
             assertTrue(response.getHeader("Content-Disposition").contains("pdf_invoice.pdf"));
             try (PDDocument document = Loader.loadPDF(response.getContentAsByteArray())) {
@@ -1251,7 +1305,6 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
 
             // 调用：匿名预览
             AjShareDocumentRespVO shared = controller.previewDocument(token, shareReq("{\"order\":{\"orderNo\":\"INV-9\"}}")).getData();
-
             // 断言：只有报表名称、类型和快照，不给查询参数、数据集编码
             assertEquals(new HashSet<>(Arrays.asList("reportName", "reportType", "content")),
                     JSON.parseObject(JsonUtils.toJsonString(shared)).keySet());
@@ -1341,6 +1394,7 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
             writeContent(template.toJSONString());
             assertServiceException(() -> controller.previewDocument(token, shareReq(null)), AJ_PDF_TEMPLATE_UNSUPPORTED,
                     "匿名预览不支持水印、书签、起始页码、底图原生文字编辑等写法");
+            // 断言
             assertEquals(0, fontLookups.get());
         }
 
@@ -1375,14 +1429,20 @@ public class AjDocumentPdfTest extends BaseDbUnitTest {
             assertServiceException(() -> controller.printDocument(printToken, null, response), AJ_SHARE_LINK_INVALID);
             assertServiceException(() -> controller.getDashboard(token), AJ_SHARE_LINK_INVALID);
             assertServiceException(() -> controller.getPrint(token), AJ_SHARE_LINK_INVALID);
-            // 调用，并断言：数据报表的匿名接口不分类型，Word 令牌按令牌自己那张报表的类型处理（还没保存内容），读不到 PDF 报表
-            assertNull(controller.getDocument(wordToken).getData());
+
+            // 调用：数据报表的匿名接口不分类型，Word 令牌按令牌自己那张报表的类型处理（还没保存内容）
+            AjShareDocumentRespVO wordDocument = controller.getDocument(wordToken).getData();
+            // 断言：读不到 PDF 报表
+            assertNull(wordDocument);
+
+            // 调用，并断言异常：Word 令牌预览没有内容；PDF 报表的匿名打印不支持；匿名导出成 xlsx、docx 不支持
             assertServiceException(() -> controller.previewDocument(wordToken, null), AJ_WORD_CONTENT_NOT_EXISTS);
-            // 调用，并断言异常：PDF 报表的匿名打印不支持；匿名导出成 xlsx、docx 不支持
             assertServiceException(() -> controller.printDocument(token, null, response), AJ_DOCUMENT_PRINT_UNSUPPORTED);
             assertServiceException(() -> controller.exportDocument(token, shareReq(null).setExportType("word"), response),
                     AJ_DOCUMENT_EXPORT_TYPE_UNSUPPORTED, "word");
+            // 断言
             verifyNoInteractions(dataSetService);
+
             // 调用，并断言异常：关闭（删除）分享后拒绝
             AjShareDO share = shareMapper.selectList().stream().filter(o -> REPORT_CODE.equals(o.getReportCode())).findFirst().get();
             shareService.deleteShare(share.getId());

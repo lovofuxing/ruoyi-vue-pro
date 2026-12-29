@@ -18,7 +18,7 @@ import cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.alipay.AlipayP
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.weixin.WxPayClientConfig;
 import jakarta.annotation.Resource;
 import jakarta.validation.Validator;
-import lombok.extern.slf4j.Slf4j;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -34,7 +34,6 @@ import static cn.iocoder.yudao.module.pay.enums.ErrorCodeConstants.*;
  * @author aquan
  */
 @Service
-@Slf4j
 @Validated
 public class PayChannelServiceImpl implements PayChannelService {
 
@@ -110,7 +109,8 @@ public class PayChannelServiceImpl implements PayChannelService {
      * @param id 渠道编号
      * @return 支付渠道
      */
-    private PayChannelDO validateChannelExists(Long id) {
+    @VisibleForTesting
+    PayChannelDO validateChannelExists(Long id) {
         PayChannelDO channel = payChannelMapper.selectById(id);
         if (channel == null) {
             throw exception(CHANNEL_NOT_FOUND);
@@ -152,7 +152,8 @@ public class PayChannelServiceImpl implements PayChannelService {
      *
      * @param channel 待校验的支付渠道
      */
-    private void validatePayChannel(PayChannelDO channel) {
+    @VisibleForTesting
+    void validatePayChannel(PayChannelDO channel) {
         if (channel == null) {
             throw exception(CHANNEL_NOT_FOUND);
         }

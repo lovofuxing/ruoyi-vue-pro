@@ -152,8 +152,9 @@ public class ErpPurchaseOrderServiceImplTest extends BaseMockitoUnitTest {
         verify(purchaseOrderItemMapper).insertBatch(itemsCaptor.capture());
         assertEquals(1, itemsCaptor.getValue().size());
         assertEquals(1L, itemsCaptor.getValue().get(0).getOrderId());
-        verify(purchaseOrderItemMapper).updateBatch(itemsCaptor.capture());
-        assertEquals(Collections.singletonList(100L), convertList(itemsCaptor.getValue(), ErpPurchaseOrderItemDO::getId));
+        ArgumentCaptor<ErpPurchaseOrderItemDO> updateItemCaptor = ArgumentCaptor.forClass(ErpPurchaseOrderItemDO.class);
+        verify(purchaseOrderItemMapper).updateForSave(updateItemCaptor.capture());
+        assertEquals(100L, updateItemCaptor.getValue().getId());
         verify(purchaseOrderItemMapper).deleteByIds(idsCaptor.capture());
         assertEquals(Collections.singletonList(101L), idsCaptor.getValue());
     }
@@ -329,7 +330,7 @@ public class ErpPurchaseOrderServiceImplTest extends BaseMockitoUnitTest {
         purchaseOrderService.deletePurchaseOrderList(Collections.singletonList(1L));
         // 断言：删除订单和订单项
         verify(purchaseOrderMapper).deleteById(1L);
-        verify(purchaseOrderItemMapper).deleteByOrderId(1L);
+        verify(purchaseOrderItemMapper).deleteListByOrderId(1L);
     }
 
     @Test
@@ -343,6 +344,68 @@ public class ErpPurchaseOrderServiceImplTest extends BaseMockitoUnitTest {
                 PURCHASE_ORDER_DELETE_FAIL_APPROVE, "CGDD001");
         // 断言：不删除
         verify(purchaseOrderMapper, never()).deleteById(any(Long.class));
+    }
+
+    @Test
+    public void testValidatePurchaseOrderItemList_splitSuccess() {
+        // 准备参数（订单项 10 拆成两条明细）
+        List<ErpPurchaseOrderItemDO> items = Arrays.asList(
+                new ErpPurchaseOrderItemDO().setId(10L).setProductId(1000L),
+                new ErpPurchaseOrderItemDO().setId(10L).setProductId(1000L),
+                new ErpPurchaseOrderItemDO().setId(11L).setProductId(1001L));
+        // mock 方法（订单项）
+        when(purchaseOrderItemMapper.selectListByOrderId(1L)).thenReturn(Arrays.asList(
+                new ErpPurchaseOrderItemDO().setId(10L).setOrderId(1L).setProductId(1000L),
+                new ErpPurchaseOrderItemDO().setId(11L).setOrderId(1L).setProductId(1001L)));
+
+        // 调用
+        purchaseOrderService.validatePurchaseOrderItemList(1L, items);
+        // 断言：校验通过，且只按订单查询一次
+        verify(purchaseOrderItemMapper).selectListByOrderId(1L);
+    }
+
+    @Test
+    public void testValidatePurchaseOrderItemList_idEmpty() {
+        // 准备参数（订单项编号为空）
+        List<ErpPurchaseOrderItemDO> items = Collections.singletonList(
+                new ErpPurchaseOrderItemDO().setProductId(1000L));
+        // mock 方法（订单项）
+        when(purchaseOrderItemMapper.selectListByOrderId(1L)).thenReturn(Collections.singletonList(
+                new ErpPurchaseOrderItemDO().setId(10L).setOrderId(1L).setProductId(1000L)));
+
+        // 调用，并断言异常
+        assertServiceException(() -> purchaseOrderService.validatePurchaseOrderItemList(1L, items),
+                PURCHASE_ORDER_ITEM_ID_EMPTY);
+    }
+
+    @Test
+    public void testValidatePurchaseOrderItemList_notBelong() {
+        // 准备参数（第二条明细的订单项不在当前订单下）
+        List<ErpPurchaseOrderItemDO> items = Arrays.asList(
+                new ErpPurchaseOrderItemDO().setId(10L).setProductId(1000L),
+                new ErpPurchaseOrderItemDO().setId(20L).setProductId(1000L));
+        // mock 方法（订单项）
+        when(purchaseOrderItemMapper.selectListByOrderId(1L)).thenReturn(Collections.singletonList(
+                new ErpPurchaseOrderItemDO().setId(10L).setOrderId(1L).setProductId(1000L)));
+
+        // 调用，并断言异常
+        assertServiceException(() -> purchaseOrderService.validatePurchaseOrderItemList(1L, items),
+                PURCHASE_ORDER_ITEM_NOT_BELONG, 20L);
+    }
+
+    @Test
+    public void testValidatePurchaseOrderItemList_productNotMatch() {
+        // 准备参数（同一订单项的第二条明细产品不一致）
+        List<ErpPurchaseOrderItemDO> items = Arrays.asList(
+                new ErpPurchaseOrderItemDO().setId(10L).setProductId(1000L),
+                new ErpPurchaseOrderItemDO().setId(10L).setProductId(1001L));
+        // mock 方法（订单项）
+        when(purchaseOrderItemMapper.selectListByOrderId(1L)).thenReturn(Collections.singletonList(
+                new ErpPurchaseOrderItemDO().setId(10L).setOrderId(1L).setProductId(1000L)));
+
+        // 调用，并断言异常
+        assertServiceException(() -> purchaseOrderService.validatePurchaseOrderItemList(1L, items),
+                PURCHASE_ORDER_ITEM_PRODUCT_NOT_MATCH, 10L);
     }
 
     @Test

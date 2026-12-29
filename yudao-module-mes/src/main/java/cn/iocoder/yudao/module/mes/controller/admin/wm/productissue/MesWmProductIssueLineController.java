@@ -21,7 +21,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -44,14 +51,14 @@ public class MesWmProductIssueLineController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建领料出库单行")
+    @Operation(summary = "新增领料出库单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-issue:create')")
     public CommonResult<Long> createProductIssueLine(@Valid @RequestBody MesWmProductIssueLineSaveReqVO createReqVO) {
         return success(issueLineService.createProductIssueLine(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改领料出库单行")
+    @Operation(summary = "更新领料出库单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-issue:update')")
     public CommonResult<Boolean> updateProductIssueLine(@Valid @RequestBody MesWmProductIssueLineSaveReqVO updateReqVO) {
         issueLineService.updateProductIssueLine(updateReqVO);
@@ -68,7 +75,7 @@ public class MesWmProductIssueLineController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得领料出库单行")
+    @Operation(summary = "查询领料出库单行")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-issue:query')")
     public CommonResult<MesWmProductIssueLineRespVO> getProductIssueLine(@RequestParam("id") Long id) {
@@ -80,7 +87,7 @@ public class MesWmProductIssueLineController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得领料出库单行分页")
+    @Operation(summary = "查询领料出库单行分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-issue:query')")
     public CommonResult<PageResult<MesWmProductIssueLineRespVO>> getProductIssueLinePage(
             @Valid MesWmProductIssueLinePageReqVO pageReqVO) {
@@ -89,7 +96,7 @@ public class MesWmProductIssueLineController {
     }
 
     @GetMapping("/list-by-issue")
-    @Operation(summary = "获得领料出库单行列表（按领料单编号）")
+    @Operation(summary = "查询领料出库单行列表（按领料单编号）")
     @Parameter(name = "issueId", description = "领料单编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-product-issue:query')")
     public CommonResult<List<MesWmProductIssueLineRespVO>> getProductIssueLineListByIssueId(
@@ -98,7 +105,7 @@ public class MesWmProductIssueLineController {
         return success(buildRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmProductIssueLineRespVO> buildRespVOList(List<MesWmProductIssueLineDO> list) {
         if (CollUtil.isEmpty(list)) {

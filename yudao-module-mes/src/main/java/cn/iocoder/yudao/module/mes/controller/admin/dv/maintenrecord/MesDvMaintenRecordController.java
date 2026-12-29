@@ -27,7 +27,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -55,7 +62,7 @@ public class MesDvMaintenRecordController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建设备保养记录")
+    @Operation(summary = "新增设备保养记录")
     @PreAuthorize("@ss.hasPermission('mes:dv-mainten-record:create')")
     public CommonResult<Long> createMaintenRecord(@Valid @RequestBody MesDvMaintenRecordSaveReqVO createReqVO) {
         return success(maintenRecordService.createMaintenRecord(createReqVO));
@@ -79,7 +86,7 @@ public class MesDvMaintenRecordController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得设备保养记录")
+    @Operation(summary = "查询设备保养记录")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:dv-mainten-record:query')")
     public CommonResult<MesDvMaintenRecordRespVO> getMaintenRecord(@RequestParam("id") Long id) {
@@ -91,7 +98,7 @@ public class MesDvMaintenRecordController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得设备保养记录分页")
+    @Operation(summary = "查询设备保养记录分页")
     @PreAuthorize("@ss.hasPermission('mes:dv-mainten-record:query')")
     public CommonResult<PageResult<MesDvMaintenRecordRespVO>> getMaintenRecordPage(@Valid MesDvMaintenRecordPageReqVO pageReqVO) {
         PageResult<MesDvMaintenRecordDO> pageResult = maintenRecordService.getMaintenRecordPage(pageReqVO);
@@ -120,7 +127,7 @@ public class MesDvMaintenRecordController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesDvMaintenRecordRespVO> buildMaintenRecordRespVOList(List<MesDvMaintenRecordDO> list) {
         if (CollUtil.isEmpty(list)) {

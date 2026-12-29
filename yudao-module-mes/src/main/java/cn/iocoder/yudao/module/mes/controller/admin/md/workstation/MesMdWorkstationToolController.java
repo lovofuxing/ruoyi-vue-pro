@@ -17,7 +17,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -38,7 +45,7 @@ public class MesMdWorkstationToolController {
     private MesTmToolTypeService toolTypeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建工装夹具资源")
+    @Operation(summary = "新增工装夹具资源")
     @PreAuthorize("@ss.hasPermission('mes:md-workstation:update')")
     public CommonResult<Long> createWorkstationTool(@Valid @RequestBody MesMdWorkstationToolSaveReqVO createReqVO) {
         return success(workstationToolService.createWorkstationTool(createReqVO));
@@ -62,7 +69,7 @@ public class MesMdWorkstationToolController {
     }
 
     @GetMapping("/list-by-workstation")
-    @Operation(summary = "获得工装夹具资源列表")
+    @Operation(summary = "查询工装夹具资源列表")
     @Parameter(name = "workstationId", description = "工作站编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:md-workstation:query')")
     public CommonResult<List<MesMdWorkstationToolRespVO>> getWorkstationToolList(
@@ -71,7 +78,7 @@ public class MesMdWorkstationToolController {
         return success(buildWorkstationToolRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesMdWorkstationToolRespVO> buildWorkstationToolRespVOList(List<MesMdWorkstationToolDO> list) {
         if (CollUtil.isEmpty(list)) {

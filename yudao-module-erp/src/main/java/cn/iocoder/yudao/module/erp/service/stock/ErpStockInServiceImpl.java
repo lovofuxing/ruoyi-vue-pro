@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -64,7 +65,9 @@ public class ErpStockInServiceImpl implements ErpStockInService {
         // 1.1 校验入库项的有效性
         List<ErpStockInItemDO> stockInItems = validateStockInItems(createReqVO.getItems());
         // 1.2 校验供应商
-        supplierService.validateSupplier(createReqVO.getSupplierId());
+        if (createReqVO.getSupplierId() != null) {
+            supplierService.validateSupplier(createReqVO.getSupplierId());
+        }
         // 1.3 生成入库单号，并校验唯一性
         String no = noRedisDAO.generate(ErpNoRedisDAO.STOCK_IN_NO_PREFIX);
         if (stockInMapper.selectByNo(no) != null) {
@@ -92,15 +95,17 @@ public class ErpStockInServiceImpl implements ErpStockInService {
             throw exception(STOCK_IN_UPDATE_FAIL_APPROVE, stockIn.getNo());
         }
         // 1.2 校验供应商
-        supplierService.validateSupplier(updateReqVO.getSupplierId());
+        if (updateReqVO.getSupplierId() != null) {
+            supplierService.validateSupplier(updateReqVO.getSupplierId());
+        }
         // 1.3 校验入库项的有效性
         List<ErpStockInItemDO> stockInItems = validateStockInItems(updateReqVO.getItems());
 
         // 2.1 更新入库单
         ErpStockInDO updateObj = BeanUtils.toBean(updateReqVO, ErpStockInDO.class, in -> in
                 .setTotalCount(getSumValue(stockInItems, ErpStockInItemDO::getCount, BigDecimal::add))
-                .setTotalPrice(getSumValue(stockInItems, ErpStockInItemDO::getTotalPrice, BigDecimal::add)));
-        stockInMapper.updateById(updateObj);
+                .setTotalPrice(getSumValue(stockInItems, ErpStockInItemDO::getTotalPrice, BigDecimal::add, BigDecimal.ZERO)));
+        stockInMapper.updateForSave(updateObj);
         // 2.2 更新入库单项
         updateStockInItemList(updateReqVO.getId(), stockInItems);
     }
@@ -140,7 +145,8 @@ public class ErpStockInServiceImpl implements ErpStockInService {
      *
      * 产品单位取产品当前的单位，合计金额由后端按单价、数量计算
      */
-    private List<ErpStockInItemDO> validateStockInItems(List<ErpStockInSaveReqVO.Item> list) {
+    @VisibleForTesting
+    List<ErpStockInItemDO> validateStockInItems(List<ErpStockInSaveReqVO.Item> list) {
         // 1.1 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpStockInSaveReqVO.Item::getProductId));
@@ -190,16 +196,23 @@ public class ErpStockInServiceImpl implements ErpStockInService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         stockIns.forEach(stockIn -> {
             // 2.1 删除入库单
             stockInMapper.deleteById(stockIn.getId());
             // 2.2 删除入库单项
-            stockInItemMapper.deleteByInId(stockIn.getId());
+            stockInItemMapper.deleteListByInId(stockIn.getId());
         });
     }
 
-    private ErpStockInDO validateStockInExists(Long id) {
+    /**
+     * 校验其它入库单存在
+     *
+     * @param id 编号
+     * @return 其它入库单
+     */
+    @VisibleForTesting
+    ErpStockInDO validateStockInExists(Long id) {
         ErpStockInDO stockIn = stockInMapper.selectById(id);
         if (stockIn == null) {
             throw exception(STOCK_IN_NOT_EXISTS);
@@ -216,8 +229,6 @@ public class ErpStockInServiceImpl implements ErpStockInService {
     public PageResult<ErpStockInDO> getStockInPage(ErpStockInPageReqVO pageReqVO) {
         return stockInMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 入库项 ====================
 
     @Override
     public List<ErpStockInItemDO> getStockInItemListByInId(Long inId) {

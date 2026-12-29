@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientConfig;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientFactory;
 import cn.iocoder.yudao.module.infra.framework.file.core.enums.FileStorageEnum;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import jakarta.annotation.Resource;
@@ -66,11 +67,10 @@ public class FileConfigServiceImpl implements FileConfigService {
             });
 
     @Resource
-    private FileClientFactory fileClientFactory;
-
-    @Resource
     private FileConfigMapper fileConfigMapper;
 
+    @Resource
+    private FileClientFactory fileClientFactory;
     @Resource
     private Validator validator;
 
@@ -173,7 +173,7 @@ public class FileConfigServiceImpl implements FileConfigService {
     }
 
     /**
-     * 清空指定文件配置
+     * 清空指定文件配置的客户端缓存
      *
      * @param id     配置编号
      * @param master 是否主配置
@@ -187,7 +187,14 @@ public class FileConfigServiceImpl implements FileConfigService {
         }
     }
 
-    private FileConfigDO validateFileConfigExists(Long id) {
+    /**
+     * 校验文件配置是否存在
+     *
+     * @param id 配置编号
+     * @return 文件配置
+     */
+    @VisibleForTesting
+    FileConfigDO validateFileConfigExists(Long id) {
         FileConfigDO config = fileConfigMapper.selectById(id);
         if (config == null) {
             throw exception(FILE_CONFIG_NOT_EXISTS);

@@ -49,10 +49,10 @@ public class AjXlsPdfWriterTest {
         for (File candidate : candidates) {
             try (PDDocument document = new PDDocument();
                  AjPdfFont font = AjPdfFontLoader.load(document, candidate.getPath(), Collections::emptyList)) {
-                log.info("[requireSystemFont][测试使用系统字体：{}]", font.getDescription());
+                log.info("[requireSystemFont][测试使用系统字体({})]", font.getDescription());
                 return () -> Collections.singletonList(candidate);
             } catch (ServiceException | IOException ex) {
-                log.info("[requireSystemFont][候选字体({}) 不可用：{}]", candidate, ex.getMessage());
+                log.info("[requireSystemFont][候选字体({}) 不可用，原因({})]", candidate, ex.getMessage());
             }
         }
         log.warn("[requireSystemFont][本机找不到可用的中文字体（候选 {} 个），跳过 PDF 内容测试；"
@@ -160,7 +160,6 @@ public class AjXlsPdfWriterTest {
         try (XSSFWorkbook wb = workbook(reportJson(5, 0))) {
             // 调用：写出 PDF（不配置字体路径，用系统字体）
             byte[] pdf = AjXlsPdfWriter.write(wb, null, finder);
-
             // 断言：是 PDF，文本与数字格式正确，只转第一个工作表，字体以子集形式嵌入
             assertTrue(new String(pdf, 0, 5).startsWith("%PDF"));
             try (PDDocument document = Loader.loadPDF(pdf)) {
@@ -199,7 +198,6 @@ public class AjXlsPdfWriterTest {
         try (XSSFWorkbook wb = workbook(reportJson(120, 0))) {
             // 调用：写出 PDF
             byte[] pdf = AjXlsPdfWriter.write(wb, null, finder);
-
             // 断言：分成多页且均为 A4 纵向，首末行都在，合并单元格的文本只出现一次
             try (PDDocument document = Loader.loadPDF(pdf)) {
                 assertTrue(document.getNumberOfPages() >= 3, "页数：" + document.getNumberOfPages());
@@ -225,6 +223,7 @@ public class AjXlsPdfWriterTest {
         try (XSSFWorkbook wb = workbook(reportJson(3, 10))) {
             // 断言：源工作簿首行只有 A1 一个单元格（稀疏首行）
             assertEquals(1, wb.getSheetAt(0).getRow(0).getLastCellNum());
+
             // 调用：写出 PDF
             byte[] pdf = AjXlsPdfWriter.write(wb, null, finder);
             try (PDDocument document = Loader.loadPDF(pdf)) {
@@ -406,8 +405,6 @@ public class AjXlsPdfWriterTest {
         }
     }
 
-    // ========== 字体 ==========
-
     @Test
     public void testLoad_noFontAnywhere_throwsFontNotFound() throws IOException {
         // 配置的字体文件不存在，系统探测也返回空：明确的错误码（不依赖本机字体）
@@ -444,7 +441,8 @@ public class AjXlsPdfWriterTest {
         // 准备参数：取探测到的第一个字体文件作为配置路径
         File font = finder.find().get(0);
         // 系统探测返回空，只靠配置路径
-        // 调用：加载字体
+
+        // 调用，并断言：加载字体
         try (PDDocument document = new PDDocument();
              AjPdfFont loaded = AjPdfFontLoader.load(document, font.getPath(), Collections::emptyList)) {
             // 断言：字体描述以配置路径开头，且含中文字形

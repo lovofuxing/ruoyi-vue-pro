@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.infra.service.logger;
 
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.biz.infra.logger.dto.ApiAccessLogCreateReqDTO;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
@@ -32,6 +33,7 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGetApiAccessLogPage() {
+        // mock 数据
         ApiAccessLogDO apiAccessLogDO = randomPojo(ApiAccessLogDO.class, o -> {
             o.setUserId(2233L);
             o.setUserType(UserTypeEnum.ADMIN.getValue());
@@ -68,7 +70,7 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<ApiAccessLogDO> pageResult = apiAccessLogService.getApiAccessLogPage(reqVO);
-        // 断言，只查到了一条符合条件的
+        // 断言：只查到了一条符合条件的
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(apiAccessLogDO, pageResult.getList().get(0));
@@ -97,13 +99,45 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testCreateApiAccessLog() {
         // 准备参数
-        ApiAccessLogCreateReqDTO createDTO = randomPojo(ApiAccessLogCreateReqDTO.class);
+        ApiAccessLogCreateReqDTO createReqDTO = randomPojo(ApiAccessLogCreateReqDTO.class);
 
         // 调用
-        apiAccessLogService.createApiAccessLog(createDTO);
+        apiAccessLogService.createApiAccessLog(createReqDTO);
         // 断言
         ApiAccessLogDO apiAccessLogDO = apiAccessLogMapper.selectOne(null);
-        assertPojoEquals(createDTO, apiAccessLogDO);
+        assertPojoEquals(createReqDTO, apiAccessLogDO);
+    }
+
+    @Test
+    public void testCreateApiAccessLog_operateWithinMaxLength() {
+        // 准备参数
+        ApiAccessLogCreateReqDTO createReqDTO = randomPojo(ApiAccessLogCreateReqDTO.class, o -> {
+            o.setOperateModule(StrUtil.repeat("模", 48));
+            o.setOperateName(StrUtil.repeat("名", 50));
+        });
+
+        // 调用
+        apiAccessLogService.createApiAccessLog(createReqDTO);
+        // 断言：未超过最大长度，原样保留
+        ApiAccessLogDO apiAccessLogDO = apiAccessLogMapper.selectOne(null);
+        assertPojoEquals(createReqDTO, apiAccessLogDO);
+    }
+
+    @Test
+    public void testCreateApiAccessLog_operateExceedMaxLength() {
+        // 准备参数
+        ApiAccessLogCreateReqDTO createReqDTO = randomPojo(ApiAccessLogCreateReqDTO.class, o -> {
+            o.setOperateModule(StrUtil.repeat("模", 50) + "超");
+            o.setOperateName(StrUtil.repeat("名", 50) + "超");
+        });
+
+        // 调用
+        apiAccessLogService.createApiAccessLog(createReqDTO);
+        // 断言：超过最大长度，截取前 50 个字符
+        ApiAccessLogDO apiAccessLogDO = apiAccessLogMapper.selectOne(null);
+        assertPojoEquals(createReqDTO, apiAccessLogDO, "operateModule", "operateName");
+        assertEquals(StrUtil.repeat("模", 50), apiAccessLogDO.getOperateModule());
+        assertEquals(StrUtil.repeat("名", 50), apiAccessLogDO.getOperateName());
     }
 
 }

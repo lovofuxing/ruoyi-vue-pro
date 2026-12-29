@@ -5,7 +5,13 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmAuditStatusEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmSceneTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDateTime;
+
+import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 
 @Schema(description = "管理后台 - CRM 合同分页 Request VO")
 @Data
@@ -32,15 +38,20 @@ public class CrmContractPageReqVO extends PageParam {
     @Schema(description = "商机编号", example = "10864")
     private Long businessId;
 
-    @Schema(description = "场景类型", example = "1")
+    @Schema(description = "场景类型，参见 CrmSceneTypeEnum 枚举；为空时表示全部", example = "1")
     @InEnum(CrmSceneTypeEnum.class)
-    private Integer sceneType; // 场景类型，为 null 时则表示全部
+    private Integer sceneType;
 
-    @Schema(description = "审批状态", example = "20")
+    @Schema(description = "审批状态，参见 CrmAuditStatusEnum 枚举", example = "20")
     @InEnum(CrmAuditStatusEnum.class)
     private Integer auditStatus;
 
-    @Schema(description = "过期类型", example = "1")
-    private Integer expiryType; // 过期类型，为 null 时则表示全部
+    @Schema(description = "过期类型，1 即将过期，2 已过期；为空时表示全部", example = "1")
+    private Integer expiryType;
+
+    @Schema(description = "下单日期")
+    @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    @Size(min = 2, max = 2, message = "下单日期范围格式不正确")
+    private LocalDateTime[] orderDate;
 
 }

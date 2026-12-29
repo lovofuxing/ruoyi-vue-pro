@@ -5,7 +5,10 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 积分商城商品 DO
@@ -26,7 +29,7 @@ public class PointProductDO extends BaseDO {
     @TableId
     private Long id;
     /**
-     * 积分商城活动 id
+     * 积分商城活动编号
      *
      * 关联 {@link PointActivityDO#getId()}
      */
@@ -58,7 +61,7 @@ public class PointProductDO extends BaseDO {
     /**
      * 积分商城商品状态
      *
-     * 枚举 {@link CommonStatusEnum 对应的类}
+     * 枚举 {@link CommonStatusEnum}
      */
     private Integer activityStatus;
 

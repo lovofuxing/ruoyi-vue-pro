@@ -29,7 +29,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -38,6 +45,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.pojo.PageParam.PAGE_SIZE_NONE;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertListByFlatMap;
@@ -62,7 +70,7 @@ public class CrmClueController {
     private DeptApi deptApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建线索")
+    @Operation(summary = "新增线索")
     @PreAuthorize("@ss.hasPermission('crm:clue:create')")
     public CommonResult<Long> createClue(@Valid @RequestBody CrmClueSaveReqVO createReqVO) {
         return success(clueService.createClue(createReqVO));
@@ -72,6 +80,9 @@ public class CrmClueController {
     @Operation(summary = "更新线索")
     @PreAuthorize("@ss.hasPermission('crm:clue:update')")
     public CommonResult<Boolean> updateClue(@Valid @RequestBody CrmClueSaveReqVO updateReqVO) {
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("线索编号不能为空");
+        }
         clueService.updateClue(updateReqVO);
         return success(true);
     }
@@ -86,7 +97,7 @@ public class CrmClueController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得线索")
+    @Operation(summary = "查询线索")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('crm:clue:query')")
     public CommonResult<CrmClueRespVO> getClue(@RequestParam("id") Long id) {
@@ -94,18 +105,11 @@ public class CrmClueController {
         return success(buildClueDetail(clue));
     }
 
-    private CrmClueRespVO buildClueDetail(CrmClueDO clue) {
-        if (clue == null) {
-            return null;
-        }
-        return buildClueDetailList(singletonList(clue)).get(0);
-    }
-
     @GetMapping("/page")
-    @Operation(summary = "获得线索分页")
+    @Operation(summary = "查询线索分页")
     @PreAuthorize("@ss.hasPermission('crm:clue:query')")
-    public CommonResult<PageResult<CrmClueRespVO>> getCluePage(@Valid CrmCluePageReqVO pageVO) {
-        PageResult<CrmClueDO> pageResult = clueService.getCluePage(pageVO, getLoginUserId());
+    public CommonResult<PageResult<CrmClueRespVO>> getCluePage(@Valid CrmCluePageReqVO pageReqVO) {
+        PageResult<CrmClueDO> pageResult = clueService.getCluePage(pageReqVO, getLoginUserId());
         return success(new PageResult<>(buildClueDetailList(pageResult.getList()), pageResult.getTotal()));
     }
 
@@ -120,16 +124,49 @@ public class CrmClueController {
         ExcelUtils.write(response, "线索.xls", "数据", CrmClueRespVO.class, buildClueDetailList(list));
     }
 
+    @PutMapping("/transfer")
+    @Operation(summary = "转移线索")
+    @PreAuthorize("@ss.hasPermission('crm:clue:update')")
+    public CommonResult<Boolean> transferClue(@Valid @RequestBody CrmClueTransferReqVO reqVO) {
+        clueService.transferClue(reqVO, getLoginUserId());
+        return success(true);
+    }
+
+    @PutMapping("/transform")
+    @Operation(summary = "转化线索为客户")
+    @Parameter(name = "id", description = "编号", required = true)
+    @PreAuthorize("@ss.hasPermission('crm:clue:update')")
+    public CommonResult<Boolean> transformClue(@RequestParam("id") Long id) {
+        clueService.transformClue(id, getLoginUserId());
+        return success(true);
+    }
+
+    @GetMapping("/follow-count")
+    @Operation(summary = "查询分配给我的、待跟进的线索数量")
+    @PreAuthorize("@ss.hasPermission('crm:clue:query')")
+    public CommonResult<Long> getFollowClueCount() {
+        return success(clueService.getFollowClueCount(getLoginUserId()));
+    }
+
+    // ========== VO 拼装 ==========
+
+    private CrmClueRespVO buildClueDetail(CrmClueDO clue) {
+        if (clue == null) {
+            return null;
+        }
+        return buildClueDetailList(singletonList(clue)).get(0);
+    }
+
     private List<CrmClueRespVO> buildClueDetailList(List<CrmClueDO> list) {
         if (CollUtil.isEmpty(list)) {
             return Collections.emptyList();
         }
-        // 1.1 获取客户列表
+        // 1.1 查询客户列表
         Map<Long, CrmCustomerDO> customerMap = customerService.getCustomerMap(
                 convertSet(list, CrmClueDO::getCustomerId));
-        // 1.2 获取创建人、负责人列表
+        // 1.2 查询创建人、负责人列表
         Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(convertListByFlatMap(list,
-                contact -> Stream.of(NumberUtils.parseLong(contact.getCreator()), contact.getOwnerUserId())));
+                clue -> Stream.of(NumberUtils.parseLong(clue.getCreator()), clue.getOwnerUserId())));
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(userMap.values(), AdminUserRespDTO::getDeptId));
         // 2. 转换成 VO
         return BeanUtils.toBean(list, CrmClueRespVO.class, clueVO -> {
@@ -144,30 +181,6 @@ public class CrmClueController {
                 MapUtils.findAndThen(deptMap, user.getDeptId(), dept -> clueVO.setOwnerUserDeptName(dept.getName()));
             });
         });
-    }
-
-    @PutMapping("/transfer")
-    @Operation(summary = "线索转移")
-    @PreAuthorize("@ss.hasPermission('crm:clue:update')")
-    public CommonResult<Boolean> transferClue(@Valid @RequestBody CrmClueTransferReqVO reqVO) {
-        clueService.transferClue(reqVO, getLoginUserId());
-        return success(true);
-    }
-
-    @PutMapping("/transform")
-    @Operation(summary = "线索转化为客户")
-    @Parameter(name = "id", description = "编号", required = true)
-    @PreAuthorize("@ss.hasPermission('crm:clue:update')")
-    public CommonResult<Boolean> transformClue(@RequestParam("id") Long id) {
-        clueService.transformClue(id, getLoginUserId());
-        return success(Boolean.TRUE);
-    }
-
-    @GetMapping("/follow-count")
-    @Operation(summary = "获得分配给我的、待跟进的线索数量")
-    @PreAuthorize("@ss.hasPermission('crm:clue:query')")
-    public CommonResult<Long> getFollowClueCount() {
-        return success(clueService.getFollowClueCount(getLoginUserId()));
     }
 
 }

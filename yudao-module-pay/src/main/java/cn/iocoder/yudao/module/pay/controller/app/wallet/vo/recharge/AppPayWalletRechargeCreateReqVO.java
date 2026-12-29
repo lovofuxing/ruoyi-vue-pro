@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.pay.controller.app.wallet.vo.recharge;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -11,7 +12,7 @@ import java.util.Objects;
 @Data
 public class AppPayWalletRechargeCreateReqVO {
 
-    @Schema(description = "支付金额",  example = "1000")
+    @Schema(description = "支付金额", example = "1000")
     @Min(value = 1,  message = "支付金额必须大于零")
     private Integer payPrice;
 
@@ -19,6 +20,7 @@ public class AppPayWalletRechargeCreateReqVO {
     private Long packageId;
 
     @AssertTrue(message = "充值金额和充钱套餐不能同时为空")
+    @JsonIgnore
     public boolean isValidPayPriceAndPackageId() {
         return Objects.nonNull(payPrice) || Objects.nonNull(packageId);
     }

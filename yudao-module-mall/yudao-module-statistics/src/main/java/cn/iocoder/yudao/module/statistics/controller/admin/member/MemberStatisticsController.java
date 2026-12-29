@@ -5,7 +5,15 @@ import cn.hutool.core.util.NumberUtil;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.statistics.controller.admin.common.vo.DataComparisonRespVO;
-import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.*;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAnalyseDataRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAnalyseReqVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAnalyseRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberAreaStatisticsRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberCountRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberRegisterCountRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberSexStatisticsRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberSummaryRespVO;
+import cn.iocoder.yudao.module.statistics.controller.admin.member.vo.MemberTerminalStatisticsRespVO;
 import cn.iocoder.yudao.module.statistics.convert.member.MemberStatisticsConvert;
 import cn.iocoder.yudao.module.statistics.service.infra.ApiAccessLogStatisticsService;
 import cn.iocoder.yudao.module.statistics.service.member.MemberStatisticsService;
@@ -20,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -40,16 +49,16 @@ public class MemberStatisticsController {
     private ApiAccessLogStatisticsService apiAccessLogStatisticsService;
 
     @GetMapping("/summary")
-    @Operation(summary = "获得会员统计（实时统计）")
+    @Operation(summary = "查询会员统计（实时统计）")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
     public CommonResult<MemberSummaryRespVO> getMemberSummary() {
         return success(memberStatisticsService.getMemberSummary());
     }
 
     @GetMapping("/analyse")
-    @Operation(summary = "获得会员分析数据")
+    @Operation(summary = "查询会员分析数据")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
-    public CommonResult<MemberAnalyseRespVO> getMemberAnalyse(MemberAnalyseReqVO reqVO) {
+    public CommonResult<MemberAnalyseRespVO> getMemberAnalyse(@Valid MemberAnalyseReqVO reqVO) {
         // 1. 查询数据
         LocalDateTime beginTime = ArrayUtil.get(reqVO.getTimes(), 0);
         LocalDateTime endTime = ArrayUtil.get(reqVO.getTimes(), 1);
@@ -75,21 +84,21 @@ public class MemberStatisticsController {
     }
 
     @GetMapping("/area-statistics-list")
-    @Operation(summary = "按照省份，获得会员统计列表")
+    @Operation(summary = "查询会员统计列表（按省份）")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
     public CommonResult<List<MemberAreaStatisticsRespVO>> getMemberAreaStatisticsList() {
         return success(memberStatisticsService.getMemberAreaStatisticsList());
     }
 
     @GetMapping("/sex-statistics-list")
-    @Operation(summary = "按照性别，获得会员统计列表")
+    @Operation(summary = "查询会员统计列表（按性别）")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
     public CommonResult<List<MemberSexStatisticsRespVO>> getMemberSexStatisticsList() {
         return success(memberStatisticsService.getMemberSexStatisticsList());
     }
 
     @GetMapping("/terminal-statistics-list")
-    @Operation(summary = "按照终端，获得会员统计列表")
+    @Operation(summary = "查询会员统计列表（按终端）")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
     public CommonResult<List<MemberTerminalStatisticsRespVO>> getMemberTerminalStatisticsList() {
         return success(memberStatisticsService.getMemberTerminalStatisticsList());
@@ -97,16 +106,16 @@ public class MemberStatisticsController {
 
     // TODO @疯狂：要注意 date 的排序；
     @GetMapping("/user-count-comparison")
-    @Operation(summary = "获得用户数量对照")
+    @Operation(summary = "查询会员数量对照")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
     public CommonResult<DataComparisonRespVO<MemberCountRespVO>> getUserCountComparison() {
         return success(memberStatisticsService.getUserCountComparison());
     }
 
     @GetMapping("/register-count-list")
-    @Operation(summary = "获得会员注册数量列表")
+    @Operation(summary = "查询会员注册数量列表")
     @PreAuthorize("@ss.hasPermission('statistics:member:query')")
-    public CommonResult<List<MemberRegisterCountRespVO>> getMemberRegisterCountList(MemberAnalyseReqVO reqVO) {
+    public CommonResult<List<MemberRegisterCountRespVO>> getMemberRegisterCountList(@Valid MemberAnalyseReqVO reqVO) {
         return success(memberStatisticsService.getMemberRegisterCountList(
                 ArrayUtil.get(reqVO.getTimes(), 0), ArrayUtil.get(reqVO.getTimes(), 1)));
     }

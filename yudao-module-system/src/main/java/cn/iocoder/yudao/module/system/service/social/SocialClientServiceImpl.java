@@ -5,7 +5,12 @@ import cn.binarywang.wx.miniapp.api.WxMaSubscribeService;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceImpl;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.binarywang.wx.miniapp.bean.WxMaSubscribeMessage;
-import cn.binarywang.wx.miniapp.bean.shop.request.shipping.*;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.ContactBean;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.OrderKeyBean;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.PayerBean;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.ShippingListBean;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.WxMaOrderShippingInfoNotifyConfirmRequest;
+import cn.binarywang.wx.miniapp.bean.shop.request.shipping.WxMaOrderShippingInfoUploadRequest;
 import cn.binarywang.wx.miniapp.bean.shop.response.WxMaOrderShippingInfoBaseResponse;
 import cn.binarywang.wx.miniapp.config.impl.WxMaRedisBetterConfigImpl;
 import cn.binarywang.wx.miniapp.constant.WxMaConstants;
@@ -57,11 +62,13 @@ import me.zhyd.oauth.model.AuthUser;
 import me.zhyd.oauth.request.AuthAlipayRequest;
 import me.zhyd.oauth.request.AuthRequest;
 import me.zhyd.oauth.utils.AuthStateUtils;
+import me.zhyd.oauth.utils.GlobalAuthUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -84,6 +91,7 @@ import static java.util.Collections.singletonList;
  * @author 芋道源码
  */
 @Service
+@Validated
 @Slf4j
 public class SocialClientServiceImpl implements SocialClientService {
 
@@ -115,12 +123,16 @@ public class SocialClientServiceImpl implements SocialClientService {
      */
     private static final int WX_ERR_CODE_PAY_ORDER_NOT_EXIST = 10060001;
 
+    @Resource
+    private SocialClientMapper socialClientMapper;
+
     @SuppressWarnings("SpringJavaAutowiredFieldsWarningInspection")
     @Autowired(required = false) // 由于 justauth.enable 配置项，可以关闭 AuthRequestFactory 的功能，所以这里只能不强制注入
     private AuthRequestFactory authRequestFactory;
 
     @Resource
     private WxMpService wxMpService;
+
     @Resource
     private WxMpProperties wxMpProperties;
     @Resource
@@ -147,6 +159,7 @@ public class SocialClientServiceImpl implements SocialClientService {
 
     @Resource
     private WxMaService wxMaService;
+
     @Resource
     private WxMaProperties wxMaProperties;
     /**
@@ -165,9 +178,6 @@ public class SocialClientServiceImpl implements SocialClientService {
                 }
 
             });
-
-    @Resource
-    private SocialClientMapper socialClientMapper;
 
     /**
      * JustAuth 全局配置；配置类不受 justauth.enabled 控制，始终存在。按请求合并配置时只读取，不修改
@@ -315,9 +325,14 @@ public class SocialClientServiceImpl implements SocialClientService {
         if (!isAuthConfigComplete(socialTypeEnum, authConfig, client)) {
             throw exception(SOCIAL_USER_AUTH_FAILURE, "社交平台未配置");
         }
-        // 2. 设置本次授权的回调地址
+        // 2.1 设置本次授权的回调地址
         if (redirectUri != null) {
             authConfig.setRedirectUri(redirectUri);
+        }
+        // 2.2 按平台编码回调地址，授权和换取令牌使用同一个值；已编码的不重复处理，为空或不是 HTTP 地址时保持原样，由 SDK 校验
+        if (socialTypeEnum.isEncodeRedirectUri()
+                && StrUtil.startWithAny(authConfig.getRedirectUri(), "http://", "https://")) {
+            authConfig.setRedirectUri(GlobalAuthUtils.urlEncode(authConfig.getRedirectUri()));
         }
         // 3. 构造 AuthRequest：构造时校验凭据和回调地址，例如回调地址为空或不是 HTTP 地址，按授权失败返回
         try {
@@ -391,7 +406,7 @@ public class SocialClientServiceImpl implements SocialClientService {
         try {
             return service.getUserService().getPhoneNumber(phoneCode);
         } catch (WxErrorException e) {
-            log.error("[getPhoneNumber][userType({}) phoneCode({}) 获得手机号失败]", userType, phoneCode, e);
+            log.error("[getWxMaPhoneNumberInfo][userType({}) phoneCode({}) 获得手机号失败]", userType, phoneCode, e);
             throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_PHONE_CODE_ERROR);
         }
     }
@@ -410,7 +425,7 @@ public class SocialClientServiceImpl implements SocialClientService {
                     null,
                     ObjUtil.defaultIfNull(reqVO.getHyaline(), SocialWxQrcodeReqDTO.HYALINE));
         } catch (WxErrorException e) {
-            log.error("[getWxQrcode][reqVO({}) 获得小程序码失败]", reqVO, e);
+            log.error("[getWxaQrcode][reqVO({}) 获得小程序码失败]", reqVO, e);
             throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_QRCODE_ERROR);
         }
     }
@@ -424,7 +439,7 @@ public class SocialClientServiceImpl implements SocialClientService {
             WxMaSubscribeService subscribeService = service.getSubscribeService();
             return subscribeService.getTemplateList();
         } catch (WxErrorException e) {
-            log.error("[getSubscribeTemplate][userType({}) 获得小程序订阅消息模版]", userType, e);
+            log.error("[getSubscribeTemplateList][userType({}) 获得小程序订阅消息模版失败]", userType, e);
             throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_SUBSCRIBE_TEMPLATE_ERROR);
         }
     }
@@ -434,23 +449,23 @@ public class SocialClientServiceImpl implements SocialClientService {
         WxMaService service = getWxMaService(reqDTO.getUserType());
         try {
             WxMaSubscribeService subscribeService = service.getSubscribeService();
-            subscribeService.sendSubscribeMsg(buildMessageSendReqDTO(reqDTO, templateId, openId));
+            subscribeService.sendSubscribeMsg(buildSubscribeMessage(reqDTO, templateId, openId));
         } catch (WxErrorException e) {
-            log.error("[sendSubscribeMessage][reqVO({}) templateId({}) openId({}) 发送小程序订阅消息失败]", reqDTO, templateId, openId, e);
+            log.error("[sendSubscribeMessage][reqDTO({}) templateId({}) openId({}) 发送小程序订阅消息失败]", reqDTO, templateId, openId, e);
             throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_SUBSCRIBE_MESSAGE_ERROR);
         }
     }
 
     /**
-     * 构建发送消息请求参数
+     * 构建微信小程序订阅消息的请求参数
      *
      * @param reqDTO     请求
      * @param templateId 模版编号
      * @param openId     会员 openId
      * @return 微信小程序订阅消息请求参数
      */
-    private WxMaSubscribeMessage buildMessageSendReqDTO(SocialWxaSubscribeMessageSendReqDTO reqDTO,
-                                                        String templateId, String openId) {
+    private WxMaSubscribeMessage buildSubscribeMessage(SocialWxaSubscribeMessageSendReqDTO reqDTO,
+                                                       String templateId, String openId) {
         // 设置订阅消息基本参数
         WxMaSubscribeMessage subscribeMessage = new WxMaSubscribeMessage().setLang(WxMaConstants.MiniProgramLang.ZH_CN)
                 .setMiniprogramState(miniprogramState).setTemplateId(templateId).setToUser(openId).setPage(reqDTO.getPage());
@@ -502,7 +517,7 @@ public class SocialClientServiceImpl implements SocialClientService {
             } catch (WxErrorException ex) {
                 if (ex.getError().getErrorCode() == WX_ERR_CODE_PAY_ORDER_NOT_EXIST && attempt < maxAttempts) {
                     long delayMillis = UPLOAD_SHIPPING_INFO_RETRY_BACKOFF_MILLIS[attempt - 1];
-                    log.warn("[uploadWxaOrderShippingInfo][第 {} 次尝试失败，支付单不存在，{} ms 后重试：request({})]",
+                    log.warn("[uploadWxaOrderShippingInfo][第({}) 次尝试失败，支付单不存在，重试间隔({}) ms，request({})]",
                             attempt, delayMillis, request, ex);
                     ThreadUtil.sleep(delayMillis);
                     continue;
@@ -610,7 +625,13 @@ public class SocialClientServiceImpl implements SocialClientService {
         socialClientMapper.deleteByIds(ids);
     }
 
-    private void validateSocialClientExists(Long id) {
+    /**
+     * 校验社交客户端是否存在
+     *
+     * @param id 编号
+     */
+    @VisibleForTesting
+    void validateSocialClientExists(Long id) {
         if (socialClientMapper.selectById(id) == null) {
             throw exception(SOCIAL_CLIENT_NOT_EXISTS);
         }
@@ -618,13 +639,14 @@ public class SocialClientServiceImpl implements SocialClientService {
 
     /**
      * 校验社交应用是否重复，需要保证 userType + socialType 唯一
-     * 原因是，不同端（userType）选择某个社交登录（socialType）时，需要通过 {@link #buildAuthRequest(Integer, Integer)} 构建对应的请求
+     * 原因是，不同端（userType）选择某个社交登录（socialType）时，需要通过 {@link #buildAuthRequest(Integer, Integer, String)} 构建对应的请求
      *
      * @param id         编号
      * @param userType   用户类型
      * @param socialType 社交类型
      */
-    private void validateSocialClientUnique(Long id, Integer userType, Integer socialType) {
+    @VisibleForTesting
+    void validateSocialClientUnique(Long id, Integer userType, Integer socialType) {
         SocialClientDO client = socialClientMapper.selectBySocialTypeAndUserType(
                 socialType, userType);
         if (client == null) {

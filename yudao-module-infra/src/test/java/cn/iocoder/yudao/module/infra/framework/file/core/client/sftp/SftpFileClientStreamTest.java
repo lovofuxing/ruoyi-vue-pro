@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.infra.framework.file.core.client.sftp;
 
+import cn.hutool.core.io.IoUtil;
 import cn.hutool.extra.ssh.JschRuntimeException;
 import cn.hutool.extra.ssh.Sftp;
 import com.jcraft.jsch.ChannelSftp;
@@ -50,10 +51,9 @@ public class SftpFileClientStreamTest {
 
         // 调用
         try (InputStream input = client.getStream("docs/a.txt")) {
-            assertArrayEquals(new byte[]{1, 2}, input.readAllBytes());
+            assertArrayEquals(new byte[]{1, 2}, IoUtil.readBytes(input, false));
             verify(streamSftp, never()).close();
         }
-
         // 断言：关闭流时断开独立通道，不使用共享通道读取，也不整文件读取
         verify(streamSftp).close();
         verifyNoInteractions(sharedSftp);
@@ -67,7 +67,7 @@ public class SftpFileClientStreamTest {
         when(streamSftp.getClient()).thenReturn(channel);
         when(channel.get(anyString())).thenThrow(new SftpException(ChannelSftp.SSH_FX_NO_SUCH_FILE, "No such file"));
 
-        // 调用，并断言：抛出异常并断开独立通道
+        // 调用，并断言异常：抛出异常并断开独立通道
         assertThrows(JschRuntimeException.class, () -> client.getStream("docs/missing.txt"));
         verify(streamSftp).close();
     }
@@ -80,7 +80,6 @@ public class SftpFileClientStreamTest {
 
         // 调用
         String url = client.upload(content, 3, "docs/a.txt", "text/plain");
-
         // 断言：创建目录后通过独立通道边读边写，完成后断开，不使用共享通道
         assertEquals("http://127.0.0.1:48080/admin-api/infra/file/0/get/docs/a.txt", url);
         verify(streamSftp).mkDirs(dir);
@@ -95,7 +94,7 @@ public class SftpFileClientStreamTest {
         when(streamSftp.upload(anyString(), anyString(), any(InputStream.class)))
                 .thenThrow(new JschRuntimeException("Broken pipe"));
 
-        // 调用，并断言：异常向上抛出，独立通道已断开
+        // 调用，并断言异常：异常向上抛出，独立通道已断开
         assertThrows(JschRuntimeException.class, () -> client.upload(new ByteArrayInputStream(new byte[]{1}),
                 1, "docs/a.txt", "text/plain"));
         verify(streamSftp).close();

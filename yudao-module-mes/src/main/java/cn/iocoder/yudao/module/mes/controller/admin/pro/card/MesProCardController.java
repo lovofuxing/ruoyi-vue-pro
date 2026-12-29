@@ -28,7 +28,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -55,7 +62,7 @@ public class MesProCardController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建生产流转卡")
+    @Operation(summary = "新增生产流转卡")
     @PreAuthorize("@ss.hasPermission('mes:pro-card:create')")
     public CommonResult<Long> createCard(@Valid @RequestBody MesProCardSaveReqVO createReqVO) {
         return success(cardService.createCard(createReqVO));
@@ -106,7 +113,7 @@ public class MesProCardController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得生产流转卡")
+    @Operation(summary = "查询生产流转卡")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:pro-card:query')")
     public CommonResult<MesProCardRespVO> getCard(@RequestParam("id") Long id) {
@@ -118,7 +125,7 @@ public class MesProCardController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得生产流转卡分页")
+    @Operation(summary = "查询生产流转卡分页")
     @PreAuthorize("@ss.hasPermission('mes:pro-card:query')")
     public CommonResult<PageResult<MesProCardRespVO>> getCardPage(@Valid MesProCardPageReqVO pageReqVO) {
         PageResult<MesProCardDO> pageResult = cardService.getCardPage(pageReqVO);
@@ -138,7 +145,7 @@ public class MesProCardController {
         ExcelUtils.write(response, "生产流转卡.xls", "数据", MesProCardRespVO.class, voList);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesProCardRespVO> buildCardRespVOList(List<MesProCardDO> list) {
         if (CollUtil.isEmpty(list)) {

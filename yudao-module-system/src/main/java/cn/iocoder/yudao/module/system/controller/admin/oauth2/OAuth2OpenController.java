@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.system.controller.admin.oauth2;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
@@ -31,7 +32,12 @@ import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.PermitAll;
@@ -42,11 +48,13 @@ import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.BAD_REQUEST;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception0;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.OAUTH2_GRANT_CLIENT_ID_MISMATCH;
 
 /**
  * 提供给外部应用调用为主
@@ -90,15 +98,15 @@ public class OAuth2OpenController {
     @PostMapping("/token")
     @PermitAll
     @ApiAccessLog(sanitizeKeys = "code") // 授权码可换取访问令牌，不记录；refresh_token、password、client_secret 已在默认敏感字段中
-    @Operation(summary = "获得访问令牌", description = "适合 code 授权码模式，或者 implicit 简化模式；在 sso.vue 单点登录界面被【获取】调用")
+    @Operation(summary = "获得访问令牌", description = "适合 authorization_code 授权码、password 密码、client_credentials 客户端、refresh_token 刷新模式，不支持 implicit 简化模式")
     @Parameters({
             @Parameter(name = "grant_type", required = true, description = "授权类型", example = "code"),
-            @Parameter(name = "code", description = "授权范围", example = "userinfo.read"),
+            @Parameter(name = "code", description = "授权码", example = "1024"),
             @Parameter(name = "redirect_uri", description = "重定向 URI", example = "https://www.iocoder.cn"),
             @Parameter(name = "state", description = "状态", example = "1"),
             @Parameter(name = "username", example = "tudou"),
-            @Parameter(name = "password", example = "cai"), // 多个使用空格分隔
-            @Parameter(name = "scope", example = "user_info"),
+            @Parameter(name = "password", example = "cai"),
+            @Parameter(name = "scope", example = "user_info"), // 多个使用空格分隔
             @Parameter(name = "refresh_token", example = "123424233"),
     })
     @SuppressWarnings("EnhancedSwitchMigration")
@@ -151,6 +159,10 @@ public class OAuth2OpenController {
                 .setTokenType(SecurityFrameworkUtils.AUTHORIZATION_BEARER.toLowerCase())
                 .setExpiresIn(OAuth2Utils.getExpiresIn(accessTokenDO.getExpiresTime()))
                 .setScope(OAuth2Utils.buildScopeStr(accessTokenDO.getScopes()));
+        // 客户端模式没有刷新令牌，过期后重新申请
+        if (grantTypeEnum == OAuth2GrantTypeEnum.CLIENT_CREDENTIALS) {
+            respVO.setRefreshToken(null);
+        }
         return success(respVO);
     }
 
@@ -178,18 +190,26 @@ public class OAuth2OpenController {
     @Parameter(name = "token", required = true, description = "访问令牌", example = "biu")
     public CommonResult<OAuth2OpenCheckTokenRespVO> checkToken(HttpServletRequest request,
                                                                @RequestParam("token") String token) {
-        // 校验客户端
+        // 1. 校验客户端
         String[] clientIdAndSecret = obtainBasicAuthorization(request);
-        oauth2ClientService.validateOAuth2ClientFromCache(clientIdAndSecret[0], clientIdAndSecret[1],
+        OAuth2ClientDO client = oauth2ClientService.validateOAuth2ClientFromCache(clientIdAndSecret[0], clientIdAndSecret[1],
                 null, null, null);
 
-        // 校验令牌
+        // 2.1 校验令牌
         OAuth2AccessTokenDO accessTokenDO = oauth2TokenService.checkAccessToken(token);
         Assert.notNull(accessTokenDO, "访问令牌不能为空"); // 防御性检查
-        // 拼接返回：exp 是过期时间的秒级时间戳，用户类型固定为管理员
+        // 2.2 校验令牌属于该客户端，避免读取到其它客户端的用户信息
+        if (ObjUtil.notEqual(client.getClientId(), accessTokenDO.getClientId())) {
+            throw exception(OAUTH2_GRANT_CLIENT_ID_MISMATCH);
+        }
+
+        // 3. 拼接返回：exp 是过期时间的秒级时间戳
         OAuth2OpenCheckTokenRespVO respVO = BeanUtils.toBean(accessTokenDO, OAuth2OpenCheckTokenRespVO.class)
-                .setExp(LocalDateTimeUtil.toEpochMilli(accessTokenDO.getExpiresTime()) / 1000L)
-                .setUserType(UserTypeEnum.ADMIN.getValue());
+                .setExp(LocalDateTimeUtil.toEpochMilli(accessTokenDO.getExpiresTime()) / 1000L);
+        // 客户端模式的令牌不代表用户，不返回用户信息
+        if (!OAuth2Utils.hasUser(accessTokenDO.getUserId())) {
+            respVO.setUserId(null).setUserType(null);
+        }
         return success(respVO);
     }
 
@@ -197,7 +217,7 @@ public class OAuth2OpenController {
      * 对应 Spring Security OAuth 的 AuthorizationEndpoint 类的 authorize 方法
      */
     @GetMapping("/authorize")
-    @Operation(summary = "获得授权信息", description = "适合 code 授权码模式，或者 implicit 简化模式；在 sso.vue 单点登录界面被【获取】调用")
+    @Operation(summary = "查询授权信息", description = "适合 code 授权码模式，或者 implicit 简化模式；在 sso.vue 单点登录界面被【获取】调用")
     @Parameter(name = "clientId", required = true, description = "客户端编号", example = "tudou")
     public CommonResult<OAuth2OpenAuthorizeInfoRespVO> authorize(@RequestParam("clientId") String clientId) {
         // 0. 校验用户已经登录。通过 Spring Security 实现
@@ -281,7 +301,7 @@ public class OAuth2OpenController {
         if (StrUtil.equals(responseType, "code")) {
             return OAuth2GrantTypeEnum.AUTHORIZATION_CODE;
         }
-        if (StrUtil.equalsAny(responseType, "token")) {
+        if (StrUtil.equals(responseType, "token")) {
             return OAuth2GrantTypeEnum.IMPLICIT;
         }
         throw exception0(BAD_REQUEST.getCode(), "response_type 参数值只允许 code 和 token");

@@ -29,12 +29,17 @@ import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageRecordStatusEnum;
 import cn.iocoder.yudao.module.trade.service.config.TradeConfigService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMapByFilter;
@@ -74,7 +79,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
     }
 
     @Override
-    public void updateBrokerageUserId(Long id, Long bindUserId) {
+    public void updateBrokerageUserBindUserId(Long id, Long bindUserId) {
         // 校验存在
         BrokerageUserDO brokerageUser = validateBrokerageUserExists(id);
         // 绑定关系未发生变化
@@ -89,7 +94,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
             return;
         }
 
-        // 情况二：修改推广员
+        // 情况二：更新推广员
         validateCanBindUser(brokerageUser, bindUserId);
         brokerageUserMapper.updateById(fillBindUserData(bindUserId, new BrokerageUserDO().setId(id)));
     }
@@ -108,7 +113,14 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         }
     }
 
-    private BrokerageUserDO validateBrokerageUserExists(Long id) {
+    /**
+     * 校验分销用户是否存在
+     *
+     * @param id 用户编号
+     * @return 分销用户
+     */
+    @VisibleForTesting
+    BrokerageUserDO validateBrokerageUserExists(Long id) {
         BrokerageUserDO brokerageUserDO = brokerageUserMapper.selectById(id);
         if (brokerageUserDO == null) {
             throw exception(BROKERAGE_USER_NOT_EXISTS);
@@ -192,9 +204,10 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         if (!validated) {
             return false;
         }
-        // 2.3 校验能否绑定
+        // 2.2 校验能否绑定
         validateCanBindUser(brokerageUser, bindUserId);
-        // 2.3 绑定用户
+
+        // 3. 绑定用户
         if (isNewBrokerageUser) {
             Integer enabledCondition = tradeConfigService.getTradeConfig().getBrokerageEnabledCondition();
             if (BrokerageEnabledConditionEnum.ALL.getCondition().equals(enabledCondition)) { // 人人分销：用户默认就有分销资格
@@ -276,7 +289,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         }
 
         // 2. 分页查询
-        IPage<AppBrokerageUserChildSummaryRespVO> pageResult = brokerageUserMapper.selectSummaryPageByUserId(
+        IPage<AppBrokerageUserChildSummaryRespVO> pageResult = brokerageUserMapper.selectSummaryPageByIds(
                 MyBatisUtils.buildPage(pageReqVO), BrokerageRecordBizTypeEnum.ORDER.getType(),
                 BrokerageRecordStatusEnum.SETTLEMENT.getStatus(), userMap.keySet(), pageReqVO.getSortingField()
         );
@@ -286,6 +299,12 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         return new PageResult<>(pageResult.getRecords(), pageResult.getTotal());
     }
 
+    /**
+     * 校验用户当前是否可以绑定推广人
+     *
+     * @param user 分销用户
+     * @return 是否可以绑定；分销功能未启用时返回 false，绑定模式不允许时抛出业务异常
+     */
     private boolean isUserCanBind(BrokerageUserDO user) {
         // 校验分销功能是否启用
         TradeConfigDO tradeConfig = tradeConfigService.getTradeConfig();
@@ -323,7 +342,14 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         return user != null && LocalDateTimeUtils.afterNow(user.getCreateTime().plusSeconds(30));
     }
 
-    private void validateCanBindUser(BrokerageUserDO user, Long bindUserId) {
+    /**
+     * 校验用户能否绑定指定推广人
+     *
+     * @param user       分销用户
+     * @param bindUserId 推广人编号
+     */
+    @VisibleForTesting
+    void validateCanBindUser(BrokerageUserDO user, Long bindUserId) {
         // 1.1 校验推广人是否存在
         MemberUserRespDTO bindUserInfo = memberUserApi.getUser(bindUserId);
         if (bindUserInfo == null) {
@@ -354,7 +380,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
     }
 
     /**
-     * 根据绑定用户编号，获得下级用户编号列表
+     * 根据绑定用户编号，查询下级用户编号列表
      *
      * @param bindUserId 绑定用户编号
      * @param level      下级用户的层级。
@@ -366,7 +392,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
             return Collections.emptyList();
         }
         // 先查第 1 级
-        List<Long> bindUserIds = brokerageUserMapper.selectIdListByBindUserIdIn(Collections.singleton(bindUserId));
+        List<Long> bindUserIds = brokerageUserMapper.selectIdListByBindUserIds(Collections.singleton(bindUserId));
         if (CollUtil.isEmpty(bindUserIds)) {
             return Collections.emptyList();
         }
@@ -374,7 +400,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         // 情况一：level 为空，查询所有级别
         if (level == null) {
             // 再查第 2 级，并合并结果
-            bindUserIds.addAll(brokerageUserMapper.selectIdListByBindUserIdIn(bindUserIds));
+            bindUserIds.addAll(brokerageUserMapper.selectIdListByBindUserIds(bindUserIds));
             return bindUserIds;
         }
         // 情况二：level 为 1，只查询第 1 级
@@ -383,7 +409,7 @@ public class BrokerageUserServiceImpl implements BrokerageUserService {
         }
         // 情况三：level 为 2，只查询第 2 级
         if (level == 2) {
-            return brokerageUserMapper.selectIdListByBindUserIdIn(bindUserIds);
+            return brokerageUserMapper.selectIdListByBindUserIds(bindUserIds);
         }
         throw exception(BROKERAGE_USER_LEVEL_NOT_SUPPORT);
     }

@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.iot.controller.admin.rule;
 
-import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -17,7 +16,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -34,7 +40,7 @@ public class IotSceneRuleController {
     private IotSceneRuleService sceneRuleService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建场景联动")
+    @Operation(summary = "新增场景联动")
     @PreAuthorize("@ss.hasPermission('iot:scene-rule:create')")
     public CommonResult<Long> createSceneRule(@Valid @RequestBody IotSceneRuleSaveReqVO createReqVO) {
         return success(sceneRuleService.createSceneRule(createReqVO));
@@ -66,7 +72,7 @@ public class IotSceneRuleController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得场景联动")
+    @Operation(summary = "查询场景联动")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:scene-rule:query')")
     public CommonResult<IotSceneRuleRespVO> getSceneRule(@RequestParam("id") Long id) {
@@ -75,7 +81,7 @@ public class IotSceneRuleController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得场景联动分页")
+    @Operation(summary = "查询场景联动分页")
     @PreAuthorize("@ss.hasPermission('iot:scene-rule:query')")
     public CommonResult<PageResult<IotSceneRuleRespVO>> getSceneRulePage(@Valid IotSceneRulePageReqVO pageReqVO) {
         PageResult<IotSceneRuleDO> pageResult = sceneRuleService.getSceneRulePage(pageReqVO);
@@ -83,11 +89,11 @@ public class IotSceneRuleController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获取场景联动的精简信息列表", description = "主要用于前端的下拉选项")
-    public CommonResult<List<IotSceneRuleRespVO>> getSceneRuleSimpleList() {
-        List<IotSceneRuleDO> list = sceneRuleService.getSceneRuleListByStatus(CommonStatusEnum.ENABLE.getStatus());
-        return success(convertList(list, scene -> // 只返回 id、name 字段
-                new IotSceneRuleRespVO().setId(scene.getId()).setName(scene.getName())));
+    @Operation(summary = "查询场景联动精简列表", description = "包含启用和停用的场景联动，主要用于前端的下拉选项")
+    public CommonResult<List<IotSceneRuleRespVO>> getSimpleSceneRuleList() {
+        List<IotSceneRuleDO> list = sceneRuleService.getSceneRuleListByStatus(null);
+        return success(convertList(list, scene -> // 只返回 id、name、status 字段
+                new IotSceneRuleRespVO().setId(scene.getId()).setName(scene.getName()).setStatus(scene.getStatus())));
     }
 
 }

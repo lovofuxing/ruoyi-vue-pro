@@ -26,6 +26,7 @@ import cn.iocoder.yudao.module.iot.service.rule.scene.matcher.IotSceneRuleMatche
 import cn.iocoder.yudao.module.iot.service.rule.scene.timer.IotSceneRuleTimerHandler;
 import cn.iocoder.yudao.module.iot.service.rule.scene.timer.IotTimerConditionEvaluator;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -37,11 +38,13 @@ import java.util.Collection;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.RULE_SCENE_IS_DISABLE;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.RULE_SCENE_NOT_EXISTS;
 
 /**
- * IoT 规则场景 Service 实现类
+ * IoT 场景联动规则 Service 实现类
  *
  * @author 芋道源码
  */
@@ -128,7 +131,13 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
         timerHandler.unregisterTimerTriggers(id);
     }
 
-    private void validateSceneRuleExists(Long id) {
+    /**
+     * 校验场景联动规则是否存在
+     *
+     * @param id 场景联动规则编号
+     */
+    @VisibleForTesting
+    void validateSceneRuleExists(Long id) {
         if (sceneRuleMapper.selectById(id) == null) {
             throw exception(RULE_SCENE_NOT_EXISTS);
         }
@@ -151,24 +160,30 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
         }
         // 批量查询存在的规则场景
         List<IotSceneRuleDO> existingScenes = sceneRuleMapper.selectByIds(ids);
-        if (existingScenes.size() != ids.size()) {
+        if (!convertSet(existingScenes, IotSceneRuleDO::getId).containsAll(ids)) {
             throw exception(RULE_SCENE_NOT_EXISTS);
+        }
+        // 校验未停用
+        for (IotSceneRuleDO scene : existingScenes) {
+            if (CommonStatusEnum.isDisable(scene.getStatus())) {
+                throw exception(RULE_SCENE_IS_DISABLE, scene.getName());
+            }
         }
     }
 
     @Override
     public List<IotSceneRuleDO> getSceneRuleListByStatus(Integer status) {
-        return sceneRuleMapper.selectListByStatus(status);
+        return status == null ? sceneRuleMapper.selectList() : sceneRuleMapper.selectListByStatus(status);
     }
 
     @Override
     @Cacheable(value = RedisKeyConstants.SCENE_RULE_LIST, key = "#productId + '_' + #deviceId ")
-    @TenantIgnore // 忽略租户隔离：因为 IotSceneRuleMessageHandler 调用时，一般未传递租户，所以需要忽略
+    @TenantIgnore // 忽略租户隔离：因为 IotSceneRuleMessageSubscriber 调用时，一般未传递租户，所以需要忽略
     public List<IotSceneRuleDO> getSceneRuleListByProductIdAndDeviceIdFromCache(Long productId, Long deviceId) {
         // 1. 查询启用状态的规则场景
         List<IotSceneRuleDO> enabledList = sceneRuleMapper.selectList(IotSceneRuleDO::getStatus, CommonStatusEnum.ENABLE.getStatus());
 
-        // 2. 根据 productKey 和 deviceName 进行匹配
+        // 2. 根据 productId 和 deviceId 进行匹配
         return filterList(enabledList, sceneRule -> {
             if (CollUtil.isEmpty(sceneRule.getTriggers())) {
                 return false;
@@ -237,7 +252,7 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
             return;
         }
 
-        // 2. 评估条件组（新增逻辑）
+        // 2. 评估条件组
         log.info("[executeSceneRuleByTimer][规则场景({}) 开始评估条件组]", id);
         if (!evaluateTimerConditionGroups(scene, timerTrigger)) {
             log.info("[executeSceneRuleByTimer][规则场景({}) 条件组不满足，跳过执行]", id);
@@ -313,7 +328,7 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
     private boolean evaluateTimerCondition(IotSceneRuleDO scene, IotSceneRuleDO.TriggerCondition condition) {
         try {
             boolean result = timerConditionEvaluator.evaluate(condition);
-            log.debug("[evaluateTimerCondition][规则场景({}) 条件类型({}) 评估结果: {}]",
+            log.debug("[evaluateTimerCondition][规则场景({}) 条件类型({}) 评估结果({})]",
                     scene.getId(), condition.getType(), result);
             return result;
         } catch (Exception e) {
@@ -348,7 +363,7 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
             return sceneRules;
         }
 
-        // 2. 使用重构后的触发器匹配逻辑
+        // 2. 逐条匹配触发器及其条件分组
         return filterList(sceneRules, sceneRule -> matchSceneRuleTriggers(message, sceneRule));
     }
 
@@ -508,6 +523,11 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
         }
     }
 
+    /**
+     * 获得自身的代理对象，解决 AOP 生效问题
+     *
+     * @return 自己
+     */
     private IotSceneRuleServiceImpl getSelf() {
         return SpringUtil.getBean(IotSceneRuleServiceImpl.class);
     }

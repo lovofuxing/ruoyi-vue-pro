@@ -149,7 +149,7 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
     @Override
     public void start() {
         if (running) {
-            log.warn("[start][IoT Modbus TCP Server 协议 {} 已经在运行中]", getId());
+            log.warn("[start][IoT Modbus TCP Server 协议({}) 已经在运行中]", getId());
             return;
         }
 
@@ -168,7 +168,7 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
                     slaveConfig.getRequestCleanupInterval(),
                     id -> cleanupExpiredRequests());
             running = true;
-            log.info("[start][IoT Modbus TCP Server 协议 {} 启动成功, serverId={}, port={}]",
+            log.info("[start][IoT Modbus TCP Server 协议({}) 启动成功, serverId({}), port({})]",
                     getId(), serverId, properties.getPort());
 
             // 3. 启动下行消息订阅
@@ -179,7 +179,7 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
                     this, downstreamHandler, connectionManager, messageBus);
             downstreamSubscriber.start();
         } catch (Exception e) {
-            log.error("[start][IoT Modbus TCP Server 协议 {} 启动失败]", getId(), e);
+            log.error("[start][IoT Modbus TCP Server 协议({}) 启动失败]", getId(), e);
             stop0();
             throw e;
         }
@@ -193,13 +193,16 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
         stop0();
     }
 
+    /**
+     * 停止协议服务：{@link #stop()} 和启动失败的回滚共用，日志前缀统一写 [stop]
+     */
     private void stop0() {
         // 1. 停止下行消息订阅
         if (downstreamSubscriber != null) {
             try {
                 downstreamSubscriber.stop();
             } catch (Exception e) {
-                log.error("[stop][下行消息订阅器停止失败]", e);
+                log.error("[stop0][下行消息订阅器停止失败]", e);
             }
             downstreamSubscriber = null;
         }
@@ -223,9 +226,9 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
         if (netServer != null) {
             try {
                 netServer.close().result();
-                log.info("[stop][TCP Server 已关闭]");
+                log.info("[stop0][TCP Server 已关闭]");
             } catch (Exception e) {
-                log.error("[stop][TCP Server 关闭失败]", e);
+                log.error("[stop0][TCP Server 关闭失败]", e);
             }
             netServer = null;
         }
@@ -235,11 +238,11 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
             try {
                 vertx.close().result();
             } catch (Exception e) {
-                log.error("[stop][Vertx 关闭失败]", e);
+                log.error("[stop0][Vertx 关闭失败]", e);
             }
         }
         running = false;
-        log.info("[stop][IoT Modbus TCP Server 协议 {} 已停止]", getId());
+        log.info("[stop0][IoT Modbus TCP Server 协议({}) 已停止]", getId());
     }
 
     /**
@@ -255,7 +258,7 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
         netServer.connectHandler(this::handleConnection);
         try {
             netServer.listen().toCompletionStage().toCompletableFuture().get();
-            log.info("[startTcpServer][TCP Server 启动成功, port={}]", properties.getPort());
+            log.info("[startTcpServer][TCP Server 启动成功, port({})]", properties.getPort());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("[startTcpServer][TCP Server 启动被中断]", e);
@@ -268,10 +271,10 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
      * 处理新连接
      */
     private void handleConnection(NetSocket socket) {
-        log.info("[handleConnection][新连接, remoteAddress={}]", socket.remoteAddress());
+        log.info("[handleConnection][新连接, remoteAddress({})]", socket.remoteAddress());
 
         // 1. 创建 RecordParser 并设置为数据处理器
-        RecordParser recordParser =  frameDecoder.createRecordParser((frame, frameFormat) -> {
+        RecordParser recordParser = frameDecoder.createRecordParser((frame, frameFormat) -> {
             // 【重要】帧处理分发，即消息处理
             upstreamHandler.handleFrame(socket, frame, frameFormat);
         });
@@ -281,7 +284,7 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
         socket.closeHandler(v -> {
             ConnectionInfo info = connectionManager.removeConnection(socket);
             if (info == null || info.getDeviceId() == null) {
-                log.info("[handleConnection][未认证连接关闭, remoteAddress={}]", socket.remoteAddress());
+                log.info("[handleConnection][未认证连接关闭, remoteAddress({})]", socket.remoteAddress());
                 return;
             }
             pollScheduler.stopPolling(info.getDeviceId());
@@ -290,12 +293,12 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
             configCacheService.removeConfig(info.getDeviceId());
             // 发送设备下线消息：交给本连接的 worker 队列，排在已收到的轮询上报之后
             upstreamHandler.sendOfflineMessage(info);
-            log.info("[handleConnection][连接关闭, deviceId={}, remoteAddress={}]",
+            log.info("[handleConnection][连接关闭, deviceId({}), remoteAddress({})]",
                     info.getDeviceId(), socket.remoteAddress());
         });
         // 2.2 异常处理
         socket.exceptionHandler(e -> {
-            log.error("[handleConnection][连接异常, remoteAddress={}]", socket.remoteAddress(), e);
+            log.error("[handleConnection][连接异常, remoteAddress({})]", socket.remoteAddress(), e);
             socket.close();
         });
     }
@@ -326,14 +329,14 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
                 log.warn("[refreshConfig][刷新配置失败，跳过本次刷新]");
                 return;
             }
-            log.debug("[refreshConfig][刷新了 {} 个已连接设备的配置]", configs.size());
+            log.debug("[refreshConfig][刷新已连接设备的配置数量({})]", configs.size());
 
             // 2. 更新已连接设备的轮询任务
             for (IotModbusDeviceConfigRespDTO config : configs) {
                 try {
                     pollScheduler.updatePolling(config);
                 } catch (Exception e) {
-                    log.error("[refreshConfig][处理设备配置失败, deviceId={}]", config.getDeviceId(), e);
+                    log.error("[refreshConfig][处理设备配置失败, deviceId({})]", config.getDeviceId(), e);
                 }
             }
 
@@ -347,15 +350,18 @@ public class IotModbusTcpServerProtocol implements IotProtocol {
         }
     }
 
+    /**
+     * 清理配置已失效的已连接设备：停止轮询、移除待响应请求和配置缓存，并关闭连接
+     */
     private void cleanupMissingDevice(Long deviceId) {
         try {
             pollScheduler.stopPolling(deviceId);
             pendingRequestManager.removeDevice(deviceId);
             configCacheService.removeConfig(deviceId);
             connectionManager.closeConnection(deviceId);
-            log.info("[cleanupMissingDevice][设备 {} 配置已失效，已停止轮询并清理连接]", deviceId);
+            log.info("[cleanupMissingDevice][设备({}) 配置已失效，已停止轮询并清理连接]", deviceId);
         } catch (Exception e) {
-            log.error("[cleanupMissingDevice][清理设备失败, deviceId={}]", deviceId, e);
+            log.error("[cleanupMissingDevice][清理设备失败, deviceId({})]", deviceId, e);
         }
     }
 

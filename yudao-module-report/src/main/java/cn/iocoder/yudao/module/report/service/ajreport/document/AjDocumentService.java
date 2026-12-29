@@ -9,7 +9,7 @@ import cn.iocoder.yudao.module.report.controller.admin.ajreport.report.vo.AjRepo
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.report.vo.AjReportPageReqVO;
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.report.vo.AjReportRespVO;
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.report.vo.AjReportSaveReqVO;
-import cn.iocoder.yudao.module.report.service.ajreport.document.bo.AjDocumentExportBO;
+import cn.iocoder.yudao.module.report.service.ajreport.document.bo.AjDocumentExportRespBO;
 import jakarta.validation.Valid;
 
 import java.util.List;
@@ -24,7 +24,7 @@ public interface AjDocumentService {
     // ========== 基本信息 ==========
 
     /**
-     * 创建数据报表：只有基本信息、可见范围，设计内容在设计器里保存
+     * 新增数据报表：只有基本信息、可见范围，设计内容在设计器里保存
      *
      * @param createReqVO 创建信息，类型只能是 Excel、Word、PDF
      * @return 报表编号
@@ -32,7 +32,7 @@ public interface AjDocumentService {
     Long createDocument(@Valid AjReportSaveReqVO createReqVO);
 
     /**
-     * 修改数据报表的基本信息、可见范围：必须带版本号，编码、类型不可修改
+     * 更新数据报表的基本信息、可见范围：必须带版本号，编码、类型不可修改
      *
      * @param updateReqVO 更新信息
      */
@@ -61,7 +61,7 @@ public interface AjDocumentService {
     Long copyDocument(@Valid AjReportCopyReqVO copyReqVO);
 
     /**
-     * 获得数据报表的基本信息、可见范围，不含设计内容；校验可见范围
+     * 查询数据报表的基本信息、可见范围，不含设计内容；校验可见范围
      *
      * @param id 报表编号
      * @return 报表；不存在返回 null
@@ -69,7 +69,7 @@ public interface AjDocumentService {
     AjReportRespVO getDocument(Long id);
 
     /**
-     * 获得数据报表分页：不按可见范围过滤，只含列表展示的字段
+     * 查询数据报表分页：不按可见范围过滤，只含列表展示的字段
      *
      * @param pageReqVO 分页查询
      * @return 数据报表分页
@@ -79,7 +79,7 @@ public interface AjDocumentService {
     // ========== 设计、预览、导入、导出、打印 ==========
 
     /**
-     * 获得数据报表的设计内容（设计器、查看器用）：始终带报表编号、类型和版本号；还没保存过内容时内容、数据集为空
+     * 查询数据报表的设计内容（设计器、查看器用）：始终带报表编号、类型和版本号；还没保存过内容时内容、数据集为空
      *
      * @param reportCode 报表编码
      * @return 设计内容；报表不存在、不是数据报表时返回 null
@@ -119,7 +119,7 @@ public interface AjDocumentService {
      * @param reqVO 报表编码、查询参数、导出格式
      * @return 导出的文件
      */
-    AjDocumentExportBO exportDocument(AjDocumentPreviewReqVO reqVO);
+    AjDocumentExportRespBO exportDocument(AjDocumentPreviewReqVO reqVO);
 
     /**
      * 打印数据报表：把填好数据的内容排版成浏览器里直接打开的 PDF；目前只有 Word 报表支持
@@ -127,12 +127,12 @@ public interface AjDocumentService {
      * @param reqVO 报表编码、查询参数
      * @return 打印用的 PDF 文件
      */
-    AjDocumentExportBO printDocument(AjDocumentPreviewReqVO reqVO);
+    AjDocumentExportRespBO printDocument(AjDocumentPreviewReqVO reqVO);
 
     // ========== 匿名分享 ==========
 
     /**
-     * 匿名分享读取数据报表：Excel 带工作簿模板，Word、PDF 只有报表名称、类型
+     * 匿名分享查询数据报表：Excel 带工作簿模板，Word、PDF 只有报表名称、类型
      *
      * @param reportId 报表编号，取自调用方校验分享令牌时确认的那张报表
      * @param type     报表类型，见 AjReportTypeEnum
@@ -159,7 +159,7 @@ public interface AjDocumentService {
      * @param exportType 导出的文件格式；只导出本格式的类型可不传
      * @return 导出的文件
      */
-    AjDocumentExportBO exportDocumentForShare(Long reportId, String type, String setParam, String exportType);
+    AjDocumentExportRespBO exportDocumentForShare(Long reportId, String type, String setParam, String exportType);
 
     /**
      * 匿名分享打印数据报表：同 {@link #printDocument(AjDocumentPreviewReqVO)}，按匿名取数
@@ -169,6 +169,6 @@ public interface AjDocumentService {
      * @param setParam 查询参数，可为空
      * @return 打印用的 PDF 文件
      */
-    AjDocumentExportBO printDocumentForShare(Long reportId, String type, String setParam);
+    AjDocumentExportRespBO printDocumentForShare(Long reportId, String type, String setParam);
 
 }

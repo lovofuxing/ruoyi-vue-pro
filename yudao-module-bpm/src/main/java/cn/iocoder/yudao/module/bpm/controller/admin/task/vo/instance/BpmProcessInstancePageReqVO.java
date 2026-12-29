@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -21,7 +22,7 @@ public class BpmProcessInstancePageReqVO extends PageParam {
     @Schema(description = "流程定义的标识", example = "2048")
     private String processDefinitionKey; // 精准匹配
 
-    @Schema(description = "流程实例的状态", example = "1")
+    @Schema(description = "流程实例的状态，参见 BpmProcessInstanceStatusEnum 枚举", example = "1")
     @InEnum(BpmProcessInstanceStatusEnum.class)
     private Integer status;
 
@@ -30,10 +31,12 @@ public class BpmProcessInstancePageReqVO extends PageParam {
 
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    @Size(min = 2, max = 2, message = "创建时间范围格式不正确")
     private LocalDateTime[] createTime;
 
     @Schema(description = "结束时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    @Size(min = 2, max = 2, message = "结束时间范围格式不正确")
     private LocalDateTime[] endTime;
 
     @Schema(description = "发起用户编号", example = "1024")

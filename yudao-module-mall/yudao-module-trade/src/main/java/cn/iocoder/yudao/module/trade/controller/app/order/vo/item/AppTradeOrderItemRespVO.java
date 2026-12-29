@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.trade.controller.app.order.vo.item;
 
-import cn.iocoder.yudao.module.trade.controller.app.base.property.AppProductPropertyValueDetailRespVO;
+import cn.iocoder.yudao.module.trade.controller.app.base.vo.property.AppProductPropertyValueDetailRespVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -27,6 +27,7 @@ public class AppTradeOrderItemRespVO {
     /**
      * 属性数组
      */
+    @Schema(description = "属性数组")
     private List<AppProductPropertyValueDetailRespVO> properties;
 
     @Schema(description = "商品图片", requiredMode = Schema.RequiredMode.REQUIRED, example = "https://www.iocoder.cn/1.png")
@@ -55,7 +56,7 @@ public class AppTradeOrderItemRespVO {
     @Schema(description = "售后编号", example = "1024")
     private Long afterSaleId;
 
-    @Schema(description = "售后状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "售后状态，参见 TradeOrderItemAfterSaleStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     private Integer afterSaleStatus;
 
 }

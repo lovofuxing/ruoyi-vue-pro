@@ -13,7 +13,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -29,7 +36,7 @@ public class MesMdAutoCodePartController {
     private MesMdAutoCodePartService partService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建规则组成")
+    @Operation(summary = "新增规则组成")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:update')")
     public CommonResult<Long> createAutoCodePart(@Valid @RequestBody MesMdAutoCodePartSaveReqVO createReqVO) {
         return success(partService.createAutoCodePart(createReqVO));
@@ -53,7 +60,7 @@ public class MesMdAutoCodePartController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得规则组成")
+    @Operation(summary = "查询规则组成")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:query')")
     public CommonResult<MesMdAutoCodePartRespVO> getAutoCodePart(@RequestParam("id") Long id) {
@@ -62,7 +69,7 @@ public class MesMdAutoCodePartController {
     }
 
     @GetMapping("/list-by-rule-id")
-    @Operation(summary = "根据规则 ID 获得规则组成列表")
+    @Operation(summary = "按规则编号查询规则组成列表")
     @Parameter(name = "ruleId", description = "规则 ID", required = true, example = "1")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:query')")
     public CommonResult<List<MesMdAutoCodePartRespVO>> getAutoCodePartListByRuleId(@RequestParam("ruleId") Long ruleId) {

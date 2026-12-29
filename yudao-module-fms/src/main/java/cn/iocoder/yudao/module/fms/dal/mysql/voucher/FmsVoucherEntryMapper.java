@@ -55,7 +55,7 @@ public interface FmsVoucherEntryMapper extends BaseMapperX<FmsVoucherEntryDO> {
      *
      * 返回的 DO 只有 voucherId 字段有值，调用方只能用它收集凭证编号
      */
-    default List<FmsVoucherEntryDO> selectVoucherIdListByCondition(Long accountSetId, Collection<Long> subjectIds, String digest,
+    default List<FmsVoucherEntryDO> selectVoucherIdListByAccountSetIdAndCondition(Long accountSetId, Collection<Long> subjectIds, String digest,
                                                                 BigDecimal minAmount, BigDecimal maxAmount) {
         LambdaQueryWrapperX<FmsVoucherEntryDO> query = new LambdaQueryWrapperX<FmsVoucherEntryDO>()
                 .eq(FmsVoucherEntryDO::getAccountSetId, accountSetId)
@@ -78,7 +78,10 @@ public interface FmsVoucherEntryMapper extends BaseMapperX<FmsVoucherEntryDO> {
                 .in(FmsVoucherEntryDO::getSubjectId, subjectIds));
     }
 
-    default Long selectQuantityCountByAccountSetIdAndSubjectIds(Long accountSetId, Collection<Long> subjectIds) {
+    /**
+     * 统计指定科目下数量不为空且不为 0 的凭证分录数量
+     */
+    default Long selectCountByAccountSetIdAndSubjectIdsAndQuantityNotZero(Long accountSetId, Collection<Long> subjectIds) {
         return selectCount(new LambdaQueryWrapperX<FmsVoucherEntryDO>()
                 .eq(FmsVoucherEntryDO::getAccountSetId, accountSetId)
                 .in(FmsVoucherEntryDO::getSubjectId, subjectIds)
@@ -92,7 +95,12 @@ public interface FmsVoucherEntryMapper extends BaseMapperX<FmsVoucherEntryDO> {
                 .eq(FmsVoucherEntryDO::getSubjectId, subjectId));
     }
 
-    default List<FmsVoucherSubjectAmountVO> selectSubjectAmountList(Long accountSetId,
+    /**
+     * 按科目汇总凭证日期在 [beginTime, endTime) 内的分录借贷金额，可再按凭证字、凭证号范围筛选
+     *
+     * 只返回科目编号、借方金额合计、贷方金额合计
+     */
+    default List<FmsVoucherSubjectAmountVO> selectSubjectAmountListByAccountSetIdAndCondition(Long accountSetId,
                                                                     LocalDateTime beginTime, LocalDateTime endTime,
                                                                     Long voucherWordId, Integer minVoucherNumber, Integer maxVoucherNumber) {
         return selectJoinList(FmsVoucherSubjectAmountVO.class,
@@ -115,6 +123,11 @@ public interface FmsVoucherEntryMapper extends BaseMapperX<FmsVoucherEntryDO> {
                         .orderByAsc(FmsVoucherEntryDO::getSubjectId));
     }
 
+    /**
+     * 按科目汇总指定凭证的分录借贷金额
+     *
+     * 只返回科目编号、借方金额合计、贷方金额合计
+     */
     default List<FmsVoucherSubjectAmountVO> selectSubjectAmountListByVoucherIds(Collection<Long> voucherIds) {
         return selectJoinList(FmsVoucherSubjectAmountVO.class,
                 new MPJLambdaWrapperX<FmsVoucherEntryDO>()

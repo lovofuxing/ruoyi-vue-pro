@@ -24,9 +24,11 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.friend.FriendRe
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -34,7 +36,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.im.enums.ErrorCodeConstants.*;
@@ -68,7 +69,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
     public ImFriendRequestDO applyFriend(Long fromUserId, ImFriendRequestApplyReqVO reqVO) {
         Long toUserId = reqVO.getToUserId();
         // 1.1 校验：不能加自己
-        if (Objects.equals(fromUserId, toUserId)) {
+        if (ObjUtil.equals(fromUserId, toUserId)) {
             throw exception(FRIEND_ADD_SELF);
         }
         // 1.2 校验对方存在且启用
@@ -117,7 +118,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
                 @Override
                 public void afterCommit() {
                     try {
-                        getSelf().agreeFriendRequest(toUserId, requestId);
+                        getSelf().agreeFriendRequestInternal(toUserId, requestId);
                     } catch (Exception e) {
                         log.error("[applyFriend][fromUserId({}) toUserId({}) requestId({}) 自动通过失败]",
                                 fromUserId, toUserId, requestId, e);
@@ -167,10 +168,23 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
         return request;
     }
 
+    /**
+     * 自动同意好友申请，供事务提交后的回调调用
+     *
+     * 回调执行时，外层事务已提交但事务同步仍处于激活状态，REQUIRED 会加入该事务：内层注册的提交后推送不会触发，失败时也无法回滚，所以需要开启新事务
+     *
+     * @param userId    接收方用户编号
+     * @param requestId 申请编号
+     */
+    @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
+    public void agreeFriendRequestInternal(Long userId, Long requestId) {
+        agreeFriendRequest(userId, requestId);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void agreeFriendRequest(Long userId, Long requestId) {
-        // 1.1 校验申请存在、未处理、操作人是接收方
+        // 1. 校验申请存在、未处理、操作人是接收方
         ImFriendRequestDO request = validateRequestForHandle(userId, requestId);
 
         // 2. 乐观锁更新申请处理结果
@@ -225,7 +239,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
         if (maxId != null && maxRequest == null) {
             return ListUtil.of();
         }
-        return friendRequestMapper.selectMyList(userId,
+        return friendRequestMapper.selectListByUserId(userId,
                 maxRequest != null ? maxRequest.getUpdateTime() : null,
                 maxRequest != null ? maxRequest.getId() : null,
                 limit);
@@ -249,7 +263,8 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
     /**
      * 校验申请可被「当前用户」处理：申请存在 + 未处理 + 操作人 = 接收方
      */
-    private ImFriendRequestDO validateRequestForHandle(Long userId, Long requestId) {
+    @VisibleForTesting
+    ImFriendRequestDO validateRequestForHandle(Long userId, Long requestId) {
         ImFriendRequestDO request = friendRequestMapper.selectById(requestId);
         if (request == null) {
             throw exception(FRIEND_REQUEST_NOT_EXISTS);
@@ -264,7 +279,7 @@ public class ImFriendRequestServiceImpl implements ImFriendRequestService {
     }
 
     /**
-     * 获得自身的代理对象，让自动通过时调用的 {@link #agreeFriendRequest(Long, Long)} 带上 @Transactional
+     * 获得自身的代理对象，让自动通过时调用的 {@link #agreeFriendRequestInternal(Long, Long)} 开启新事务
      */
     private ImFriendRequestServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());

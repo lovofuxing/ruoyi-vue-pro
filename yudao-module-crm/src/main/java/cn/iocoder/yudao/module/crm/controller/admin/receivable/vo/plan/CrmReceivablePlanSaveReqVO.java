@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.crm.controller.admin.receivable.vo.plan;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.crm.enums.receivable.CrmReceivableReturnTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -25,11 +27,12 @@ public class CrmReceivablePlanSaveReqVO {
     @NotNull(message = "负责人编号不能为空")
     private Long ownerUserId;
 
-    @Schema(description = "计划回款日期", requiredMode = Schema.RequiredMode.REQUIRED, example = "2024-02-02")
+    @Schema(description = "计划回款日期", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "计划回款日期不能为空")
     private LocalDateTime returnTime;
 
-    @Schema(description = "回款方式", example = "1")
+    @Schema(description = "计划回款方式，参见 CrmReceivableReturnTypeEnum 枚举", example = "1")
+    @InEnum(CrmReceivableReturnTypeEnum.class)
     private Integer returnType;
 
     @Schema(description = "计划回款金额", requiredMode = Schema.RequiredMode.REQUIRED, example = "9000")

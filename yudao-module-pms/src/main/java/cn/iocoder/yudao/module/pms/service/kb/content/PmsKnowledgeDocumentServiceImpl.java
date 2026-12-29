@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.pms.service.kb.interaction.PmsKnowledgeViewRecord
 import cn.iocoder.yudao.module.pms.service.kb.library.PmsKnowledgeLibraryMemberService;
 import cn.iocoder.yudao.module.pms.service.kb.recycle.PmsKnowledgeRecycleService;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -287,7 +288,7 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
             return PageResult.empty();
         }
 
-        // 2. 使用 MySQL 对标题和正文进行模糊搜索
+        // 2. 按标题和正文模糊搜索
         return documentMapper.selectPage(pageReqVO, readableLibraryIds, readablePermissionIds,
                 PmsKnowledgeDocumentStatusEnum.ACTIVE_STATUSES);
     }
@@ -347,7 +348,8 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
      * @param id 文档编号
      * @return 文档
      */
-    private PmsKnowledgeDocumentDO validateDocumentExists(Long id) {
+    @VisibleForTesting
+    PmsKnowledgeDocumentDO validateDocumentExists(Long id) {
         PmsKnowledgeDocumentDO document = documentMapper.selectById(id);
         if (document == null || PmsKnowledgeDocumentStatusEnum.RECYCLED.getStatus().equals(document.getStatus())) {
             throw exception(KNOWLEDGE_DOCUMENT_NOT_EXISTS);
@@ -431,7 +433,7 @@ public class PmsKnowledgeDocumentServiceImpl implements PmsKnowledgeDocumentServ
     }
 
     /**
-     * 获得根文档及全部子文档列表
+     * 查询根文档及全部子文档列表
      *
      * @param root 根文档
      * @return 根文档及全部子文档列表

@@ -6,18 +6,28 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.AjDataSetController;
-import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.*;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetCodeRespVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetCopyReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetImportRespVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetPageReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetParamVerifyReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetRespVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetSaveReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetTestReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.ajreport.dataset.vo.AjDataSetTestRespVO;
 import cn.iocoder.yudao.module.report.dal.dataobject.ajreport.dataset.AjDataSetDO;
 import cn.iocoder.yudao.module.report.dal.dataobject.ajreport.dataset.AjDataSetParamDO;
 import cn.iocoder.yudao.module.report.dal.dataobject.ajreport.dataset.AjDataSetTransformDO;
@@ -87,7 +97,19 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.*;
+import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -221,10 +243,8 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
      * 匹配 JS 参数校验入参的示例项（参数值）
      */
     private static AjScriptExecutor.VerificationParam sampleItem(String value) {
-        return argThat(param -> param != null && java.util.Objects.equals(value, param.getSampleItem()));
+        return argThat(param -> param != null && Objects.equals(value, param.getSampleItem()));
     }
-
-    // ========== 构造请求 ==========
 
     private static AjDataSetSaveReqVO.Param param(String name, String sampleValue, String validationScript) {
         AjDataSetSaveReqVO.Param param = new AjDataSetSaveReqVO.Param();
@@ -293,8 +313,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         return dataSetService.createDataSet(reqVO);
     }
 
-    // ========== 创建 ==========
-
     @Test
     public void testCreateDataSet_success() {
         // 准备参数：SQL 数据集带 2 个参数、1 个字典转换
@@ -304,7 +322,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long id = dataSetService.createDataSet(reqVO);
-
         // 断言：主表字段、版本号、状态
         AjDataSetDO dataSet = dataSetMapper.selectById(id);
         assertEquals("order_list", dataSet.getCode());
@@ -328,7 +345,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testCreateDataSet_ignoresClientId() {
-        // 准备：已有数据集 a
+        // 准备参数：已有数据集 a
         Long existingId = dataSetService.createDataSet(sqlReq("cid_a", "select 1"));
 
         // 调用：新增时带上已有数据集的编号、一个不存在的编号
@@ -338,7 +355,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO otherIdReq = sqlReq("cid_c", "select 3");
         otherIdReq.setId(existingId + 1000);
         Long idC = dataSetService.createDataSet(otherIdReq);
-
         // 断言：编号由数据库生成，不采用请求里的编号；已有数据集没被覆盖
         assertNotEquals(existingId, idB);
         assertNotEquals(existingId + 1000, idC);
@@ -359,8 +375,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         disabled.setStatus(CommonStatusEnum.DISABLE.getStatus());
         dataSetService.createDataSet(disabled);
 
-        // 调用，并断言异常
-        // 应用层校验编码唯一；关闭的数据集同样占用编码
+        // 调用，并断言异常：应用层校验编码唯一；关闭的数据集同样占用编码
         AjDataSetSaveReqVO dup = sqlReq("dup", "select 2");
         dup.setParams(params(param("status", "A", null)));
         dup.setTransforms(transforms(transform("dict", "{\"status\":{\"A\":\"正常\"}}")));
@@ -381,7 +396,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long id = dataSetService.createDataSet(reqVO);
-
         // 断言：只保留第一行，空值保留
         AjDataSetDO dataSet = dataSetMapper.selectById(id);
         assertEquals(1, JSON.parseArray(dataSet.getSampleResult()).size());
@@ -391,15 +405,23 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testCreateDataSet_sampleResultOneRowOrInvalidKeptAsIs() {
-        // 调用，并断言：只有一行的示例结果原样保存
+        // 准备参数
         AjDataSetSaveReqVO one = sqlReq("case2", "select 1");
         one.setSampleResult("[{\"a\":1}]");
-        assertEquals("[{\"a\":1}]", dataSetMapper.selectById(dataSetService.createDataSet(one)).getSampleResult());
 
-        // 调用，并断言：不是 JSON 的示例结果原样保存
+        // 调用：只有一行的示例结果原样保存
+        String sampleResult = dataSetMapper.selectById(dataSetService.createDataSet(one)).getSampleResult();
+        // 断言
+        assertEquals("[{\"a\":1}]", sampleResult);
+
+        // 准备参数
         AjDataSetSaveReqVO invalid = sqlReq("case3", "select 1");
         invalid.setSampleResult("not json");
-        assertEquals("not json", dataSetMapper.selectById(dataSetService.createDataSet(invalid)).getSampleResult());
+
+        // 调用：不是 JSON 的示例结果原样保存
+        String sampleResult2 = dataSetMapper.selectById(dataSetService.createDataSet(invalid)).getSampleResult();
+        // 断言
+        assertEquals("not json", sampleResult2);
     }
 
     @Test
@@ -410,30 +432,40 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO createReq = sqlReq("long_case", "select 1");
         createReq.setSampleResult(firstRow.substring(0, firstRow.length() - 1) + ",{\"a\":\"x\"}]");
 
-        // 调用，并断言：新增通过长度校验，只保留第一行，原样读回
+        // 准备参数
         ValidationUtils.validate(createReq);
+
+        // 调用：新增通过长度校验，只保留第一行，原样读回
         Long id = dataSetService.createDataSet(createReq);
+        // 断言
         assertEquals(firstRow, dataSetService.getDataSetDetail(id).getSampleResult());
 
-        // 调用，并断言：修改为新上限的结果样例，原样读回
+        // 准备参数：修改为新上限的结果样例
         String maxSample = "[{\"a\":\"" + StrUtil.repeat('文', AjDataSetSaveReqVO.SAMPLE_RESULT_MAX_LENGTH - 10) + "\"}]";
         assertEquals(AjDataSetSaveReqVO.SAMPLE_RESULT_MAX_LENGTH, maxSample.length());
         AjDataSetSaveReqVO updateReq = sqlReq("long_case", "select 1");
         updateReq.setId(id).setVersion(dataSetMapper.selectById(id).getVersion()).setSampleResult(maxSample);
+
+        // 调用
         ValidationUtils.validate(updateReq);
         dataSetService.updateDataSet(updateReq);
+        // 断言：原样读回
         assertEquals(maxSample, dataSetService.getDataSetDetail(id).getSampleResult());
 
-        // 调用，并断言：导入定义同样放行，导出与导入一致
+        // 调用
         dataSetService.importDataSetDefinitionList(Arrays.asList(sqlDefinition("long_import").setSampleResult(firstRow)));
+        // 断言：导入定义同样放行，导出与导入一致
         assertEquals(firstRow, dataSetMapper.selectByCode("long_import").getSampleResult());
         assertEquals(firstRow, dataSetService.exportDataSetDefinitionList(Arrays.asList("long_import")).get(0).getSampleResult());
 
-        // 调用，并断言：超过新上限时按长度校验拦下，导入时整批不导入
+        // 准备参数：超过新上限
         updateReq.setSampleResult(maxSample + " ");
-        assertThrows(ConstraintViolationException.class, () -> ValidationUtils.validate(updateReq));
         AjDataSetDefinitionBO tooLong = sqlDefinition("too_long_case").setSampleResult(maxSample + " ");
+
+        // 调用，并断言异常：按长度校验拦下
+        assertThrows(ConstraintViolationException.class, () -> ValidationUtils.validate(updateReq));
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(tooLong)), AJ_DATA_SET_DEFINITION_INVALID);
+        // 断言：导入时整批不导入
         assertNull(dataSetMapper.selectByCode("too_long_case"));
     }
 
@@ -450,7 +482,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.createDataSet(reqVO);
-
         // 断言：排序号按提交顺序重排为 1、2、3
         List<AjDataSetTransformDO> list = dataSetTransformMapper.selectListBySetCode("order1");
         assertEquals(3, list.size());
@@ -472,12 +503,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.createDataSet(reqVO);
-
         // 断言：参数顺序和排序号按提交顺序，必填为空按必填
         List<AjDataSetParamDO> list = dataSetParamMapper.selectListBySetCode("psort1");
         assertEquals(Arrays.asList("p1", "p2", "p3"), list.stream().map(AjDataSetParamDO::getName).collect(Collectors.toList()));
         assertEquals(Arrays.asList(1, 2, 3), list.stream().map(AjDataSetParamDO::getSort).collect(Collectors.toList()));
-        assertEquals(java.util.Arrays.asList(true, true, false),
+        assertEquals(Arrays.asList(true, true, false),
                 list.stream().map(AjDataSetParamDO::getRequired).collect(Collectors.toList())); // 为空按必填
     }
 
@@ -486,9 +516,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：状态为关闭
         AjDataSetSaveReqVO disabled = sqlReq("flag0", "select 1");
         disabled.setStatus(CommonStatusEnum.DISABLE.getStatus());
-        // 调用，并断言：状态按提交值保存
-        assertEquals(CommonStatusEnum.DISABLE.getStatus(),
-                dataSetMapper.selectById(dataSetService.createDataSet(disabled)).getStatus());
+
+        // 调用：状态按提交值保存
+        int status = dataSetMapper.selectById(dataSetService.createDataSet(disabled)).getStatus();
+        // 断言
+        assertEquals(CommonStatusEnum.DISABLE.getStatus(), status);
     }
 
     @Test
@@ -499,29 +531,56 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO missing = sqlReq("ref1", "select 1");
         missing.setSourceCode("missing");
 
-        // 调用，并断言
-        // SQL 数据集引用不存在（或已删除）的数据源：新增、修改都拒绝
+        // 调用，并断言异常：SQL 数据集引用不存在（或已删除）的数据源，新增、修改都拒绝
         assertServiceException(() -> dataSetService.createDataSet(missing), AJ_DATA_SOURCE_NOT_EXISTS);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
+
+        // 调用，并断言异常
         Long id = dataSetService.createDataSet(sqlReq("ref1", "select 1"));
         missing.setId(id).setVersion(0);
         assertServiceException(() -> dataSetService.updateDataSet(missing), AJ_DATA_SOURCE_NOT_EXISTS);
+        // 断言
         assertEquals("ds1", dataSetMapper.selectById(id).getSourceCode());
         assertEquals(0, dataSetMapper.selectById(id).getVersion());
 
-        // 调用，并断言
-        // HTTP 数据集不需要数据源，不做校验
+        // 准备参数：HTTP 数据集不需要数据源，不做校验
         clearInvocations(dataSourceService);
+
+        // 调用
         dataSetService.createDataSet(httpReq("ref2", "{\"apiUrl\":\"http://h/x\",\"method\":\"GET\"}"));
+        // 断言
         verifyNoInteractions(dataSourceService);
     }
 
     @Test
-    public void testCreateDataSet_invalidContent() {
+    public void testCreateDataSet_sourceCodeMaxLength() {
+        // 准备参数：数据源编码最长 100，数据集要能引用
+        String sourceCode = StrUtil.repeat('s', 100);
+        AjDataSetSaveReqVO reqVO = sqlReq("long_source", "select 1").setSourceCode(sourceCode);
+
+        // 调用：保存、测试预览的校验都通过
+        ValidationUtils.validate(reqVO);
+        ValidationUtils.validate(testReq("select 1").setSourceCode(sourceCode));
+        Long id = dataSetService.createDataSet(reqVO);
+        // 断言：完整落库
+        assertEquals(sourceCode, dataSetMapper.selectById(id).getSourceCode());
+
+        // 准备参数：超过数据源编码的最大长度
+        AjDataSetSaveReqVO tooLongSaveReqVO = sqlReq("too_long_source", "select 1").setSourceCode(sourceCode + "s");
+        AjDataSetTestReqVO tooLongTestReqVO = testReq("select 1").setSourceCode(sourceCode + "s");
+
         // 调用，并断言异常
-        // 数据集类型、转换类型由 VO 的 @InEnum 校验，见 testSaveReqVO_validation
+        assertThrows(ConstraintViolationException.class, () -> ValidationUtils.validate(tooLongSaveReqVO));
+        assertThrows(ConstraintViolationException.class, () -> ValidationUtils.validate(tooLongTestReqVO));
+    }
+
+    @Test
+    public void testCreateDataSet_invalidContent() {
+        // 调用，并断言异常：HTTP 请求信息不合法；数据集类型、转换类型由 VO 的 @InEnum 校验，见 testSaveReqVO_validation
         assertServiceExceptionCode(() -> dataSetService.createDataSet(httpReq("bad4", "not json")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
         assertServiceExceptionCode(() -> dataSetService.createDataSet(httpReq("bad5", "{\"method\":\"GET\"}")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
     }
 
@@ -542,10 +601,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testSaveReqVO_validation() {
-        // 准备参数：校验器和一个合法的 SQL 数据集请求
+        // 校验器和一个合法的 SQL 数据集请求
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
         AjDataSetSaveReqVO reqVO = sqlReq("v1", "select 1");
-        // 调用，并断言：合法请求校验通过，再逐项改成非法值后校验不通过
+        // 合法请求校验通过，再逐项改成非法值后校验不通过
         assertTrue(validator.validate(reqVO).isEmpty());
         // 数据集类型
         reqVO.setType("excel");
@@ -568,7 +627,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setParams(params(param("p1", "1", null)));
         assertTrue(validator.validate(reqVO).isEmpty());
 
-        // 调用，并断言：测试请求 AjDataSetTestReqVO 的校验
+        // 测试请求 AjDataSetTestReqVO 的校验
         // 测试请求的数据集类型
         AjDataSetTestReqVO testReqVO = new AjDataSetTestReqVO().setType("excel");
         assertFalse(validator.validateProperty(testReqVO, "type").isEmpty());
@@ -583,12 +642,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testCreateDataSet_httpType() {
-        // 调用，并断言：HTTP 类型数据集保存成功
+        // 调用
         Long id = dataSetService.createDataSet(httpReq("http1", "{\"apiUrl\":\"http://h/x\",\"method\":\"GET\",\"header\":\"{}\",\"body\":\"\"}"));
+        // 断言：HTTP 类型数据集保存成功
         assertEquals("http", dataSetMapper.selectById(id).getType());
     }
-
-    // ========== 修改 ==========
 
     @Test
     public void testUpdateDataSet_success_replacesParamsAndTransforms() {
@@ -606,9 +664,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 .setStatus(CommonStatusEnum.DISABLE.getStatus());
         updateReq.setParams(params(param("d", "4", null)));
         updateReq.setTransforms(transforms(transform("dict", "{\"q\":{\"1\":\"r\"}}")));
+
         // 调用
         dataSetService.updateDataSet(updateReq);
-
         // 断言：主表字段更新、版本号加 1
         AjDataSetDO updated = dataSetMapper.selectById(id);
         assertEquals("新名称", updated.getName());
@@ -642,7 +700,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testUpdateDataSet_diffById() {
-        // 准备：三个参数、两个转换；另一个数据集的一个参数
+        // 准备参数：三个参数、两个转换；另一个数据集的一个参数
         AjDataSetSaveReqVO createReq = sqlReq("diff1", "select 1");
         createReq.setParams(params(param("a", "1", RULE), param("b", "2", null), param("c", "3", null)));
         createReq.setTransforms(transforms(transform("dict", "{\"x\":{}}"), transform("js", JS_SCRIPT)));
@@ -668,7 +726,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         updateReq.setTransforms(transforms(transform("js", JS_SCRIPT).setId(jsId),
                 transform("dict", "{\"y\":{}}").setId(dictId)));
         dataSetService.updateDataSet(updateReq);
-
         // 断言：参数按编号修改，编号不变；排序按提交顺序
         List<AjDataSetParamDO> paramList = dataSetParamMapper.selectListBySetCode("diff1");
         assertEquals(Arrays.asList("c", "a", "d", "e"), paramList.stream().map(AjDataSetParamDO::getName).collect(Collectors.toList()));
@@ -692,7 +749,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testUpdateDataSet_duplicateChildIdRejected() {
-        // 准备：参数 p1（带校验规则）、p2；转换 js、dict、javaBean
+        // 准备参数：参数 p1（带校验规则）、p2；转换 js、dict、javaBean
         Long id = create(scriptReq("dup1"));
         AjDataSetRespVO detail = dataSetService.getDataSetDetail(id);
         Long p1Id = detail.getParams().get(0).getId();
@@ -713,7 +770,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         transformReq.setTransforms(transforms(transform("js", JS_SCRIPT).setId(jsId),
                 transform("dict", "{}").setId(jsId), transform("javaBean", GROOVY_SCRIPT).setId(groovyId)));
         assertServiceExceptionCode(() -> dataSetService.updateDataSet(transformReq), AJ_DATA_SET_CHILD_ID_DUPLICATE);
-
         // 断言：主表、参数、转换都没动
         assertEquals(0, dataSetMapper.selectById(id).getVersion());
         List<AjDataSetParamDO> paramList = dataSetParamMapper.selectListBySetCode("dup1");
@@ -725,7 +781,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(0, countRows("report_aj_data_set_param", "dup1", true));
         assertEquals(0, countRows("report_aj_data_set_transform", "dup1", true));
 
-        // 调用，并断言
         // 新增项编号为空，多条为空不算重复
         AjDataSetSaveReqVO okReq = scriptReq("dup1");
         okReq.setId(id).setVersion(0);
@@ -736,7 +791,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testUpdateDataSet_clearsOptionalFields() {
-        // 准备：主表、参数、转换的可选字段都有值，含校验规则、JS 转换脚本
+        // 准备参数：主表、参数、转换的可选字段都有值，含校验规则、JS 转换脚本
         AjDataSetSaveReqVO createReq = sqlReq("clr1", "select 1").setSampleResult("[{\"a\":1}]");
         createReq.setParams(params(param("p", "1", RULE)));
         createReq.setTransforms(transforms(transform("js", JS_SCRIPT)));
@@ -751,7 +806,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         clearReq.setParams(params(new AjDataSetSaveReqVO.Param().setId(paramId).setName("p")));
         clearReq.setTransforms(transforms(transform("js", null).setId(transformId)));
         dataSetService.updateDataSet(clearReq);
-
         // 断言：清空的值都写入库里，旧值、旧脚本不会留下（主表靠 updateForSave 显式写 null，参数、转换靠 DO 字段的 FieldStrategy.ALWAYS）
         AjDataSetDO dataSet = dataSetMapper.selectById(id);
         assertNull(dataSet.getDescription());
@@ -766,7 +820,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(transformId, transform.getId());
         assertNull(transform.getTransformScript());
 
-        // 调用，并断言：无脚本权限时的修改
+        // 无脚本权限时的修改
         // 无脚本权限：库里为 null、提交空串，算没有改脚本，可以修改其它字段
         grantScriptPermission(false);
         AjDataSetSaveReqVO emptyReq = sqlReq("clr1", "select 2");
@@ -798,9 +852,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：修改请求不带参数、转换
         AjDataSetSaveReqVO updateReq = sqlReq("upd2", "select 1");
         updateReq.setId(id).setVersion(0);
+
         // 调用
         dataSetService.updateDataSet(updateReq);
-
         // 断言：参数、转换都被清空
         assertEquals(0, dataSetParamMapper.selectCount());
         assertEquals(0, dataSetTransformMapper.selectCount());
@@ -814,13 +868,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         first.setId(id).setVersion(0);
         dataSetService.updateDataSet(first); // version 0 -> 1
 
-        // 调用，并断言异常
-        // 仍拿着旧版本号的提交：冲突，且不动参数、转换
+        // 调用，并断言异常：仍拿着旧版本号的提交，冲突，且不动参数、转换
         AjDataSetSaveReqVO stale = sqlReq("lock1", "select 3");
         stale.setId(id).setVersion(0);
         stale.setParams(params(param("a", "1", null)));
         assertServiceException(() -> dataSetService.updateDataSet(stale), AJ_DATA_VERSION_CONFLICT);
-
         // 断言：主表、参数都没被改动
         assertEquals("select 2", dataSetMapper.selectById(id).getQuery());
         assertEquals(1, dataSetMapper.selectById(id).getVersion());
@@ -850,6 +902,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常：编码不可修改，库里编码不变
         assertServiceException(() -> dataSetService.updateDataSet(reqVO), AJ_DATA_SET_IMMUTABLE);
+        // 断言
         assertEquals("imm1", dataSetMapper.selectById(id).getCode());
     }
 
@@ -858,14 +911,14 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：编号不存在的修改请求
         AjDataSetSaveReqVO reqVO = sqlReq("none", "select 1");
         reqVO.setId(9999L).setVersion(1);
+
         // 调用，并断言异常：编号不存在、编号为空都报数据集不存在
         assertServiceException(() -> dataSetService.updateDataSet(reqVO), AJ_DATA_SET_NOT_EXISTS);
+        // 断言
         reqVO.setId(null);
         assertServiceException(() -> dataSetService.updateDataSet(reqVO), AJ_DATA_SET_NOT_EXISTS);
     }
 
-
-    // ========== 删除 ==========
 
     @Test
     public void testDeleteDataSet_cascade() {
@@ -880,9 +933,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.deleteDataSet(id);
-
-        // 断言
-        // 逻辑删除：主表、参数、转换都查不到，行仍在库里
+        // 断言：逻辑删除，主表、参数、转换都查不到，行仍在库里
         assertNull(dataSetMapper.selectById(id));
         assertNull(dataSetService.getDataSetDetail(id));
         assertNull(dataSetService.getDataSetByCode("del1"));
@@ -895,18 +946,20 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 别的数据集不受影响
         assertEquals(1, dataSetMapper.selectCount());
         assertEquals(1, dataSetParamMapper.selectCount());
-        // 调用，并断言异常
-        // 已删除的不能再删除、修改
+
+        // 调用，并断言异常：已删除的不能再删除、修改
         assertServiceException(() -> dataSetService.deleteDataSet(id), AJ_DATA_SET_NOT_EXISTS);
         AjDataSetSaveReqVO updateReq = sqlReq("del1", "select 1");
         updateReq.setId(id).setVersion(0);
         assertServiceException(() -> dataSetService.updateDataSet(updateReq), AJ_DATA_SET_NOT_EXISTS);
 
-        // 调用，并断言：同编码重新创建
-        // 同编码可以重新创建，且不会带出旧的参数、转换
+        // 准备参数：同编码可以重新创建，且不会带出旧的参数、转换
         AjDataSetSaveReqVO recreate = sqlReq("del1", "select 2");
         recreate.setParams(params(param("n", "1", null)));
+
+        // 调用：同编码重新创建
         Long newId = dataSetService.createDataSet(recreate);
+        // 断言
         assertNotEquals(id, newId);
         assertEquals(newId, dataSetMapper.selectByCode("del1").getId());
         assertEquals(1, dataSetParamMapper.selectListBySetCode("del1").size());
@@ -931,18 +984,18 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用：删除前两个
         dataSetService.deleteDataSetList(Arrays.asList(id1, id2));
-
         // 断言：前两个及其参数被删除，第三个保留
         assertNull(dataSetMapper.selectById(id1));
         assertNull(dataSetMapper.selectById(id2));
         assertNotNull(dataSetMapper.selectById(id3));
         assertEquals(0, dataSetParamMapper.selectCount());
-        // 调用，并断言
-        dataSetService.deleteDataSetList(null); // 空列表不报错
-        dataSetService.deleteDataSetList(new ArrayList<>());
-    }
 
-    // ========== 复制 ==========
+        // 调用：空列表不报错
+        dataSetService.deleteDataSetList(null);
+        dataSetService.deleteDataSetList(new ArrayList<>());
+        // 断言：不影响剩下的数据集
+        assertNotNull(dataSetMapper.selectById(id3));
+    }
 
     @Test
     public void testCopyDataSet_copiesParamsAndTransformsAndResetsVersion() {
@@ -965,9 +1018,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：复制请求只给新编码和新名称
         AjDataSetCopyReqVO copyReq = new AjDataSetCopyReqVO();
         copyReq.setId(id).setCode("src_copy").setName("副本");
+
         // 调用
         Long copyId = dataSetService.copyDataSet(copyReq);
-
         // 断言：主表字段复制，版本号从 0 开始，源数据集不变
         AjDataSetDO copy = dataSetMapper.selectById(copyId);
         assertEquals("src_copy", copy.getCode());
@@ -996,22 +1049,24 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：c1、c2 两个数据集
         Long id = dataSetService.createDataSet(sqlReq("c1", "select 1"));
         dataSetService.createDataSet(sqlReq("c2", "select 1"));
+
         // 调用，并断言异常：编码重复，以及源数据集不存在
         AjDataSetCopyReqVO dup = new AjDataSetCopyReqVO();
         dup.setId(id).setCode("c2").setName("x");
         assertServiceException(() -> dataSetService.copyDataSet(dup), AJ_DATA_SET_CODE_DUPLICATE);
+        // 断言
         AjDataSetCopyReqVO missing = new AjDataSetCopyReqVO();
         missing.setId(9999L).setCode("c3").setName("x");
         assertServiceException(() -> dataSetService.copyDataSet(missing), AJ_DATA_SET_NOT_EXISTS);
-        // 调用，并断言
+
+        // 调用
         // 复制成已删除数据集的编码：允许
         dataSetService.deleteDataSet(dataSetMapper.selectByCode("c2").getId());
         dup.setCode("c2");
+        // 断言
         assertNotNull(dataSetService.copyDataSet(dup));
         assertEquals(2, dataSetMapper.selectCount());
     }
-
-    // ========== 查询 ==========
 
     @Test
     public void testGetDataSetDetail() {
@@ -1025,7 +1080,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetRespVO respVO = dataSetService.getDataSetDetail(id);
-
         // 断言：详情字段、参数、转换；编号不存在或为空返回 null
         assertEquals("detail1", respVO.getCode());
         assertEquals(0, respVO.getVersion());
@@ -1047,24 +1101,44 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO http = httpReq("user_c", "{\"apiUrl\":\"http://h/x\",\"method\":\"GET\"}");
         dataSetService.createDataSet(http);
 
-        // 调用，并断言：按编码模糊查询
+        // 准备参数
         AjDataSetPageReqVO reqVO = new AjDataSetPageReqVO();
         reqVO.setCode("order");
-        PageResult<AjDataSetDO> page = dataSetService.getDataSetPage(reqVO);
-        assertEquals(2, page.getTotal());
 
-        // 调用，并断言：按名称、类型查询
+        // 调用：按编码模糊查询
+        PageResult<AjDataSetDO> page = dataSetService.getDataSetPage(reqVO);
+        // 断言
+        assertEquals(2, page.getTotal());
+        assertEquals(2, page.getList().size());
+        assertEquals(new HashSet<>(Arrays.asList("order_a", "order_b")),
+                CollectionUtils.convertSet(page.getList(), AjDataSetDO::getCode));
+
+        // 准备参数
         reqVO = new AjDataSetPageReqVO();
         reqVO.setName("user_c");
         reqVO.setType("http");
-        assertEquals(1, dataSetService.getDataSetPage(reqVO).getTotal());
 
-        // 调用，并断言：按数据源查询，再叠加类型过滤
+        // 调用：按名称、类型查询
+        Long total = dataSetService.getDataSetPage(reqVO).getTotal();
+        // 断言
+        assertEquals(1, total);
+
+        // 准备参数
         reqVO = new AjDataSetPageReqVO();
         reqVO.setSourceCode("ds1");
-        assertEquals(2, dataSetService.getDataSetPage(reqVO).getTotal());
+
+        // 调用：按数据源查询，再叠加类型过滤
+        Long total2 = dataSetService.getDataSetPage(reqVO).getTotal();
+        // 断言
+        assertEquals(2, total2);
+
+        // 准备参数
         reqVO.setType("http");
-        assertEquals(0, dataSetService.getDataSetPage(reqVO).getTotal());
+
+        // 调用
+        Long total3 = dataSetService.getDataSetPage(reqVO).getTotal();
+        // 断言
+        assertEquals(0, total3);
     }
 
     @Test
@@ -1077,7 +1151,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<AjDataSetDO> list = dataSetService.getDataSetListByStatus(CommonStatusEnum.ENABLE.getStatus());
-
         // 断言：只返回启用的
         assertEquals(1, list.size());
         assertEquals("en1", list.get(0).getCode());
@@ -1095,13 +1168,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetCodeRespVO respVO = dataSetService.getDataSetByCode("min1");
-
         // 断言：只披露编码、名称、描述、类型、示例字段和查询参数
         assertEquals("min1", respVO.getCode());
         assertEquals("min1 名称", respVO.getName());
         assertEquals("min1 描述", respVO.getDescription());
         assertEquals("sql", respVO.getType());
-        assertEquals(new java.util.HashSet<>(Arrays.asList("a", "b")), respVO.getSampleFields());
+        assertEquals(new HashSet<>(Arrays.asList("a", "b")), respVO.getSampleFields());
         assertEquals(1, respVO.getDataSetParams().size());
         AjDataSetCodeRespVO.Param param = respVO.getDataSetParams().get(0);
         assertEquals("p1", param.getName());
@@ -1134,12 +1206,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetCodeRespVO respVO = dataSetService.getDataSetByCode("lenient1");
-
         // 断言：同迁移前 fastjson 1.x API 的宽松解析，示例字段照常取得
-        assertEquals(new java.util.HashSet<>(Arrays.asList("a", "b")), respVO.getSampleFields());
+        assertEquals(new HashSet<>(Arrays.asList("a", "b")), respVO.getSampleFields());
     }
-
-    // ========== 脚本授权 ==========
 
     private static final String JS_SCRIPT = "function dataTransform(data){return data}";
     private static final String GROOVY_SCRIPT = "class A implements cn.iocoder.yudao.module.report.framework.ajreport.core.script.AjGroovyHandler"
@@ -1157,8 +1226,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testScriptAuth_create() {
-        // 调用，并断言异常
-        // 无脚本权限：含 JS 转换、Groovy 转换、参数校验规则的任一种都拒绝
+        // 调用，并断言异常：无脚本权限，含 JS 转换、Groovy 转换、参数校验规则的任一种都拒绝
         grantScriptPermission(false);
         assertServiceException(() -> dataSetService.createDataSet(scriptReq("s1")), AJ_DATA_SET_SCRIPT_FORBIDDEN);
         AjDataSetSaveReqVO onlyJs = sqlReq("s2", "select 1");
@@ -1170,9 +1238,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO onlyRule = sqlReq("s4", "select 1");
         onlyRule.setParams(params(param("p1", "1", RULE)));
         assertServiceException(() -> dataSetService.createDataSet(onlyRule), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
 
-        // 调用，并断言
         // 无脚本权限：不含脚本的（空脚本的 js 转换、dict、空白校验规则）放行
         AjDataSetSaveReqVO noScript = sqlReq("s5", "select 1");
         noScript.setParams(params(param("p1", "1", "  "), param("p2", "2", "")));
@@ -1180,7 +1248,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 transform("dict", "{\"a\":{\"1\":\"x\"}}")));
         assertNotNull(dataSetService.createDataSet(noScript));
 
-        // 调用，并断言
         // 有脚本权限：放行
         grantScriptPermission(true);
         assertNotNull(dataSetService.createDataSet(scriptReq("s6")));
@@ -1200,7 +1267,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setId(id).setVersion(0).setName("改名").setQuery("select 2");
         reqVO.setParams(params(param("p2", "changed", null), param("p1", "changed", RULE)));
         dataSetService.updateDataSet(reqVO);
-
         // 断言
         assertEquals("改名", dataSetMapper.selectById(id).getName());
         assertEquals(2, dataSetParamMapper.selectListBySetCode("u1").size());
@@ -1261,7 +1327,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         retyped.setId(id).setVersion(0);
         retyped.getTransforms().get(0).setType("javaBean");
         assertServiceException(() -> dataSetService.updateDataSet(retyped), AJ_DATA_SET_SCRIPT_FORBIDDEN);
-
+        // 断言
         // 全部被拒绝：库里没有任何变化
         assertEquals(0, dataSetMapper.selectById(id).getVersion());
         assertEquals(JS_SCRIPT, dataSetTransformMapper.selectListBySetCode("u2").get(0).getTransformScript());
@@ -1297,21 +1363,27 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         dictAdded.setId(id).setVersion(0);
         dictAdded.getTransforms().add(0, transform("dict", "{}"));
         assertServiceException(() -> dataSetService.updateDataSet(dictAdded), AJ_DATA_SET_SCRIPT_FORBIDDEN);
-        // 4. 测试预览同样拦截重排
+
         // mock 方法：只有修改权限、没有脚本权限
         when(securityFrameworkService.hasPermission(anyString())).thenAnswer(invocation ->
                 PermissionConstants.AJ_DATA_SET_UPDATE.equals(invocation.getArgument(0)));
         AjDataSetTestReqVO previewReordered = testReqFrom(dictFirst).setId(id);
+
+        // 调用，并断言异常：4. 测试预览同样拦截重排
         assertServiceException(() -> dataSetService.testDataSet(previewReordered), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         assertEquals(0, dataSetMapper.selectById(id).getVersion());
 
-        // 调用，并断言
+        // 准备参数
         // 5. 位置不变、只改 dict 的字典配置：放行（字典配置不是脚本）
         AjDataSetSaveReqVO dictEdited = scriptReq("u5");
         dictEdited.setId(id).setVersion(0);
         dictEdited.getTransforms().get(1).setTransformScript("{\"region\":{\"1\":\"华东\"}}");
+
+        // 调用
         dataSetService.updateDataSet(dictEdited);
         List<AjDataSetTransformDO> saved = dataSetTransformMapper.selectListBySetCode("u5");
+        // 断言
         assertEquals(Arrays.asList("js", "dict", "javaBean"),
                 saved.stream().map(AjDataSetTransformDO::getType).collect(Collectors.toList()));
         assertEquals("{\"region\":{\"1\":\"华东\"}}", saved.get(1).getTransformScript());
@@ -1333,6 +1405,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setId(id).setVersion(0);
         reqVO.setParams(params(param("p1", "1", RULE)));
         reqVO.setTransforms(transforms(transform("dict", "{\"a\":{}}"), transform("dict", "{}"), transform("js", "")));
+
         // 调用
         dataSetService.updateDataSet(reqVO);
         // 断言：dict 增删调整都放行
@@ -1341,7 +1414,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testScriptAuth_withoutPermission_newlineInParamNameNotCollide() {
-        // 准备：参数 p 的规则是两行 "A\nB"
+        // 准备参数：参数 p 的规则是两行 "A\nB"
         String ruleA = "function verification(v){return true}";
         String ruleB = "// second line";
         AjDataSetSaveReqVO createReq = sqlReq("nl1", "select 1");
@@ -1356,6 +1429,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO updateReq = sqlReq("nl1", "select 1");
         updateReq.setId(id).setVersion(0);
         updateReq.setParams(params(param("p\n" + ruleA, "1", ruleB).setId(paramId)));
+        // 调用，并断言异常
         assertServiceException(() -> dataSetService.updateDataSet(updateReq), AJ_DATA_SET_SCRIPT_FORBIDDEN);
         // 测试预览同样按脚本特征拦截
         AjDataSetTestReqVO testReqVO = testReqFrom(updateReq).setId(id);
@@ -1365,11 +1439,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals("p", param.getName());
         assertEquals(ruleA + "\n" + ruleB, param.getValidationScript());
 
-        // 调用，并断言
-        // 参数名、规则都原样提交（规则带换行）：放行
+        // 准备参数：参数名、规则都原样提交（规则带换行）
         AjDataSetSaveReqVO sameReq = sqlReq("nl1", "select 1");
         sameReq.setId(id).setVersion(0).setName("改名");
         sameReq.setParams(params(param("p", "2", ruleA + "\n" + ruleB).setId(paramId)));
+
+        // 调用
         dataSetService.updateDataSet(sameReq);
         // 断言：放行且改名生效
         assertEquals("改名", dataSetMapper.selectById(id).getName());
@@ -1386,13 +1461,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetSaveReqVO reqVO = sqlReq("u3", "select 2");
         reqVO.setId(id).setVersion(0);
         reqVO.setParams(params(param("a", "1", null)));
+
         // 调用
         dataSetService.updateDataSet(reqVO);
         // 断言
         assertEquals("select 2", dataSetMapper.selectById(id).getQuery());
 
-        // 调用，并断言异常
-        // 但不能借修改塞进脚本
+        // 调用，并断言异常：不能借修改塞进脚本
         AjDataSetSaveReqVO withScript = sqlReq("u3", "select 3");
         withScript.setId(id).setVersion(1);
         withScript.setTransforms(transforms(transform("js", JS_SCRIPT)));
@@ -1411,9 +1486,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setId(id).setVersion(0);
         reqVO.getTransforms().get(0).setTransformScript("function dataTransform(d){return []}");
         reqVO.getParams().get(0).setValidationScript("function verification(v){return v}");
+
         // 调用
         dataSetService.updateDataSet(reqVO);
-
         // 断言：新脚本已保存
         assertEquals("function dataTransform(d){return []}",
                 dataSetTransformMapper.selectListBySetCode("u4").get(0).getTransformScript());
@@ -1428,22 +1503,30 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 被复制的数据集含脚本：无权限拒绝
         // mock 方法：取消脚本权限
         grantScriptPermission(false);
+
         // 调用，并断言异常
         AjDataSetCopyReqVO copyScript = new AjDataSetCopyReqVO();
         copyScript.setId(scriptId).setCode("cs1_copy").setName("x");
         assertServiceException(() -> dataSetService.copyDataSet(copyScript), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         assertNull(dataSetMapper.selectByCode("cs1_copy"));
-        // 调用，并断言
+
+        // 准备参数
         // 不含脚本：无权限也能复制
         AjDataSetCopyReqVO copyPlain = new AjDataSetCopyReqVO();
         copyPlain.setId(plainId).setCode("cs2_copy").setName("x");
-        assertNotNull(dataSetService.copyDataSet(copyPlain));
 
-        // 有权限：含脚本的也能复制，脚本连同复制
+        // 调用
+        Long result = dataSetService.copyDataSet(copyPlain);
+        // 断言
+        assertNotNull(result);
+
         // mock 方法：授予脚本权限
         grantScriptPermission(true);
-        // 调用，并断言
+
+        // 调用
         Long copyId = dataSetService.copyDataSet(copyScript);
+        // 断言：有权限时含脚本的也能复制，脚本连同复制
         assertNotNull(copyId);
         assertEquals(3, dataSetTransformMapper.selectListBySetCode("cs1_copy").size());
         assertEquals(JS_SCRIPT, dataSetTransformMapper.selectListBySetCode("cs1_copy").get(0).getTransformScript());
@@ -1459,10 +1542,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 无脚本权限：请求里带 JS 转换、Groovy 转换、校验规则都拒绝，且不会执行脚本
         // mock 方法：取消脚本权限
         grantScriptPermission(false);
+
         // 调用，并断言异常
         AjDataSetTestReqVO js = testReq();
         js.setTransforms(transforms(transform("js", JS_SCRIPT)));
         assertServiceException(() -> dataSetService.testDataSet(js), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         AjDataSetTestReqVO groovy = testReq();
         groovy.setTransforms(transforms(transform("javaBean", GROOVY_SCRIPT)));
         assertServiceException(() -> dataSetService.testDataSet(groovy), AJ_DATA_SET_SCRIPT_FORBIDDEN);
@@ -1473,21 +1558,21 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         verifyNoInteractions(scriptExecutor);
         verifyNoInteractions(jdbcManager);
 
-        // 有脚本权限：放行（这里数据源服务按上面的设定抛异常，说明已经越过授权进入取数）
         // mock 方法：授予脚本权限
         grantScriptPermission(true);
-        // 调用，并断言
+
+        // 调用，并断言异常：有脚本权限时放行（这里数据源服务按上面的设定抛异常，说明已经越过授权进入取数）
         assertThrows(IllegalStateException.class, () -> dataSetService.testDataSet(js));
         assertThrows(IllegalStateException.class, () -> dataSetService.testDataSet(rule));
 
-        // 无脚本权限、请求里没有脚本：不检查脚本权限，直接进入取数
         // mock 方法：取消脚本权限
         grantScriptPermission(false);
         // 准备参数：请求里不含脚本
         AjDataSetTestReqVO plain = testReq();
         plain.setParams(params(param("p1", "1", "  ")));
         plain.setTransforms(transforms(transform("dict", "{}"), transform("js", "")));
-        // 调用，并断言：进入取数（异常来自数据源服务的 Mock）
+
+        // 调用，并断言异常：无脚本权限、请求里没有脚本时不检查脚本权限，直接进入取数（异常来自数据源服务的 Mock）
         assertThrows(IllegalStateException.class, () -> dataSetService.testDataSet(plain));
     }
 
@@ -1499,14 +1584,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         when(dataSourceService.getRequiredDataSourceByCode(anyString())).thenThrow(new IllegalStateException("已越过授权进入取数"));
         when(scriptExecutor.validateParam(anyString(), any())).thenReturn(true);
         // mock 方法：有修改权限、没有脚本权限
-        // 有修改权限、没有脚本权限
         when(securityFrameworkService.hasPermission(anyString())).thenAnswer(invocation ->
                 PermissionConstants.AJ_DATA_SET_UPDATE.equals(invocation.getArgument(0)));
 
-        // 调用，并断言
-        // 1. 修改已有数据集：带编号、脚本未改动（改了 SQL、参数顺序）：放行，进入取数
+        // 调用，并断言异常：1. 修改已有数据集，带编号、脚本未改动（改了 SQL、参数顺序），放行，进入取数
         AjDataSetTestReqVO unchanged = testReqFrom(scriptReq("tp1")).setId(id).setQuery("select 2");
-        java.util.Collections.reverse(unchanged.getParams());
+        Collections.reverse(unchanged.getParams());
         assertThrows(IllegalStateException.class, () -> dataSetService.testDataSet(unchanged));
 
         // 2. 带编号、脚本改了：拒绝
@@ -1544,7 +1627,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 断言：保存放行
         assertEquals("改名", dataSetMapper.selectById(id).getName());
 
-        // 调用，并断言：测试预览同样放行，进入取数（异常来自数据源服务的 Mock）
+        // 调用，并断言异常：测试预览同样放行，进入取数（异常来自数据源服务的 Mock）
         when(dataSourceService.getRequiredDataSourceByCode(anyString())).thenThrow(new IllegalStateException("已越过授权进入取数"));
         when(scriptExecutor.validateParam(anyString(), any())).thenReturn(true);
         assertThrows(IllegalStateException.class, () -> dataSetService.testDataSet(testReqFrom(updateReq).setId(id)));
@@ -1564,14 +1647,18 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         toSql.getParams().get(0).setType(" Sql ");
         assertServiceException(() -> dataSetService.updateDataSet(toSql), AJ_DATA_SET_SCRIPT_FORBIDDEN);
         assertServiceException(() -> dataSetService.testDataSet(testReqFrom(toSql).setId(id)), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         assertEquals("string", dataSetParamMapper.selectListBySetCode("sf2").stream()
                 .filter(param -> "p1".equals(param.getName())).findFirst().get().getType());
 
-        // 调用，并断言：普通类型之间的修改不影响脚本语义，放行
+        // 准备参数
         AjDataSetSaveReqVO toInt = scriptReq("sf2");
         toInt.setId(id).setVersion(0);
         toInt.getParams().get(0).setType("int");
+
+        // 调用：普通类型之间的修改不影响脚本语义，放行
         dataSetService.updateDataSet(toInt);
+        // 断言
         assertEquals(1, dataSetMapper.selectById(id).getVersion());
     }
 
@@ -1601,7 +1688,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("run1", Collections.singletonMap("p1", "1"));
-
         // 断言：取数成功，脚本校验、转换都执行，且没有检查任何权限
         assertEquals(1, result.getList().size());
         verify(scriptExecutor).validateParam(eq(RULE), argThat(param -> "run1".equals(param.getSetCode())
@@ -1610,8 +1696,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         verify(scriptExecutor).transformGroovy(eq(GROOVY_SCRIPT), any());
         verify(securityFrameworkService, never()).hasPermission(anyString());
     }
-
-    // ========== 参数校验 ==========
 
     @Test
     public void testVerifyParam_fullParamPassedToScript() {
@@ -1623,8 +1707,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         ArgumentCaptor<AjScriptExecutor.VerificationParam> captor = ArgumentCaptor.forClass(AjScriptExecutor.VerificationParam.class);
         when(scriptExecutor.validateParam(eq(RULE), captor.capture())).thenReturn("ABC");
 
-        // 调用，并断言：返回脚本的校验结果
-        assertEquals("ABC", dataSetService.verifyDataSetParam(reqVO));
+        // 调用：返回脚本的校验结果
+        Object result = dataSetService.verifyDataSetParam(reqVO);
+        // 断言
+        assertEquals("ABC", result);
         // 断言：请求字段完整传给了脚本
         // 同源 DataSetParamDto 的字段
         AjScriptExecutor.VerificationParam param = captor.getValue();
@@ -1639,20 +1725,27 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // mock 方法：脚本校验返回 false
         when(scriptExecutor.validateParam(eq(RULE), any())).thenReturn(false);
-        // 调用，并断言
-        assertEquals(false, dataSetService.verifyDataSetParam(reqVO));
-        // 调用，并断言
-        // 只有示例项和校验规则也可以
+
+        // 调用
+        Object result2 = dataSetService.verifyDataSetParam(reqVO);
+        // 断言
+        assertEquals(false, result2);
+
+        // 准备参数：只有示例项和校验规则也可以
         AjDataSetParamVerifyReqVO minimal = new AjDataSetParamVerifyReqVO();
         minimal.setSampleValue("x").setValidationScript(RULE);
-        assertEquals(false, dataSetService.verifyDataSetParam(minimal));
+
+        // 调用
+        Object result3 = dataSetService.verifyDataSetParam(minimal);
+        // 断言
+        assertEquals(false, result3);
     }
 
     @Test
     public void testParamVerifyReqVO_validation() {
-        // 准备参数：校验器
+        // 校验器
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        // 调用，并断言：下面各项校验
+        // 下面各项校验
         // name 等字段可选：只有校验脚本即可通过
         AjDataSetParamVerifyReqVO minimal = new AjDataSetParamVerifyReqVO().setValidationScript(RULE);
         assertTrue(validator.validate(minimal).isEmpty());
@@ -1687,8 +1780,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         return new String(chars);
     }
 
-    // ========== 导出、导入 ==========
-
     /**
      * 按 dataset.json 的方式把 JSON 文本绑定成数据集定义：用于验证多余字段、旧键名
      */
@@ -1710,7 +1801,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用：导出时夹带不存在、重复、空白的编码
         List<AjDataSetDefinitionBO> definitions = dataSetService.exportDataSetDefinitionList(Arrays.asList("exp1", "none", "exp2", "exp1", ""));
-
         // 断言：导出内容
         assertEquals(2, definitions.size()); // 不存在的编码、重复的编码、空白编码跳过
         AjDataSetDefinitionBO definition = definitions.get(0);
@@ -1749,8 +1839,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 "\"config\"", "\"password\"", "\"enableFlag\"", "\"dataSetParamDtoList\"", "\"params\"", "\"transforms\""}) {
             assertFalse(json.contains(key), key);
         }
-        // 调用，并断言：编码列表为 null 或空时返回空列表
-        assertTrue(dataSetService.exportDataSetDefinitionList(null).isEmpty());
+
+        // 调用
+        boolean result = dataSetService.exportDataSetDefinitionList(null).isEmpty();
+        // 断言：编码列表为 null 或空时返回空列表
+        assertTrue(result);
         assertTrue(dataSetService.exportDataSetDefinitionList(Collections.emptyList()).isEmpty());
     }
 
@@ -1775,7 +1868,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(definitions, fromFile);
         grantScriptPermission(false); // 导入本身不检查权限，由调用方负责
         dataSetService.importDataSetDefinitionList(fromFile);
-
         // 断言：导入为新行，版本号重置，状态、示例结果、参数、转换都保留
         AjDataSetDO imported = dataSetMapper.selectByCode("rt1");
         assertNotNull(imported);
@@ -1808,14 +1900,16 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.importDataSetDefinitionList(Arrays.asList(definition, other));
-
         // 断言
         assertEquals("select old", dataSetMapper.selectById(id).getQuery()); // 同编码跳过，不覆盖
         assertNotNull(dataSetMapper.selectByCode("ex2"));
         assertEquals(2, dataSetMapper.selectCount());
-        // 调用，并断言：null 或空列表不报错
+
+        // 调用：null 或空列表不报错
         dataSetService.importDataSetDefinitionList(null);
         dataSetService.importDataSetDefinitionList(Collections.emptyList());
+        // 断言：不新增数据集
+        assertEquals(2, dataSetMapper.selectCount());
     }
 
     @Test
@@ -1836,7 +1930,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         dataSetService.deleteDataSet(id1);
         grantScriptPermission(true);
         AjDataSetImportRespVO respVO = dataSetService.importDataSetList(content);
-
         // 断言：fx1 重新新建，fx2 跳过不覆盖
         assertEquals(Collections.singletonList("fx1"), respVO.getCreateCodes());
         assertEquals(Collections.singletonList("fx2"), respVO.getExistCodes());
@@ -1856,7 +1949,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetImportRespVO respVO = dataSetService.importDataSetList(content);
-
         // 断言：已存在的跳过，同批重复的只导入第一个
         assertEquals(Collections.singletonList("cc2"), respVO.getCreateCodes());
         assertEquals(Collections.singletonList("cc1"), respVO.getExistCodes());
@@ -1867,7 +1959,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testImportDataSetList_failedBatchNotImported() {
-        // mock 数据：当前租户没有 ds_missing
+        // mock 方法：当前租户没有 ds_missing
         when(dataSourceService.getRequiredDataSourceByCode("ds_missing")).thenThrow(exception(AJ_DATA_SOURCE_NOT_EXISTS));
 
         // 调用，并断言异常：引用的数据源不存在、定义不合法，整批不导入
@@ -1876,6 +1968,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 sqlDefinition("fb2").setSourceCode("ds_missing").setQuery("select 2")))), AJ_DATA_SOURCE_NOT_EXISTS);
         assertServiceExceptionCode(() -> dataSetService.importDataSetList(JsonUtils.toJsonByte(Arrays.asList(
                 sqlDefinition("fb3").setQuery("select 3"), sqlDefinition("fb4").setStatus(2)))), AJ_DATA_SET_DEFINITION_INVALID);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
     }
 
@@ -1889,13 +1982,20 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常：没有脚本权限时拒绝，不写入
         grantScriptPermission(false);
         assertServiceException(() -> dataSetService.importDataSetList(content), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+        // 断言
         assertNull(dataSetMapper.selectByCode("sp1"));
-        // 调用，并断言：不含脚本的定义不需要脚本权限
+
+        // 调用
         dataSetService.importDataSetList(JsonUtils.toJsonByte(Collections.singletonList(sqlDefinition("sp2"))));
+        // 断言：不含脚本的定义不需要脚本权限
         assertNotNull(dataSetMapper.selectByCode("sp2"));
-        // 调用，并断言：有脚本权限时导入
+
+        // 准备参数
         grantScriptPermission(true);
+
+        // 调用：有脚本权限时导入
         dataSetService.importDataSetList(content);
+        // 断言
         assertNotNull(dataSetMapper.selectByCode("sp1"));
     }
 
@@ -1908,6 +2008,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                     AJ_DATA_SET_DEFINITION_INVALID);
         }
         assertServiceExceptionCode(() -> dataSetService.importDataSetList(null), AJ_DATA_SET_DEFINITION_INVALID);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
     }
 
@@ -1927,10 +2028,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         verify(dataSourceService).getRequiredDataSourceByCode("ds1");
         verify(dataSourceService, never()).getRequiredDataSourceByCode("ds_missing");
 
-        // 调用，并断言：新建的 in3 引用当前租户不存在的数据源，整批拒绝，同批合法的 in2 也不导入
+        // 调用，并断言异常：新建的 in3 引用当前租户不存在的数据源，整批拒绝，同批合法的 in2 也不导入
         assertServiceException(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(
                 sqlDefinition("in2").setSourceCode("ds1").setQuery("select 2"),
                 sqlDefinition("in3").setSourceCode("ds_missing").setQuery("select 3"))), AJ_DATA_SOURCE_NOT_EXISTS);
+        // 断言
         assertNull(dataSetMapper.selectByCode("in2"));
         assertNull(dataSetMapper.selectByCode("in3"));
     }
@@ -1948,7 +2050,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.importDataSetDefinitionList(Arrays.asList(definition));
-
         // 断言
         AjDataSetDO imported = dataSetMapper.selectByCode("nk1");
         assertNotEquals(-88L, imported.getId());
@@ -1973,18 +2074,17 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testImportDataSetDefinitions_ajKeysNotRead() {
-        // 调用，并断言
         // 1. AJ 原版 DataSetDto 的键名不再识别：没有 code、name、type，定义不合法，整批不导入
         AjDataSetDefinitionBO ajShape = definition("{\"setCode\":\"aj1\",\"setName\":\"源数据集\",\"setType\":\"sql\","
                 + "\"sourceCode\":\"ds1\",\"dynSentence\":\"select 1\",\"caseResult\":\"[]\"}");
         assertNull(ajShape.getCode());
         assertNull(ajShape.getQuery());
-        assertServiceExceptionCode(() -> dataSetService.containsDataSetDefinitionScript(Arrays.asList(ajShape)), AJ_DATA_SET_DEFINITION_INVALID);
+        assertServiceExceptionCode(() -> dataSetService.hasDataSetDefinitionScript(Arrays.asList(ajShape)), AJ_DATA_SET_DEFINITION_INVALID);
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(ajShape)), AJ_DATA_SET_DEFINITION_INVALID);
         // 2. 参数里用 AJ 的 paramName：参数名为空，不合法
         AjDataSetDefinitionBO ajParam = definition("{\"code\":\"aj2\",\"name\":\"x\",\"type\":\"sql\","
                 + "\"dataSetParams\":[{\"paramName\":\"p\",\"validationRules\":\"x\"}]}");
-        assertServiceExceptionCode(() -> dataSetService.containsDataSetDefinitionScript(Arrays.asList(ajParam)), AJ_DATA_SET_DEFINITION_INVALID);
+        assertServiceExceptionCode(() -> dataSetService.hasDataSetDefinitionScript(Arrays.asList(ajParam)), AJ_DATA_SET_DEFINITION_INVALID);
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(ajParam)), AJ_DATA_SET_DEFINITION_INVALID);
         assertEquals(0, dataSetMapper.selectCount());
 
@@ -1995,7 +2095,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 + "\"dataSetTransformDtoList\":[{\"transformType\":\"javaBean\",\"transformScript\":\"x\"}]}");
         assertNull(ajArrays.getDataSetParams());
         assertNull(ajArrays.getDataSetTransforms());
-        assertFalse(dataSetService.containsDataSetDefinitionScript(Arrays.asList(ajArrays)));
+        assertFalse(dataSetService.hasDataSetDefinitionScript(Arrays.asList(ajArrays)));
         dataSetService.importDataSetDefinitionList(Arrays.asList(ajArrays));
         assertTrue(dataSetParamMapper.selectListBySetCode("aj3").isEmpty());
         assertTrue(dataSetTransformMapper.selectListBySetCode("aj3").isEmpty());
@@ -2004,14 +2104,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 new AjDataSetDefinitionBO.Param().setName("p").setValidationScript("x")));
         AjDataSetDefinitionBO groovy = sqlDefinition("nk3").setDataSetTransforms(Collections.singletonList(
                 new AjDataSetDefinitionBO.Transform().setType("javaBean").setTransformScript("x")));
-        assertTrue(dataSetService.containsDataSetDefinitionScript(Arrays.asList(validation)));
-        assertTrue(dataSetService.containsDataSetDefinitionScript(Arrays.asList(groovy)));
+        assertTrue(dataSetService.hasDataSetDefinitionScript(Arrays.asList(validation)));
+        assertTrue(dataSetService.hasDataSetDefinitionScript(Arrays.asList(groovy)));
     }
 
     @Test
     public void testImportDataSetDefinitions_status() {
-        // 调用
-        // 只认 status（0 开启、1 关闭）；没有 status 时默认开启；enableFlag 不参与
+        // 调用：只认 status（0 开启、1 关闭）；没有 status 时默认开启；enableFlag 不参与
         dataSetService.importDataSetDefinitionList(Arrays.asList(
                 sqlDefinition("st0").setStatus(0),
                 sqlDefinition("st1").setStatus(1),
@@ -2019,7 +2118,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 definition("{\"code\":\"ef0\",\"name\":\"x\",\"type\":\"sql\",\"enableFlag\":0}"),
                 definition("{\"code\":\"ef1\",\"name\":\"x\",\"type\":\"sql\",\"enableFlag\":1,\"status\":1}"),
                 definition("{\"code\":\"ef2\",\"name\":\"x\",\"type\":\"sql\",\"enableFlag\":2,\"status\":0}")));
-
         // 断言：只认 status，enableFlag 不参与
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), dataSetMapper.selectByCode("st0").getStatus());
         assertEquals(CommonStatusEnum.DISABLE.getStatus(), dataSetMapper.selectByCode("st1").getStatus());
@@ -2028,11 +2126,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(CommonStatusEnum.DISABLE.getStatus(), dataSetMapper.selectByCode("ef1").getStatus());
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), dataSetMapper.selectByCode("ef2").getStatus());
 
-        // 调用，并断言异常
-        // status 不是 0、1：定义不合法，整批不导入
+        // 调用，并断言异常：status 不是 0、1，定义不合法，整批不导入
         AjDataSetDefinitionBO badStatus = sqlDefinition("st2").setStatus(2);
         AjDataSetDefinitionBO ok = sqlDefinition("st3");
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(ok, badStatus)), AJ_DATA_SET_DEFINITION_INVALID);
+        // 断言
         assertNull(dataSetMapper.selectByCode("st3"));
         assertEquals(6, dataSetMapper.selectCount());
     }
@@ -2047,7 +2145,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                         new AjDataSetDefinitionBO.Transform().setType("dict").setTransformScript("{}"))),
                 sqlDefinition("na3").setDataSetTransforms(Collections.emptyList()).setDataSetParams(Collections.singletonList(
                         new AjDataSetDefinitionBO.Param().setName("p").setSort(1)))));
-
         // 断言
         assertNotNull(dataSetMapper.selectByCode("na1"));
         assertTrue(dataSetParamMapper.selectListBySetCode("na1").isEmpty());
@@ -2057,32 +2154,38 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, dataSetParamMapper.selectListBySetCode("na3").size());
         assertTrue(dataSetTransformMapper.selectListBySetCode("na3").isEmpty());
         // 含脚本判断同样把缺数组当成空
-        assertFalse(dataSetService.containsDataSetDefinitionScript(Arrays.asList(sqlDefinition("na4"))));
+        assertFalse(dataSetService.hasDataSetDefinitionScript(Arrays.asList(sqlDefinition("na4"))));
     }
 
     @Test
     public void testImportDataSetDefinitions_nullElements() {
-        // 调用，并断言异常
-        // 定义、参数、转换里有 null 元素：格式不正确，整批不导入（与缺省、空列表不同）
+        // 准备参数：定义、参数、转换里有 null 元素
         List<AjDataSetDefinitionBO.Param> nullParam = new ArrayList<>();
         nullParam.add(null);
         List<AjDataSetDefinitionBO.Transform> nullTransform = new ArrayList<>();
         nullTransform.add(null);
         AjDataSetDefinitionBO ok = sqlDefinition("ne0");
+
+        // 调用，并断言异常：格式不正确，整批不导入（与缺省、空列表不同）
         for (AjDataSetDefinitionBO bad : Arrays.asList(null, sqlDefinition("ne1").setDataSetParams(nullParam),
                 sqlDefinition("ne2").setDataSetTransforms(nullTransform))) {
-            assertServiceExceptionCode(() -> dataSetService.containsDataSetDefinitionScript(Arrays.asList(ok, bad)), AJ_DATA_SET_DEFINITION_INVALID);
+            assertServiceExceptionCode(() -> dataSetService.hasDataSetDefinitionScript(Arrays.asList(ok, bad)), AJ_DATA_SET_DEFINITION_INVALID);
             assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(ok, bad)), AJ_DATA_SET_DEFINITION_INVALID);
         }
+        // 断言：没有导入任何数据集
         assertEquals(0, dataSetMapper.selectCount());
 
-        // 调用，并断言
-        // 不可变列表（List.of 不允许查询 null）也能正常转换
+        // 准备参数：不可变列表（List.of 不允许查询 null）
         AjDataSetDefinitionBO immutable = sqlDefinition("ne3")
                 .setDataSetParams(immutableList(new AjDataSetDefinitionBO.Param().setName("p")))
                 .setDataSetTransforms(immutableList());
-        assertFalse(dataSetService.containsDataSetDefinitionScript(immutableList(immutable)));
+
+        // 调用，并断言：也能判断是否含脚本
+        assertFalse(dataSetService.hasDataSetDefinitionScript(immutableList(immutable)));
+
+        // 调用：导入
         dataSetService.importDataSetDefinitionList(immutableList(immutable));
+        // 断言：也能正常转换
         assertTrue(dataSetParamMapper.selectListBySetCode("ne3").get(0).getRequired()); // required 缺省按必填
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), dataSetMapper.selectByCode("ne3").getStatus()); // status 缺省开启
     }
@@ -2092,12 +2195,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 同一批里编码重复：只导入第一个；已存在的编码按批量查询的结果跳过
         // mock 数据：已有 dup0
         dataSetService.createDataSet(sqlReq("dup0", "select old"));
+
         // 调用：同批 dup1 出现两次，另含已存在的 dup0
         dataSetService.importDataSetDefinitionList(Arrays.asList(
                 sqlDefinition("dup1").setName("第一个").setQuery("select 1"),
                 sqlDefinition("dup1").setName("第二个").setQuery("select 2"),
                 sqlDefinition("dup0").setName("已存在").setQuery("select new")));
-
         // 断言：只导入第一个 dup1，已存在的 dup0 不覆盖
         assertEquals("第一个", dataSetMapper.selectByCode("dup1").getName());
         assertEquals("select old", dataSetMapper.selectByCode("dup0").getQuery());
@@ -2117,7 +2220,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.importDataSetDefinitionList(Arrays.asList(definition));
-
         // 断言
         List<AjDataSetParamDO> params = dataSetParamMapper.selectListBySetCode("ord1");
         assertEquals(Arrays.asList("a", "b", "c"), params.stream().map(AjDataSetParamDO::getName).collect(Collectors.toList())); // 空值排最后
@@ -2144,6 +2246,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常：各种不合法的定义都被拒绝
         AjDataSetDefinitionBO noCode = sqlDefinition(null);
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(noCode)), AJ_DATA_SET_DEFINITION_INVALID);
+        // 断言
         AjDataSetDefinitionBO longCode = sqlDefinition(StrUtil.repeat('c', 51));
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(longCode)), AJ_DATA_SET_DEFINITION_INVALID);
         AjDataSetDefinitionBO badType = sqlDefinition("bt").setType("excel");
@@ -2161,7 +2264,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testContainsScript() {
+    public void testHasDataSetDefinitionScript() {
         // 准备参数：不含脚本和含各类脚本的定义
         AjDataSetDefinitionBO plain = sqlDefinition("a")
                 .setDataSetParams(Collections.singletonList(new AjDataSetDefinitionBO.Param().setName("p").setValidationScript(" ")))
@@ -2178,20 +2281,22 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         AjDataSetDefinitionBO dictWithText = sqlDefinition("f").setDataSetTransforms(Collections.singletonList(
                 new AjDataSetDefinitionBO.Transform().setType("dict").setTransformScript("x")));
 
-        // 调用，并断言：是否含脚本的判断
-        assertFalse(dataSetService.containsDataSetDefinitionScript(Arrays.asList(plain, empty, dictWithText)));
-        assertTrue(dataSetService.containsDataSetDefinitionScript(Arrays.asList(plain, js)));
-        assertTrue(dataSetService.containsDataSetDefinitionScript(Arrays.asList(groovy)));
-        assertTrue(dataSetService.containsDataSetDefinitionScript(Arrays.asList(empty, rule)));
-        assertFalse(dataSetService.containsDataSetDefinitionScript(null));
-        assertFalse(dataSetService.containsDataSetDefinitionScript(Collections.emptyList()));
+        // 调用
+        boolean result = dataSetService.hasDataSetDefinitionScript(Arrays.asList(plain, empty, dictWithText));
+        // 断言：是否含脚本的判断
+        assertFalse(result);
+        assertTrue(dataSetService.hasDataSetDefinitionScript(Arrays.asList(plain, js)));
+        assertTrue(dataSetService.hasDataSetDefinitionScript(Arrays.asList(groovy)));
+        assertTrue(dataSetService.hasDataSetDefinitionScript(Arrays.asList(empty, rule)));
+        assertFalse(dataSetService.hasDataSetDefinitionScript(null));
+        assertFalse(dataSetService.hasDataSetDefinitionScript(Collections.emptyList()));
 
-        // 调用，并断言异常
-        // 与导入同一套校验：定义不合法、HTTP 数据集的请求信息不合法时抛出，不当成「不含脚本」放行
-        assertServiceExceptionCode(() -> dataSetService.containsDataSetDefinitionScript(Arrays.asList(plain, null)), AJ_DATA_SET_DEFINITION_INVALID);
+        // 调用，并断言异常：与导入同一套校验，定义不合法、HTTP 数据集的请求信息不合法时抛出，不当成「不含脚本」放行
+        assertServiceExceptionCode(() -> dataSetService.hasDataSetDefinitionScript(Arrays.asList(plain, null)), AJ_DATA_SET_DEFINITION_INVALID);
         AjDataSetDefinitionBO badHttp = sqlDefinition("i").setType("http").setQuery("{}");
-        assertServiceExceptionCode(() -> dataSetService.containsDataSetDefinitionScript(Arrays.asList(plain, badHttp)), AJ_DATA_SET_HTTP_CONFIG_INVALID);
+        assertServiceExceptionCode(() -> dataSetService.hasDataSetDefinitionScript(Arrays.asList(plain, badHttp)), AJ_DATA_SET_HTTP_CONFIG_INVALID);
         assertServiceExceptionCode(() -> dataSetService.importDataSetDefinitionList(Arrays.asList(plain, badHttp)), AJ_DATA_SET_HTTP_CONFIG_INVALID);
+        // 断言
         assertEquals(0, dataSetMapper.selectCount());
     }
 
@@ -2231,7 +2336,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         };
     }
 
-    // ========== 取数：getDataSetDataPage、testDataSet ==========
+    // 取数：getDataSetDataPage、testDataSet
     // 需要真实 SQL 的用例先调用 prepareBizOrderSource()：关系型数据源 ds1 指向另一个 H2 内存库（MySQL 模式），
     // AjJdbcManager#query 的 Mock 把收到的 SQL 和绑定值交给它执行，并记录实际执行的 SQL、绑定值
 
@@ -2339,8 +2444,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         return map;
     }
 
-    // ========== 完整链路：关系型数据源 ==========
-
     @Test
     public void testGetData_mysqlSource_fullChain() {
         // mock 方法：准备外部 H2 业务表，数据源 ds1 指向它
@@ -2353,7 +2456,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("q1", ctx("status", "A", "maxId", 9));
-
         // 断言：只取到 id < 9 且 status 为 A 的 6 行，status 经字典转成中文
         assertEquals(0, result.getTotal());
         assertEquals(6, result.getList().size()); // id 1..8 中 status = A：1 2 4 5 7 8
@@ -2374,14 +2476,19 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建数据集 q2
         createDataSet(sqlReq("q2", "select * from biz_order where status = '${status}'"));
 
-        // 调用，并断言
-        assertEquals(0, dataSetService.getDataSetDataPage("q2", ctx("status", "A' or '1'='1")).getList().size());
-        assertEquals(0, dataSetService.getDataSetDataPage("q2", ctx("status", "A'; drop table biz_order; -- ")).getList().size());
-        assertEquals(8, dataSetService.getDataSetDataPage("q2", ctx("status", "A")).getList().size());
+        // 调用
+        int size = dataSetService.getDataSetDataPage("q2", ctx("status", "A' or '1'='1")).getList().size();
+        int size2 = dataSetService.getDataSetDataPage("q2", ctx("status", "A'; drop table biz_order; -- ")).getList().size();
+        int size3 = dataSetService.getDataSetDataPage("q2", ctx("status", "A")).getList().size();
+        // 不限制参数值长度
+        int size4 = dataSetService.getDataSetDataPage("q2", ctx("status", StrUtil.repeat('a', 600))).getList().size();
+        // 断言
+        assertEquals(0, size);
+        assertEquals(0, size2);
+        assertEquals(8, size3);
         assertEquals("select * from biz_order where status = ?", executedSql.get(0));
         assertEquals(Collections.singletonList("A' or '1'='1"), executedArgs.get(0));
-        // 不限制参数值长度
-        assertEquals(0, dataSetService.getDataSetDataPage("q2", ctx("status", cn.hutool.core.util.StrUtil.repeat('a', 600))).getList().size());
+        assertEquals(0, size4);
     }
 
     @Test
@@ -2394,7 +2501,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用
         dataSetService.getDataSetDataPage("q3", ctx("id", "1 or 1=1"));
         dataSetService.getDataSetDataPage("q3", ctx("id", "5"));
-
         // 断言：引号外的参数也是绑定值，数字串按数字绑定
         assertEquals(Arrays.asList("select * from biz_order where id = ?", "select * from biz_order where id = ?"), executedSql);
         assertEquals(Arrays.asList(Collections.singletonList("1 or 1=1"), Collections.singletonList(5L)), executedArgs);
@@ -2407,8 +2513,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建数据集 q3：数字、in 列表
         createDataSet(sqlReq("q3", "select id from biz_order where id <= ${max} and id in (${ids}) order by id"));
 
-        // 调用，并断言：in (${ids}) 的逗号字符串（同源文本替换的列表写法）拆成多个绑定值
+        // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("q3", ctx("max", 5, "ids", "1,3,7"));
+        // 断言：in (${ids}) 的逗号字符串（同源文本替换的列表写法）拆成多个绑定值
         assertEquals(Arrays.asList(1, 3), CollectionUtils.convertList(result.getList(), row -> row.getIntValue("id")));
         assertEquals("select id from biz_order where id <= ? and id in (?, ?, ?) order by id", executedSql.get(0));
         // 集合（如前端多选传数组）同样展开
@@ -2425,7 +2532,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("q4", null);
-
         // 断言：同源结果不变，缺失的参数引号外为 NULL 关键字，引号里绑定文本 null
         assertEquals(0, result.getList().size());
         assertEquals("select * from biz_order where id = NULL or name = ?", executedSql.get(0));
@@ -2441,7 +2547,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("q5", ctx("tbl", "biz_order where 1=1", "col", "id"));
-
         // 断言：与源的差异，访问者传来的参数值不能决定表名、列名，只是绑定值（数据库报语法错误）
         assertEquals("select id from ? order by ? desc limit 1", executedSql.get(0));
         assertEquals(Arrays.asList("biz_order where 1=1", "id"), executedArgs.get(0));
@@ -2461,8 +2566,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         when(scriptExecutor.validateParam(eq(RULE), sampleItem(""))).thenReturn("");
         when(scriptExecutor.validateParam(eq(RULE_2), any())).thenReturn("id");
 
-        // 调用，并断言：片段是脚本给出的语句结构，片段里的参数取访问者的原始值绑定
+        // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("q13", ctx("cond", "B", "col", "name"));
+        // 断言：片段是脚本给出的语句结构，片段里的参数取访问者的原始值绑定
         assertEquals(4, result.getList().size());
         assertEquals(12, result.getList().get(0).getIntValue("id"));
         assertEquals("select id from biz_order where status = ? order by id desc", executedSql.get(0));
@@ -2485,7 +2591,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("q15", ctx("cond", "where 1=1 or 1=1"));
-
         // 断言：脚本返回值只是绑定值，不会成为语句结构
         assertEquals("select id from biz_order ?", executedSql.get(0));
         assertEquals(Collections.singletonList("where 1=1 or 1=1"), executedArgs.get(0));
@@ -2501,8 +2606,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：数据源查询返回空结果
         prepareSqlSource(new ArrayList<>());
 
-        // 调用，并断言：SQL 原样交给数据源执行
-        assertTrue(dataSetService.getDataSetDataPage("q6", null).getList().isEmpty());
+        // 调用
+        boolean result = dataSetService.getDataSetDataPage("q6", null).getList().isEmpty();
+        // 断言：SQL 原样交给数据源执行
+        assertTrue(result);
         assertEquals(Collections.singletonList(sql), executedSql);
     }
 
@@ -2515,7 +2622,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("q7", ctx("fn", "sleep"));
-
         // 断言：函数名的位置也只是绑定值，交给数据源判断
         assertEquals(Collections.singletonList("select ?(1)"), executedSql);
         assertEquals(Collections.singletonList(Collections.singletonList("sleep")), executedArgs);
@@ -2530,8 +2636,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建数据集 q8
         createDataSet(sqlReq("q8", "select 1"));
 
-        // 调用，并断言：通用 JDBC 类型不检查方言，SQL 原样执行
-        assertEquals(1, dataSetService.getDataSetDataPage("q8", null).getList().size());
+        // 调用：通用 JDBC 类型不检查方言，SQL 原样执行
+        int size = dataSetService.getDataSetDataPage("q8", null).getList().size();
+        // 断言
+        assertEquals(1, size);
         assertEquals(Collections.singletonList("select 1"), executedSql);
     }
 
@@ -2542,20 +2650,26 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建数据集 q12
         createDataSet(sqlReq("q12", "select * from biz_order where id = ${id} or name = '${name}'"));
 
-        // 调用，并断言：与源的差异，参数值里的 ${} 不再解析，只是普通文本
-        assertEquals(1, dataSetService.getDataSetDataPage("q12", ctx("id", "3", "name", "${other}", "other", "n5")).getList().size());
+        // 调用：与源的差异，参数值里的 ${} 不再解析，只是普通文本
+        int size = dataSetService.getDataSetDataPage("q12", ctx("id", "3", "name", "${other}", "other", "n5")).getList().size();
+        int size2 = dataSetService.getDataSetDataPage("q12", ctx("id", null, "name", "${x")).getList().size();
+        // 断言
+        assertEquals(1, size);
         assertEquals(Arrays.asList(3L, "${other}"), executedArgs.get(0));
-        assertEquals(0, dataSetService.getDataSetDataPage("q12", ctx("id", null, "name", "${x")).getList().size());
+        assertEquals(0, size2);
+
         // 调用，并断言异常：SQL 里的占位符没有闭合时参数替换不完整
         createDataSet(sqlReq("q14", "select * from biz_order where id = ${id"));
         assertServiceException(() -> dataSetService.getDataSetDataPage("q14", ctx("id", "1")), AJ_DATA_SET_PARAM_INCOMPLETE);
+        // 断言
         assertEquals(2, executedSql.size());
     }
 
     @Test
     public void testGetData_notExistsAndBlankCode() {
-        // 调用，并断言：编码不存在抛异常，空白、空编码返回空结果
+        // 调用，并断言异常：编码不存在抛异常，空白、空编码返回空结果
         assertServiceException(() -> dataSetService.getDataSetDataPage("none", null), AJ_DATA_SET_NOT_EXISTS);
+        // 断言
         PageResult<JSONObject> empty = dataSetService.getDataSetDataPage("  ", null);
         assertEquals(0, empty.getTotal());
         assertTrue(empty.getList().isEmpty());
@@ -2569,12 +2683,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 源 getData 用 selectOne 按编码取，不检查 enable_flag / status：禁用的数据集、关闭的数据源仍可取数
         // mock 数据：创建关闭状态的数据集 q9，并把数据源也置为关闭
         AjDataSetSaveReqVO reqVO = sqlReq("q9", "select id from biz_order where id = 1");
-        reqVO.setStatus(cn.iocoder.yudao.framework.common.enums.CommonStatusEnum.DISABLE.getStatus());
+        reqVO.setStatus(CommonStatusEnum.DISABLE.getStatus());
         createDataSet(reqVO);
-        source.setStatus(cn.iocoder.yudao.framework.common.enums.CommonStatusEnum.DISABLE.getStatus());
+        source.setStatus(CommonStatusEnum.DISABLE.getStatus());
 
-        // 断言：数据集确为关闭状态，取数仍返回数据
-        assertEquals(cn.iocoder.yudao.framework.common.enums.CommonStatusEnum.DISABLE.getStatus(),
+        // 调用，并断言：数据集确为关闭状态，取数仍返回数据
+        assertEquals(CommonStatusEnum.DISABLE.getStatus(),
                 dataSetMapper.selectByCode("q9").getStatus());
         assertEquals(1, dataSetService.getDataSetDataPage("q9", null).getList().size());
     }
@@ -2586,7 +2700,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         // 数据集创建之后，引用的数据源被删除
         when(dataSourceService.getRequiredDataSourceByCode("ds1")).thenThrow(
-                cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception(AJ_DATA_SOURCE_NOT_EXISTS));
+                ServiceExceptionUtil.exception(AJ_DATA_SOURCE_NOT_EXISTS));
 
         // 调用，并断言异常
         assertServiceException(() -> dataSetService.getDataSetDataPage("q10", null), AJ_DATA_SOURCE_NOT_EXISTS);
@@ -2607,13 +2721,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("q11", context);
-
         // 断言：取数用了 JS 返回的替换值，调用方的上下文没被修改
         assertEquals(4, result.getList().get(0).getIntValue("id")); // 用了 JS 返回的替换值
         assertEquals("3", context.get("id"));
     }
-
-    // ========== 分页 ==========
 
     @Test
     public void testGetData_mysqlPaging_countAndLimit() {
@@ -2624,7 +2735,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用：第 2 页、每页 5 条（pageNo、pageSize 可以是数字或字符串）
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("p1", ctx("pageNo", 2, "pageSize", "5"));
-
         // 断言：总数、当页数据，以及先 count 再 limit 的两条 SQL
         assertEquals(12, result.getTotal());
         assertEquals(5, result.getList().size());
@@ -2645,7 +2755,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用：第 3 页、每页 5 条
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("p2", ctx("pageNo", "3", "pageSize", 5));
-
         // 断言：总数 12，最后一页只有 2 条
         assertEquals(12, result.getTotal());
         assertEquals(2, result.getList().size());
@@ -2659,12 +2768,17 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建数据集 p3
         createDataSet(sqlReq("p3", "select id from biz_order order by id"));
 
-        // 调用，并断言：pageNo、pageSize 缺一个（或 pageSize 不是数字）时不分页，返回全部 12 行
-        assertEquals(12, dataSetService.getDataSetDataPage("p3", ctx("pageNo", 1)).getList().size());
-        assertEquals(12, dataSetService.getDataSetDataPage("p3", ctx("pageSize", 5)).getList().size());
-        assertEquals(12, dataSetService.getDataSetDataPage("p3", ctx("pageSize", "abc")).getList().size());
+        // 调用：pageNo、pageSize 缺一个（或 pageSize 不是数字）时不分页，返回全部 12 行
+        int size = dataSetService.getDataSetDataPage("p3", ctx("pageNo", 1)).getList().size();
+        int size2 = dataSetService.getDataSetDataPage("p3", ctx("pageSize", 5)).getList().size();
+        int size3 = dataSetService.getDataSetDataPage("p3", ctx("pageSize", "abc")).getList().size();
         // 只认 pageNo：旧的 pageNumber 不是分页参数
-        assertEquals(12, dataSetService.getDataSetDataPage("p3", ctx("pageNumber", 2, "pageSize", 5)).getList().size());
+        int size4 = dataSetService.getDataSetDataPage("p3", ctx("pageNumber", 2, "pageSize", 5)).getList().size();
+        // 断言
+        assertEquals(12, size);
+        assertEquals(12, size2);
+        assertEquals(12, size3);
+        assertEquals(12, size4);
         // 断言：共执行 4 次查询，SQL 都没有分页包装
         assertEquals(4, executedSql.size());
         assertTrue(executedSql.stream().noneMatch(sql -> sql.contains("gaeaExecute") || sql.contains("limit")));
@@ -2687,13 +2801,23 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         }
         // 断言：没有执行任何查询
         assertTrue(executedSql.isEmpty(), "参数不合法时不能执行任何查询：" + executedSql);
-        // 调用，并断言
+
+        // 调用
         // pageSize 恰好等于 max-rows：允许；整数值的 Double、带空格的数字也认
-        assertEquals(12, dataSetService.getDataSetDataPage("p4", ctx("pageNo", 1, "pageSize", 100)).getTotal());
-        assertEquals(5, dataSetService.getDataSetDataPage("p4", ctx("pageNo", " 1 ", "pageSize", 5.0)).getList().size());
+        Long total = dataSetService.getDataSetDataPage("p4", ctx("pageNo", 1, "pageSize", 100)).getTotal();
+        int size = dataSetService.getDataSetDataPage("p4", ctx("pageNo", " 1 ", "pageSize", 5.0)).getList().size();
+        // 断言
+        assertEquals(12, total);
+        assertEquals(5, size);
+
+        // 准备参数
         // 默认不限制 max-rows（同源）：pageSize 不设上限
         properties.getSql().setMaxRows(0);
-        assertEquals(12, dataSetService.getDataSetDataPage("p4", ctx("pageNo", 1, "pageSize", 1000000)).getList().size());
+
+        // 调用
+        int size2 = dataSetService.getDataSetDataPage("p4", ctx("pageNo", 1, "pageSize", 1000000)).getList().size();
+        // 断言
+        assertEquals(12, size2);
     }
 
     @Test
@@ -2711,10 +2835,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("p5", ctx("pageNo", 1, "pageSize", 5)), AJ_DATA_SET_PAGE_NOT_SUPPORTED);
         }
         verify(jdbcManager, never()).query(any(), any(), any(BoundSql.class), any());
-        // 调用，并断言：不带分页参数时正常；SQL Server、人大金仓、openGauss、达梦支持分页，不分页时同样按原 SQL 取数
+
+        // 调用：不带分页参数时正常；SQL Server、人大金仓、openGauss、达梦支持分页，不分页时同样按原 SQL 取数
         for (String type : ArrayUtil.append(types, "mssqlserver", "Kingbase", "openGauss", "dameng")) {
             useSource(type, "jdbc:" + type + "://h/db");
-            assertEquals(12, dataSetService.getDataSetDataPage("p5", null).getList().size(), type);
+            List<JSONObject> list = dataSetService.getDataSetDataPage("p5", null).getList();
+            // 断言
+            assertEquals(12, list.size(), type);
         }
     }
 
@@ -2728,13 +2855,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("p6", ctx("pageNo", 1, "pageSize", 3));
-
         // 断言：总数和当页行数正确
         assertEquals(12, result.getTotal());
         assertEquals(3, result.getList().size());
     }
 
-    // ========== 分页且要求真实总数：getDataSetDataPageWithTotal（上游跟进 UP-F23） ==========
+    // 分页且要求真实总数：getDataSetDataPageWithTotal（上游跟进 UP-F23）
 
     @Test
     public void testGetDataPageWithTotal_pagesMatchFullData() {
@@ -2765,17 +2891,24 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertTrue(executedSql.get(executedSql.size() - 2).startsWith("select count(1) as count from ("));
         assertTrue(executedSql.get(executedSql.size() - 1).endsWith("limit 6,3"), executedSql.get(executedSql.size() - 1));
 
-        // 调用，并断言：页码超出时空页，总数不变
+        // 调用
         PageResult<JSONObject> beyond = dataSetService.getDataSetDataPageWithTotal("pt1", ctx("status", "A", "pageNo", 4, "pageSize", 3));
+        // 断言：页码超出时空页，总数不变
         assertEquals(8, beyond.getTotal());
         assertTrue(beyond.getList().isEmpty());
-        // 调用，并断言：动态过滤换条件，总数随条件变化；没有匹配时空页、总数 0
-        assertEquals(4, dataSetService.getDataSetDataPageWithTotal("pt1", ctx("status", "B", "pageNo", 1, "pageSize", 3)).getTotal());
+
+        // 调用：动态过滤换条件，总数随条件变化；没有匹配时空页、总数 0
+        PageResult<JSONObject> statusB = dataSetService.getDataSetDataPageWithTotal("pt1", ctx("status", "B", "pageNo", 1, "pageSize", 3));
         PageResult<JSONObject> none = dataSetService.getDataSetDataPageWithTotal("pt1", ctx("status", "C", "pageNo", 1, "pageSize", 3));
+        // 断言
+        assertEquals(4, statusB.getTotal());
         assertEquals(0, none.getTotal());
         assertTrue(none.getList().isEmpty());
-        // 调用，并断言：数据集编码为空时返回空数据
-        assertEquals(0, dataSetService.getDataSetDataPageWithTotal(" ", ctx("pageNo", 1, "pageSize", 3)).getTotal());
+
+        // 调用：数据集编码为空时返回空数据
+        Long total = dataSetService.getDataSetDataPageWithTotal(" ", ctx("pageNo", 1, "pageSize", 3)).getTotal();
+        // 断言
+        assertEquals(0, total);
     }
 
     @Test
@@ -2796,8 +2929,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPageWithTotal("pt2", ctx("pageNo", 1, "pageSize", 6)), AJ_DATA_SET_PAGE_INVALID);
         // 断言：没有执行任何查询
         assertTrue(executedSql.isEmpty(), "参数不合法时不能执行任何查询：" + executedSql);
-        // 调用，并断言：pageSize 恰好等于 max-rows 时允许
-        assertEquals(12, dataSetService.getDataSetDataPageWithTotal("pt2", ctx("pageNo", "1", "pageSize", "5")).getTotal());
+
+        // 调用：pageSize 恰好等于 max-rows 时允许
+        Long total = dataSetService.getDataSetDataPageWithTotal("pt2", ctx("pageNo", "1", "pageSize", "5")).getTotal();
+        // 断言
+        assertEquals(12, total);
     }
 
     @Test
@@ -2814,6 +2950,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常：前置处理之后没有分页参数，不按全部数据返回
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPageWithTotal("pt3", ctx("pageNo", 1, "pageSize", 3)),
                 AJ_DATA_SET_PAGE_INVALID);
+        // 断言
         assertTrue(executedSql.isEmpty(), executedSql.toString());
     }
 
@@ -2827,6 +2964,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常：都报不支持分页，不对上游发请求
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPageWithTotal("pt4", ctx("pageNo", 1, "pageSize", 5)),
                 AJ_DATA_SET_PAGE_NOT_SUPPORTED);
+        // 断言
         useHttpSource("elasticsearch_sql", JSON.parseObject("{\"apiUrl\":\"http://es.example.com:9200/_sql\",\"method\":\"POST\","
                 + "\"header\":\"\",\"body\":\"\"}"));
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPageWithTotal("pt4", ctx("pageNo", 1, "pageSize", 5)),
@@ -2858,7 +2996,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用：第 13 页、每页 2 条
         PageResult<JSONObject> result = dataSetService.getDataSetDataPageWithTotal("pt6", ctx("pageNo", 13, "pageSize", 2));
-
         // 断言：执行器收到解析后的分页参数；当页行、总数原样返回，不再按页码截取
         ArgumentCaptor<PageParam> page = ArgumentCaptor.forClass(PageParam.class);
         verify(mongoExecutor).query(any(AjMongoConnectionConfig.class), anyString(), any(), page.capture());
@@ -2869,8 +3006,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals("n0", result.getList().get(0).getString("name"));
     }
 
-    // ========== 参数校验（JS） ==========
-
     @Test
     public void testGetData_paramVerification() {
         // mock 方法：准备外部 H2 业务表，数据源 ds1 指向它
@@ -2880,28 +3015,43 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setParams(params(param("status", "A", RULE), param("other", "x", null)));
         createDataSet(reqVO);
 
-        // 调用，并断言：校验脚本不同返回值的处理
-        // 通过：只有校验规则非空的参数才会调用脚本
+        // mock 方法：校验通过
         when(scriptExecutor.validateParam(eq(RULE), sampleItem("A"))).thenReturn(true);
-        assertEquals(8, dataSetService.getDataSetDataPage("v1", ctx("status", "A")).getList().size());
+
+        // 调用：校验脚本返回不同值的处理
+        List<JSONObject> passed = dataSetService.getDataSetDataPage("v1", ctx("status", "A")).getList();
+        // 断言：通过；只有校验规则非空的参数才会调用脚本
+        assertEquals(8, passed.size());
         verify(scriptExecutor, times(1)).validateParam(anyString(), any());
 
-        // 不通过
+        // mock 方法：校验不通过
         when(scriptExecutor.validateParam(eq(RULE), sampleItem("B"))).thenReturn(false);
+
+        // 调用，并断言异常
         assertServiceException(() -> dataSetService.getDataSetDataPage("v1", ctx("status", "B")), AJ_DATA_SET_PARAM_VERIFY_FAILED);
 
-        // 返回字符串：替换参数值（引号里的参数绑定替换值）
+        // mock 方法：返回字符串
         when(scriptExecutor.validateParam(eq(RULE), sampleItem("x"))).thenReturn("B");
-        assertEquals(4, dataSetService.getDataSetDataPage("v1", ctx("status", "x")).getList().size());
+
+        // 调用
+        List<JSONObject> replaced = dataSetService.getDataSetDataPage("v1", ctx("status", "x")).getList();
+        // 断言：替换参数值（引号里的参数绑定替换值）
+        assertEquals(4, replaced.size());
         assertEquals(Collections.singletonList("B"), executedArgs.get(executedArgs.size() - 1));
 
-        // 返回 null：按不通过处理
+        // mock 方法：返回 null
         when(scriptExecutor.validateParam(eq(RULE), sampleItem("n"))).thenReturn(null);
+
+        // 调用，并断言异常：按不通过处理
         assertServiceException(() -> dataSetService.getDataSetDataPage("v1", ctx("status", "n")), AJ_DATA_SET_PARAM_VERIFY_FAILED);
 
-        // 未提供的参数：校验收到空串
+        // mock 方法：未提供的参数，校验通过
         when(scriptExecutor.validateParam(eq(RULE), sampleItem(""))).thenReturn(true);
-        assertEquals(0, dataSetService.getDataSetDataPage("v1", ctx()).getList().size()); // 替换为 'null'
+
+        // 调用
+        List<JSONObject> missing = dataSetService.getDataSetDataPage("v1", ctx()).getList();
+        // 断言：校验收到空串；参数替换为 'null'，查不到数据
+        assertEquals(0, missing.size());
         verify(scriptExecutor).validateParam(eq(RULE), sampleItem(""));
     }
 
@@ -2917,8 +3067,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：校验脚本对空串返回 B
         when(scriptExecutor.validateParam(eq(RULE), sampleItem(""))).thenReturn("B");
 
-        // 调用，并断言
-        assertEquals(4, dataSetService.getDataSetDataPage("v3", null).getList().size());
+        // 调用
+        List<JSONObject> list = dataSetService.getDataSetDataPage("v3", null).getList();
+        // 断言
+        assertEquals(4, list.size());
         assertEquals("select * from biz_order where status = ?", executedSql.get(0));
         assertEquals(Collections.singletonList("B"), executedArgs.get(0));
         verify(scriptExecutor).validateParam(eq(RULE), sampleItem(""));
@@ -2935,13 +3087,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：校验脚本返回带引号的字符串
         when(scriptExecutor.validateParam(eq(RULE), any())).thenReturn("A' or '1'='1");
 
-        // 调用，并断言：引号里的参数即使来自脚本，也只是绑定值
-        assertEquals(0, dataSetService.getDataSetDataPage("v2", ctx("status", "A")).getList().size());
+        // 调用：引号里的参数即使来自脚本，也只是绑定值
+        int size = dataSetService.getDataSetDataPage("v2", ctx("status", "A")).getList().size();
+        // 断言
+        assertEquals(0, size);
         assertEquals("select * from biz_order where status = ?", executedSql.get(0));
         assertEquals(Collections.singletonList("A' or '1'='1"), executedArgs.get(0));
     }
-
-    // ========== 数据转换 ==========
 
     @Test
     public void testTransform_dict() {
@@ -2960,7 +3112,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<JSONObject> data = dataSetService.getDataSetDataPage("t1", null).getList();
-
         // 断言：dict 转换逐字段的结果
         assertEquals("正常", data.get(0).getString("status")); // 命中
         assertEquals("一", data.get(0).getString("code")); // 数字值按 toString 匹配键
@@ -2974,7 +3125,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testTransform_dictMappingResolvedLazilyLikeAj() {
-        // 调用，并断言
         // 同源 getJSONObject：映射是对象的 JSON 文本也可用；数据里没有的字段，映射格式不对也不报错
         JSONObject row = JSON.parseObject("{\"s\":\"A\"}");
         List<JSONObject> data = AjDataSetServiceImpl.transformDict(
@@ -2992,8 +3142,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 new ArrayList<>(Collections.singletonList(row)));
         assertEquals("{\"s\":\"A\",\"t\":\"B\",\"u\":\"C\",\"v\":\"D\"}", JSON.toJSONString(data.get(0)));
 
-        // 调用，并断言异常
-        // 数据里出现的字段，映射不是对象：执行时报配置错误
+        // 调用，并断言异常：数据里出现的字段，映射不是对象，执行时报配置错误
         assertServiceExceptionCode(() -> AjDataSetServiceImpl.transformDict("{\"s\":\"x\"}",
                 new ArrayList<>(Collections.singletonList(JSON.parseObject("{\"s\":\"A\"}")))), AJ_DATA_SET_DICT_INVALID);
         assertServiceExceptionCode(() -> AjDataSetServiceImpl.transformDict("{\"s\":\"{active:\"}",
@@ -3006,8 +3155,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
     public void testTransform_dictBlankScriptKeepsData() {
         // 准备参数：一行数据
         JSONObject row = JSON.parseObject("{\"a\":1}");
-        // 调用，并断言：空白或 null 的字典配置原样返回数据
-        assertSame(row, AjDataSetServiceImpl.transformDict("  ", new ArrayList<>(Arrays.asList(row))).get(0));
+
+        // 调用
+        JSONObject result = AjDataSetServiceImpl.transformDict("  ", new ArrayList<>(Arrays.asList(row))).get(0);
+        // 断言：空白或 null 的字典配置原样返回数据
+        assertSame(row, result);
         assertSame(row, AjDataSetServiceImpl.transformDict(null, new ArrayList<>(Arrays.asList(row))).get(0));
     }
 
@@ -3016,6 +3168,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // JS、Groovy 转换可能返回含 null 的行：跳过，不空指针
         // 准备参数：一个 null 行和一个正常行
         JSONObject row = JSON.parseObject("{\"s\":\"A\"}");
+
         // 调用
         List<JSONObject> data = AjDataSetServiceImpl.transformDict("{\"s\":{\"A\":\"正常\"}}",
                 new ArrayList<>(Arrays.asList(null, row)));
@@ -3049,7 +3202,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<JSONObject> data = dataSetService.getDataSetDataPage("t2", null).getList();
-
         // 断言：最终结果来自 groovy，且 js 先于 groovy 执行
         assertEquals(1, data.size());
         assertTrue(data.get(0).getBooleanValue("g"));
@@ -3061,7 +3213,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
      */
     private static final class InOrderCheck {
 
-        static void verifyOrder(cn.iocoder.yudao.module.report.framework.ajreport.core.script.AjScriptExecutor executor) {
+        static void verifyOrder(AjScriptExecutor executor) {
             org.mockito.InOrder inOrder = inOrder(executor);
             inOrder.verify(executor).transformJs(eq("JS1"), any());
             inOrder.verify(executor).transformGroovy(eq("GROOVY1"), any());
@@ -3078,12 +3230,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         reqVO.setTransforms(transforms(transform("js", ""), transform("javaBean", null)));
         createDataSet(reqVO);
 
-        // 调用，并断言：空脚本的转换被跳过，没有调用脚本执行器
-        assertEquals(1, dataSetService.getDataSetDataPage("t3", null).getList().size());
+        // 调用：空脚本的转换被跳过，没有调用脚本执行器
+        int size = dataSetService.getDataSetDataPage("t3", null).getList().size();
+        // 断言
+        assertEquals(1, size);
         verifyNoInteractions(scriptExecutor);
     }
-
-    // ========== HTTP 数据集 ==========
 
     private static String httpConfig(String url, String method, String header, String body) {
         JSONObject config = new JSONObject();
@@ -3105,7 +3257,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("h1", ctx("id", "7", "token", "t-1", "q", "hello"));
-
         // 断言：返回两行，请求的 URL、请求头、请求体都已替换参数
         assertEquals(2, result.getList().size());
         assertEquals(2, result.getList().get(1).getIntValue("a"));
@@ -3129,7 +3280,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("ht", null);
-
         // 断言：按文本接收，文本按 JSON 解析成两行；不走按 Object 接收的请求
         assertEquals(2, result.getList().size());
         assertEquals(2, result.getList().get(1).getIntValue("a"));
@@ -3158,7 +3308,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage(code, null);
-
             // 断言：按 Object 接收，不按文本接收
             assertEquals("v", result.getList().get(0).getString("k"), accepts[i]);
         }
@@ -3175,7 +3324,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("h2", null);
-
         // 断言：对象响应只有一行，请求头为空，请求体默认为 {}
         assertEquals(1, result.getList().size()); // 对象响应：单行
         assertEquals("v", result.getList().get(0).getString("k"));
@@ -3192,7 +3340,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("h3", ctx("a", "1&b=2", "b", "x y", "c", "a\r\nb"));
-
         // 断言：参数值直接文本替换进 URL、请求头、请求体
         ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
         verify(httpExecutor).execute(eq("http://api.example.com/x?a=1&b=2"), eq("GET"), headers.capture(), eq("a\r\nb"));
@@ -3207,18 +3354,16 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：HTTP 执行器返回空对象
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("{}"));
 
-        // 调用
-        // 同源 analysisHttpConfig：先替换请求头文本再解析 JSON，参数值里的引号会改变 JSON 结构
+        // 调用：同源 analysisHttpConfig，先替换请求头文本再解析 JSON，参数值里的引号会改变 JSON 结构
         dataSetService.getDataSetDataPage("h4", ctx("t", "a\",\"Authorization\":\"Bearer x"));
-
         // 断言：参数值里的引号改变了请求头的 JSON 结构，多出 Authorization
         ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
         verify(httpExecutor).execute(anyString(), anyString(), headers.capture(), any());
         assertEquals(2, headers.getValue().size());
         assertEquals("a", headers.getValue().get("X-Token"));
         assertEquals("Bearer x", headers.getValue().get("Authorization"));
-        // 调用，并断言异常
-        // 替换后不是合法 JSON
+
+        // 调用，并断言异常：替换后不是合法 JSON
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("h4", ctx("t", "\"")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
     }
 
@@ -3234,7 +3379,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("h4o", ctx("t", "v"));
-
         // 断言：请求头、请求体的 JSON 文本里参数已替换
         ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
         verify(httpExecutor).execute(eq("http://api.example.com/x"), eq("POST"), headers.capture(), eq("{\"q\":\"v\"}"));
@@ -3246,28 +3390,47 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建 HTTP 数据集 h5
         createDataSet(httpReq("h5", httpConfig("http://api.example.com/x", "GET", "", "")));
 
-        // 调用，并断言：逐种响应体的解析结果（每次重新 mock HTTP 执行器的返回值）
-        // 同源 executeHttp：响应体（RestTemplate 按 Object 转换的结果）先转成 JSON 文本，对象一行，对象数组每个元素一行
+        // 下面逐种响应体验证解析结果，每次重新 mock HTTP 执行器的返回值
+        // mock 方法：对象数组；同源 executeHttp：响应体（RestTemplate 按 Object 转换的结果）先转成 JSON 文本，对象一行，对象数组每个元素一行
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("  [ {\"a\":1}, {\"a\":2} ]  "));
-        assertEquals(2, dataSetService.getDataSetDataPage("h5", null).getList().size());
+
+        // 调用
+        List<JSONObject> array = dataSetService.getDataSetDataPage("h5", null).getList();
+        // 断言
+        assertEquals(2, array.size());
+
+        // mock 方法：空数组
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("[]"));
-        assertTrue(dataSetService.getDataSetDataPage("h5", null).getList().isEmpty());
-        // 空响应体（null）、JSON 字符串（即使内容像对象）、数字、布尔：返回一个空对象
+
+        // 调用
+        List<JSONObject> empty = dataSetService.getDataSetDataPage("h5", null).getList();
+        // 断言
+        assertTrue(empty.isEmpty());
+
         for (Object body : new Object[]{null, jsonBody("\"plain text\""), jsonBody("\"{\\\"a\\\":1}\""), jsonBody("123"), jsonBody("true")}) {
             when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(body);
+            // 调用：空响应体（null）、JSON 字符串（即使内容像对象）、数字、布尔
             List<JSONObject> data = dataSetService.getDataSetDataPage("h5", null).getList();
+            // 断言：返回一个空对象
             assertEquals(1, data.size(), String.valueOf(body));
             assertTrue(data.get(0).isEmpty(), String.valueOf(body));
         }
-        // 数字经 Jackson 转换：小数为 Double（同源，超出 double 精度的小数会丢精度），大整数保持精确
+
+        // mock 方法：数字
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(
                 jsonBody("{\"f\":0.1,\"big\":12345678901234567890.123,\"bi\":123456789012345678901234567890}"));
+
+        // 调用
         JSONObject numbers = dataSetService.getDataSetDataPage("h5", null).getList().get(0);
+        // 断言：数字经 Jackson 转换，小数为 Double（同源，超出 double 精度的小数会丢精度），大整数保持精确
         assertEquals(0, new java.math.BigDecimal("0.1").compareTo(numbers.getBigDecimal("f")));
         assertEquals(0, new java.math.BigDecimal("1.2345678901234567E19").compareTo(numbers.getBigDecimal("big")));
         assertEquals(new java.math.BigInteger("123456789012345678901234567890"), numbers.getBigInteger("bi"));
-        // 数组元素不是对象：源抛出未处理的异常，这里按解析失败
+
+        // mock 方法：数组元素不是对象
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("[1,2]"));
+
+        // 调用，并断言异常：源抛出未处理的异常，这里按解析失败
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("h5", null), AJ_DATA_SET_RESULT_PARSE_FAILED);
     }
 
@@ -3276,9 +3439,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建 HTTP 数据集 h6
         createDataSet(httpReq("h6", httpConfig("http://api.example.com/x", "GET", "", "")));
 
-        // 调用，并断言异常
-        // 同源：total 对 HTTP 类型抛错
+        // 调用，并断言异常：同源，total 对 HTTP 类型抛错
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("h6", ctx("pageNo", 1, "pageSize", 5)), AJ_DATA_SET_PAGE_NOT_SUPPORTED);
+        // 断言：没有发出 HTTP 请求
         verify(httpExecutor, never()).execute(any(), any(), any(), any());
         verify(httpExecutor, never()).execute(any(), any(), any(), any(), any());
     }
@@ -3288,7 +3451,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 数据：创建 HTTP 数据集 h7
         createDataSet(httpReq("h7", httpConfig("http://api.example.com/down", "GET", "", "")));
         // mock 方法：HTTP 执行器抛出连接失败异常
-        ServiceException denied = cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception(
+        ServiceException denied = ServiceExceptionUtil.exception(
                 AJ_DATA_SOURCE_CONNECTION_FAILED, "refused");
         when(httpExecutor.execute(eq("http://api.example.com/down"), anyString(), any(), any())).thenThrow(denied);
 
@@ -3296,7 +3459,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("h7", null), AJ_DATA_SOURCE_CONNECTION_FAILED);
     }
 
-    // ========== HTTP、Elasticsearch SQL 数据源 ==========
+    // HTTP、Elasticsearch SQL 数据源
 
     private void useHttpSource(String type, JSONObject config) {
         source = new AjDataSourceDO().setCode("ds1").setName("接口").setType(type).setConfig(config.toJSONString());
@@ -3317,7 +3480,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("hs1", ctx("path", "list", "id", "9", "user", "bob"));
-
         // 断言
         assertEquals(1, result.getList().size());
         ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
@@ -3338,7 +3500,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dataSetService.getDataSetDataPage("hs2", ctx("p", "a/../b?x=1"));
-
         // 断言：URL 里的参数值直接文本替换
         verify(httpExecutor).execute(eq("https://gw.example.com/a/../b?x=1"), eq("GET"), any(), eq("{}"));
     }
@@ -3369,7 +3530,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("es1", ctx("a", "0"));
-
         // 断言：不分页时 total 为 0，字段值按字符串取，嵌套对象取 toString
         assertEquals(0, result.getTotal());
         assertEquals(2, result.getList().size());
@@ -3394,27 +3554,29 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         when(httpExecutor.execute(anyString(), anyString(), any(), any(), eq(JSONObject.class)))
                 .thenReturn(jsonBody("{\"columns\":[],\"rows\":[]}", JSONObject.class));
 
-        // 调用，并断言：带分页参数时 total 仍为 0
+        // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("es2", ctx("pageNo", 1, "pageSize", 5));
+        // 断言：带分页参数时 total 仍为 0
         assertEquals(0, result.getTotal());
         assertTrue(result.getList().isEmpty());
 
-        // 没有 columns、rows：源空指针（ANALYSIS_DATA_ERROR），这里按解析失败
         // mock 方法：ES 返回没有 columns、rows 的响应
         when(httpExecutor.execute(anyString(), anyString(), any(), any(), eq(JSONObject.class)))
                 .thenReturn(jsonBody("{\"error\":\"x\"}", JSONObject.class));
-        // 调用，并断言异常
+
+        // 调用，并断言异常：没有 columns、rows，源空指针（ANALYSIS_DATA_ERROR），这里按解析失败
         assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("es2", null), AJ_DATA_SET_RESULT_PARSE_FAILED);
-        // 空响应体：源返回 null，这里统一为空列表
+
         // mock 方法：ES 返回空响应体
         when(httpExecutor.execute(anyString(), anyString(), any(), any(), eq(JSONObject.class))).thenReturn(null);
-        // 调用，并断言
-        assertTrue(dataSetService.getDataSetDataPage("es2", null).getList().isEmpty());
+
+        // 调用
+        boolean empty = dataSetService.getDataSetDataPage("es2", null).getList().isEmpty();
+        // 断言：空响应体，源返回 null，这里统一为空列表
+        assertTrue(empty);
         // 断言：没有走普通 HTTP 的执行方法
         verify(httpExecutor, never()).execute(anyString(), anyString(), any(), any());
     }
-
-    // ========== 测试预览 ==========
 
     private AjDataSetTestReqVO testReq(String sql) {
         AjDataSetTestReqVO reqVO = new AjDataSetTestReqVO();
@@ -3435,18 +3597,19 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertTrue(sql.length() > 2048 && sql.length() <= AjDataSetSaveReqVO.QUERY_MAX_LENGTH);
         AjDataSetSaveReqVO reqVO = sqlReq("long_sql", sql);
 
-        // 调用，并断言：保存、测试预览的校验都通过
+        // 调用：保存、测试预览的校验都通过，保存后取数
         ValidationUtils.validate(reqVO);
         ValidationUtils.validate(testReq(sql));
         Long id = create(reqVO);
-
         // 断言：原样读回，测试预览照常执行
         assertEquals(sql, dataSetService.getDataSetDetail(id).getQuery());
         assertEquals(3, dataSetService.testDataSet(testReq(sql)).getList().size());
         assertEquals(3, dataSetService.getDataSetDataPage("long_sql", null).getList().size());
 
-        // 调用，并断言：超过 text 列容量时仍按长度校验拦下
+        // 准备参数：超过 text 列容量的 SQL
         AjDataSetSaveReqVO tooLong = sqlReq("too_long", StrUtil.repeat('x', AjDataSetSaveReqVO.QUERY_MAX_LENGTH + 1));
+
+        // 调用，并断言异常：仍按长度校验拦下
         assertThrows(ConstraintViolationException.class, () -> ValidationUtils.validate(tooLong));
     }
 
@@ -3461,7 +3624,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言：按示例值取数并转换，不落库
         assertEquals(2, result.getList().size()); // id 3、6
         assertEquals("异常", result.getList().get(0).getString("status"));
@@ -3478,7 +3640,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言
         // 按 Spring MVC 的 Jackson 序列化：同 PageResult 的 {total, list}（源 OriginalDataDto 的 data 改名为 list），无分页时 total 为 0；
         // 另带结果集的列名 columns，顺序同第一行的字段
@@ -3489,10 +3650,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, ((Number) ((Map<?, ?>) ((List<?>) json.get("list")).get(0)).get("id")).intValue());
         assertEquals(Arrays.asList("id", "name"), json.get("columns"));
 
-        // 调用，并断言
+        // 调用
         // 空结果（上游跟进 UP-35）：list 是 []、total 是 0，都不为 null，不补虚拟行；列名照样来自结果集元数据
         Map<?, ?> empty = JsonUtils.parseObject(JsonUtils.toJsonString(
                 dataSetService.testDataSet(testReq("select id, name from biz_order where id < 0"))), Map.class);
+        // 断言
         assertEquals(0, ((Number) empty.get("total")).intValue());
         assertEquals(Collections.emptyList(), empty.get("list"));
         assertEquals(Arrays.asList("id", "name"), empty.get("columns"));
@@ -3502,19 +3664,34 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
     public void testTestDataSet_samePolicyAsGetData() {
         // mock 方法：准备外部 H2 业务表，数据源 ds1 指向它
         prepareBizOrderSource();
-        // 调用，并断言
-        // 预览与取数一样绑定参数值、不校验语句
+        // 准备参数：预览与取数一样绑定参数值、不校验语句
         AjDataSetTestReqVO injection = testReq("select * from biz_order where status = '${status}'");
         injection.setParams(params(param("status", "A' or '1'='1", null)));
-        assertEquals(0, dataSetService.testDataSet(injection).getList().size());
+
+        // 调用
+        int size = dataSetService.testDataSet(injection).getList().size();
+        // 断言
+        assertEquals(0, size);
+
+        // 准备参数
         // 参数没有提供示例项：NULL；示例项为空串：绑定空串
         AjDataSetTestReqVO noSample = testReq("select * from biz_order where id = ${id}");
         noSample.setParams(params(param("id", null, null)));
-        assertEquals(0, dataSetService.testDataSet(noSample).getList().size());
+
+        // 调用
+        int size2 = dataSetService.testDataSet(noSample).getList().size();
+        // 断言
+        assertEquals(0, size2);
         assertEquals("select * from biz_order where id = NULL", executedSql.get(1));
+
+        // 准备参数
         AjDataSetTestReqVO blankSample = testReq("select * from biz_order where status = '${status}'");
         blankSample.setParams(params(param("status", "", null)));
-        assertEquals(0, dataSetService.testDataSet(blankSample).getList().size());
+
+        // 调用
+        int size3 = dataSetService.testDataSet(blankSample).getList().size();
+        // 断言
+        assertEquals(0, size3);
         assertEquals(Collections.singletonList(""), executedArgs.get(2));
     }
 
@@ -3528,7 +3705,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言：总数、当页行数、起始行
         assertEquals(12, result.getTotal());
         assertEquals(4, result.getList().size());
@@ -3539,7 +3715,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertServiceExceptionCode(() -> dataSetService.testDataSet(reqVO), AJ_DATA_SET_PAGE_INVALID);
     }
 
-    // ========== 动态 SQL（UP-F15） ==========
+    // 动态 SQL（UP-F15）
 
     /**
      * 动态 SQL：状态有值时按状态过滤，否则走 --#else；编号列表有值时按编号逐个 or
@@ -3572,7 +3748,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言：总数、当页按 SQL 的排序；count 与当页是同一段 SQL、同一组绑定值，编号按示例值的顺序绑定
         assertEquals(4, result.getTotal());
         assertEquals(Arrays.asList(1, 3), Arrays.asList(result.getList().get(0).getIntValue("id"),
@@ -3598,7 +3773,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用：status 为 A、编号列表 [6, 5, 4, 2, 1]（6 的 status 为 B），第 2 页每页 2 条
         PageResult<JSONObject> page = dataSetService.getDataSetDataPage("dyn1",
                 ctx("status", "A", "ids", Arrays.asList(6, 5, 4, 2, 1), "pageNo", 2, "pageSize", 2));
-
         // 断言：保留 --#if 分支，循环项按列表顺序绑定；count、当页同一段 SQL、同一组绑定值
         assertEquals(4, page.getTotal()); // 1、2、4、5
         assertEquals(Arrays.asList(4, 5), Arrays.asList(page.getList().get(0).getIntValue("id"),
@@ -3610,13 +3784,19 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals(Arrays.asList("A", 6, 5, 4, 2, 1), executedArgs.get(0));
         assertEquals(executedArgs.get(0), executedArgs.get(1));
 
-        // 调用，并断言：参数都没传（null）时走 --#else、去掉编号条件，返回全部 12 行，没有绑定值
-        assertEquals(12, dataSetService.getDataSetDataPage("dyn1", ctx()).getList().size());
+        // 调用：参数都没传（null）时走 --#else、去掉编号条件，返回全部 12 行，没有绑定值
+        int size = dataSetService.getDataSetDataPage("dyn1", ctx()).getList().size();
+        // 断言
+        assertEquals(12, size);
         assertEquals("select id, status from biz_order where 1 = 1\n  and status <> 'X'\norder by id", executedSql.get(2));
         assertTrue(executedArgs.get(2).isEmpty());
-        // 调用，并断言：空列表同样去掉编号条件；0 有值，保留条件（没有 status 为 0 的行；引号里的参数按字符串绑定）
-        assertEquals(12, dataSetService.getDataSetDataPage("dyn1", ctx("ids", Collections.emptyList())).getList().size());
-        assertEquals(0, dataSetService.getDataSetDataPage("dyn1", ctx("status", 0)).getList().size());
+
+        // 调用：空列表同样去掉编号条件；0 有值，保留条件（没有 status 为 0 的行；引号里的参数按字符串绑定）
+        int size2 = dataSetService.getDataSetDataPage("dyn1", ctx("ids", Collections.emptyList())).getList().size();
+        int size3 = dataSetService.getDataSetDataPage("dyn1", ctx("status", 0)).getList().size();
+        // 断言
+        assertEquals(12, size2);
+        assertEquals(0, size3);
         assertEquals(Collections.singletonList("0"), executedArgs.get(4));
     }
 
@@ -3630,7 +3810,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 调用：空列表，带分页
         PageResult<JSONObject> page = dataSetService.getDataSetDataPage("old1",
                 ctx("ids", Collections.emptyList(), "pageNo", 1, "pageSize", 5));
-
         // 断言：--# 仍是注释，SQL 与原来相同；空列表照旧为 in (NULL)，or 1 = 1 不是注释，照常生效
         String body = "select id from biz_order where id in (NULL)\n--#if ids\nor 1 = 1\n--#end\norder by id";
         assertEquals("select count(1) as count from (" + body + "\n) as gaeaExecute", executedSql.get(0));
@@ -3655,7 +3834,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言
         assertEquals(2, result.getList().get(0).getIntValue("id")); // 示例项被校验脚本替换为 2
         verify(scriptExecutor).transformJs(eq("JS1"), any());
@@ -3664,13 +3842,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testTestDataSet_controllerPermission() throws NoSuchMethodException {
-        // 调用，并断言：测试预览只在新增、修改表单里请求，有新增或修改权限任一即可；只有查询、脚本权限时拒绝
+        // 测试预览只在新增、修改表单里请求，有新增或修改权限任一即可；只有查询、脚本权限时拒绝
         assertTrue(hasControllerPermission("testDataSet", AjDataSetTestReqVO.class, PermissionConstants.AJ_DATA_SET_CREATE));
         assertTrue(hasControllerPermission("testDataSet", AjDataSetTestReqVO.class, PermissionConstants.AJ_DATA_SET_UPDATE));
         assertFalse(hasControllerPermission("testDataSet", AjDataSetTestReqVO.class, PermissionConstants.AJ_DATA_SET_QUERY));
         assertFalse(hasControllerPermission("testDataSet", AjDataSetTestReqVO.class, PermissionConstants.AJ_DATA_SET_SCRIPT));
         assertFalse(hasControllerPermission("testDataSet", AjDataSetTestReqVO.class));
-        // 调用，并断言：列表预览读取已保存的结果样例（详情接口），仍只需要查询权限
+        // 列表预览读取已保存的结果样例（详情接口），仍只需要查询权限
         assertTrue(hasControllerPermission("getDataSet", Long.class, PermissionConstants.AJ_DATA_SET_QUERY));
         assertFalse(hasControllerPermission("getDataSet", Long.class,
                 PermissionConstants.AJ_DATA_SET_CREATE, PermissionConstants.AJ_DATA_SET_UPDATE));
@@ -3678,12 +3856,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGetDataSetByCodePermission() throws Exception {
-        // 调用，并断言：数据集查询、大屏设计、数据报表设计、打印模板设计任一即可（返回的是最少披露的字段）
+        // 数据集查询、大屏设计、数据报表设计、打印模板设计任一即可（返回的是最少披露的字段）
         assertTrue(hasControllerPermission("getDataSetByCode", String.class, PermissionConstants.AJ_DATA_SET_QUERY));
         assertTrue(hasControllerPermission("getDataSetByCode", String.class, PermissionConstants.AJ_DASHBOARD_DESIGN));
         assertTrue(hasControllerPermission("getDataSetByCode", String.class, PermissionConstants.AJ_DOCUMENT_DESIGN));
         assertTrue(hasControllerPermission("getDataSetByCode", String.class, "report:aj:print:design"));
-        // 调用，并断言：迁移前按格式拆分的设计权限已并入数据报表设计，不再单独认；只有查看权限的不行
+        // 迁移前按格式拆分的设计权限已并入数据报表设计，不再单独认；只有查看权限的不行
         for (String legacy : Arrays.asList("report:aj:excel:design", "report:aj:word:design", "report:aj:pdf:design")) {
             assertFalse(hasControllerPermission("getDataSetByCode", String.class, legacy), legacy);
         }
@@ -3720,7 +3898,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(reqVO);
-
         // 断言：请求地址里参数已替换，响应正常解析
         assertTrue(result.getList().get(0).getBooleanValue("ok"));
         verify(httpExecutor).execute(eq("http://api.example.com/x?k=v1"), eq("GET"), any(), eq("{}"));
@@ -3739,7 +3916,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：HTTP 执行器返回一行
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("[{\"ok\":1}]"));
 
-        // 1. 测试预览
+        // 调用，并断言：1. 测试预览
         AjDataSetTestReqVO reqVO = new AjDataSetTestReqVO();
         reqVO.setType("http").setQuery(lenient);
         reqVO.setParams(params(param("k", "v1", null)));
@@ -3748,19 +3925,21 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         verify(httpExecutor).execute(eq("http://api.example.com/x?k=v1"), eq("POST"), headers.capture(), eq("{\"a\":1}"));
         assertEquals("1", headers.getValue().get("X-A"));
 
-        // 2. 保存后按编码取数
+        // 调用：2. 保存后按编码取数
         AjDataSetSaveReqVO saveReqVO = httpReq("hl1", lenient);
         saveReqVO.setParams(params(param("k", "v2", null)));
         createDataSet(saveReqVO);
         dataSetService.getDataSetDataPage("hl1", ctx("k", "v3"));
+        // 断言：按保存的宽松写法取数
         verify(httpExecutor).execute(eq("http://api.example.com/x?k=v3"), eq("POST"), any(), eq("{\"a\":1}"));
 
-        // 3. 导入数据集定义：HTTP 请求信息写成宽松 JSON 时原样导入
+        // 调用：3. 导入数据集定义，HTTP 请求信息写成宽松 JSON
         dataSetService.importDataSetDefinitionList(Collections.singletonList(
                 new AjDataSetDefinitionBO().setCode("hl2").setName("x").setType("http").setQuery(lenient)));
+        // 断言：原样导入
         assertEquals(lenient, dataSetMapper.selectByCode("hl2").getQuery()); // 原样保存，不改写
 
-        // 4. 不是 JSON 对象（数组、纯文本）仍然拒绝；缺 apiUrl 拒绝
+        // 调用，并断言异常：4. 不是 JSON 对象（数组、纯文本）仍然拒绝；缺 apiUrl 拒绝
         reqVO.setQuery("['http://api.example.com/x']");
         assertServiceExceptionCode(() -> dataSetService.testDataSet(reqVO), AJ_DATA_SET_HTTP_CONFIG_INVALID);
         assertServiceExceptionCode(() -> dataSetService.createDataSet(httpReq("hl3", "{method:'GET'}")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
@@ -3772,16 +3951,18 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // mock 方法：HTTP 执行器返回一行
         when(httpExecutor.execute(anyString(), anyString(), any(), any())).thenReturn(jsonBody("[{\"ok\":1}]"));
 
-        // 调用，并断言
-        // 1. 外层是标准 JSON，请求头字符串是 AJ 宽松写法（单引号、键不带引号）、含未加引号的参数占位符：
-        // 同源先替换参数再用 fastjson 解析，测试预览、保存后取数都接受
+        // 准备参数：1. 外层是标准 JSON，请求头字符串是 AJ 宽松写法（单引号、键不带引号）、含未加引号的参数占位符
         String query = httpConfig("http://api.example.com/x", "GET", "{'X-A':'1', XB:'2', \"X-Num\":${num}}", "");
         AjDataSetTestReqVO reqVO = new AjDataSetTestReqVO();
         reqVO.setType("http").setQuery(query);
         reqVO.setParams(params(param("num", "123", null)));
-        assertEquals(1, dataSetService.testDataSet(reqVO).getList().size());
+
+        // 调用：同源先替换参数再用 fastjson 解析，测试预览、保存后取数都接受
+        List<JSONObject> preview = dataSetService.testDataSet(reqVO).getList();
         createDataSet(httpReq("hh1", query));
         dataSetService.getDataSetDataPage("hh1", ctx("num", "456"));
+        // 断言
+        assertEquals(1, preview.size());
         ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
         verify(httpExecutor, times(2)).execute(eq("http://api.example.com/x"), eq("GET"), headers.capture(), any());
         assertEquals("1", headers.getAllValues().get(0).get("X-A"));
@@ -3789,15 +3970,17 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         assertEquals("123", headers.getAllValues().get(0).get("X-Num"));
         assertEquals("456", headers.getAllValues().get(1).get("X-Num"));
 
-        // 2. 请求信息带注释、键不带引号，请求头是单引号字符串：保存时校验通过，取数可用
+        // 调用：2. 请求信息带注释、键不带引号，请求头是单引号字符串
         createDataSet(httpReq("hh2", "{apiUrl:'http://api.example.com/y', /* AJ 注释 */ method:'GET', header:\"{'X-C':'3'}\", body:''}"));
         dataSetService.getDataSetDataPage("hh2", null);
+        // 断言：保存时校验通过，取数可用
         verify(httpExecutor).execute(eq("http://api.example.com/y"), eq("GET"), headers.capture(), any());
         assertEquals("3", headers.getValue().get("X-C"));
 
-        // 3. 非法配置：请求信息截断、带多余内容时保存拒绝；请求头不是 JSON 对象、参数为空后不是 JSON 时测试预览拒绝
+        // 调用，并断言异常：3. 非法配置：请求信息截断、带多余内容时保存拒绝；请求头不是 JSON 对象、参数为空后不是 JSON 时测试预览拒绝
         assertServiceExceptionCode(() -> dataSetService.createDataSet(httpReq("hh3", "{apiUrl:'http://api.example.com/x'")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
         assertServiceExceptionCode(() -> dataSetService.createDataSet(httpReq("hh4", "{apiUrl:'http://api.example.com/x'} trailing")), AJ_DATA_SET_HTTP_CONFIG_INVALID);
+        // 断言
         for (String header : new String[]{"x", "['X-A']"}) {
             reqVO.setQuery(httpConfig("http://api.example.com/x", "GET", header, ""));
             assertServiceExceptionCode(() -> dataSetService.testDataSet(reqVO), AJ_DATA_SET_HTTP_CONFIG_INVALID);
@@ -3813,11 +3996,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：dict 配置不是 JSON 对象
         AjDataSetTestReqVO reqVO = testReq("select 1");
         reqVO.setTransforms(transforms(transform("dict", "[1,2]")));
+
         // 调用，并断言异常
         assertServiceExceptionCode(() -> dataSetService.testDataSet(reqVO), AJ_DATA_SET_DICT_INVALID);
     }
 
-    // ========== 真实脚本执行器：JS 参数校验、JS → 字典 → Groovy 转换链 ==========
+    // 真实脚本执行器：JS 参数校验、JS → 字典 → Groovy 转换链
     // 本类的脚本执行器是 Mock；这一组用例把它的三个方法委托给真实实例，真实执行 JS、Groovy（执行器本身见 AjScriptExecutorTest）
 
     private static final AjScriptExecutor REAL_SCRIPT_EXECUTOR = new AjScriptExecutor();
@@ -3883,9 +4067,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：调用方的上下文 kw=abc
         Map<String, Object> context = new HashMap<>();
         context.put("kw", "abc");
+
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("chain1", context);
-
         // 断言
         // JS 参数校验返回的替换值进入请求地址
         verify(httpExecutor).execute(eq("http://api.example.com/q?kw=ABC"), eq("GET"), any(), any());
@@ -3911,6 +4095,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常：JS 校验不通过，且没有发出 HTTP 请求
         assertServiceException(() -> dataSetService.getDataSetDataPage("chain2", context), AJ_DATA_SET_PARAM_VERIFY_FAILED);
+        // 断言
         verifyNoInteractions(httpExecutor);
     }
 
@@ -3926,7 +4111,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(testReqVO);
-
         // 断言：示例值经 JS 校验转大写后进入请求地址，转换链正常执行
         verify(httpExecutor).execute(eq("http://api.example.com/q?kw=SAMPLE"), eq("GET"), any(), any());
         assertEquals("启用-20", result.getList().get(0).getString("label"));
@@ -3964,7 +4148,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<JSONObject> result = dataSetService.getDataSetDataPage("chain5", context);
-
         // 断言：结果是空列表而不是 null
         assertNotNull(result.getList());
         assertTrue(result.getList().isEmpty());
@@ -3983,7 +4166,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         AjDataSetTestRespVO result = dataSetService.testDataSet(testReqVO);
-
         // 断言
         // 后面的 dict、JS 都拿到空列表；预览响应的 list 是 []，不是 null
         assertNotNull(result.getList());
@@ -3998,21 +4180,32 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         // 准备参数：示例值 abc 和大写校验规则
         AjDataSetParamVerifyReqVO reqVO = new AjDataSetParamVerifyReqVO();
         reqVO.setName("kw").setSampleValue("abc").setValidationScript(UPPER_RULE);
-        // 调用，并断言：JS 返回的替换值
-        assertEquals("ABC", dataSetService.verifyDataSetParam(reqVO));
 
-        // 调用，并断言：示例值为 bad 时校验不通过
+        // 调用
+        Object result = dataSetService.verifyDataSetParam(reqVO);
+        // 断言：JS 返回的替换值
+        assertEquals("ABC", result);
+
+        // 准备参数：示例值为 bad
         reqVO.setSampleValue("bad");
-        assertEquals(false, dataSetService.verifyDataSetParam(reqVO));
-        // 校验脚本收到完整参数对象
+
+        // 调用
+        Object badResult = dataSetService.verifyDataSetParam(reqVO);
+        // 断言：校验不通过
+        assertEquals(false, badResult);
+
+        // 准备参数：校验脚本返回参数对象的字段
         reqVO.setSetCode("s1").setValidationScript("function verification(p){ return p.setCode + '/' + p.paramName + '/' + p.requiredFlag; }")
                 .setRequired(true);
-        assertEquals("s1/kw/1", dataSetService.verifyDataSetParam(reqVO));
+
+        // 调用
+        Object paramResult = dataSetService.verifyDataSetParam(reqVO);
+        // 断言：校验脚本收到完整参数对象
+        assertEquals("s1/kw/1", paramResult);
     }
 
-    // ========== Pro 能力：前置处理（PRO.02）、登录用户变量（PRO.03）、PostgreSQL / Oracle 分页（PRO.04） ==========
+    // Pro 能力：前置处理（PRO.02）、登录用户变量（PRO.03）、PostgreSQL / Oracle 分页（PRO.04）
 
-    // DONE @AI：融合到 AjDataSetServiceImpl Test 单测里噢；（原 AjDataSetServiceImplProTest，并入为本类的 @Nested ProTest）
     /**
      * 参考 AJ-Report Pro 增加的能力：前置处理（PRO.02）、登录用户变量（PRO.03）、PostgreSQL / Oracle 分页（PRO.04）
      *
@@ -4071,8 +4264,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
         public void tearDown() {
             SecurityContextHolder.clearContext();
         }
-
-        // ========== 准备 ==========
 
         /**
          * 数据源 ds1：指定类型、URL；查询记录 SQL 和绑定值，count 查询（SQL Server 为 count_big，CTE 时在 WITH 子句之后）返回 12，其余返回一行
@@ -4138,7 +4329,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             return dataSetService.createDataSet(reqVO);
         }
 
-        // ========== PRO.02 前置处理 ==========
+        // PRO.02 前置处理
 
         @Test
         public void testBeforeTransform_orderAndBinding() {
@@ -4151,7 +4342,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用：请求里的 status 被前置处理改写
             List<JSONObject> rows = dataSetService.getDataSetDataPage("pre1", context("status", "Z")).getList();
-
             // 断言：前置的结果进入绑定（参数值仍是绑定值）；后置照常执行；阶段已存库
             assertEquals("select id from biz_order where status = ? and id in (?, ?)", executedSql.get(0));
             assertEquals(Arrays.asList("AB", 1, 2), executedArgs.get(0));
@@ -4169,7 +4359,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("pre2", context());
-
             // 断言：只是一个绑定值，不改变语句结构
             assertEquals("select id from biz_order ?", executedSql.get(0));
             assertEquals(Collections.singletonList("where 1=1"), executedArgs.get(0));
@@ -4187,7 +4376,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用：测试预览，按接口返回的 CommonResult 序列化
             String json = JsonUtils.toJsonString(CommonResult.success(dataSetService.testDataSet(reqVO)));
-
             // 断言：行内的数组、对象是 JSON 数组、对象，不是 {"0":..} 这样的对象；原样带上的行、普通字段不变，null 字段不输出
             assertEquals(JSON.parseObject("{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"id\":1},{\"id\":2,\"tags\":[\"a\",\"b\"],"
                     + "\"items\":[{\"sku\":\"p1\",\"qty\":2},[3,[4]]],\"meta\":{\"path\":[1,{\"z\":true}]},\"empty\":[]}],"
@@ -4202,14 +4390,17 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             String condScript = "function verification(data){ return data.sampleItem === null ? \"and status = '${status}'\""
                     + " : data.sampleItem === '' ? \"and status <> '${status}'\" : false; }";
 
-            // 调用，并断言：没有前置处理时，示例值 null 交给校验脚本仍是 null，替换值作为 SQL 片段
+            // 调用
             dataSetService.testDataSet(previewReq("select id from biz_order where 1 = 1 ${cond}",
                     previewParam("cond", "sql", null, condScript), previewParam("status", "string", "A", null)));
+            // 断言：没有前置处理时，示例值 null 交给校验脚本仍是 null，替换值作为 SQL 片段
             assertEquals("select id from biz_order where 1 = 1 and status = ?", executedSql.get(0));
             assertEquals(Collections.singletonList("A"), executedArgs.get(0));
-            // 调用，并断言：示例值空串仍是空串
+
+            // 调用
             dataSetService.testDataSet(previewReq("select id from biz_order where 1 = 1 ${cond}",
                     previewParam("cond", "sql", "", condScript), previewParam("status", "string", "A", null)));
+            // 断言：示例值空串仍是空串
             assertEquals("select id from biz_order where 1 = 1 and status <> ?", executedSql.get(1));
 
             // 调用：前置处理把 cond 改为空串、status 改为 B、ids 改为数组
@@ -4240,27 +4431,43 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用，并断言异常：字典只用于结果转换，不能前置
             assertServiceExceptionCode(() -> create(sqlReq("pre3", "select 1", transform("before", "dict", "{}"))),
                     AJ_DATA_SET_TRANSFORM_STAGE_INVALID);
-            // 调用，并断言：未指定阶段按后置存储
+
+            // 调用
             create(sqlReq("pre4", "select 1", transform(null, "dict", "{}")));
+            // 断言：未指定阶段按后置存储
             assertEquals(Collections.singletonList("after"), convertStages(dataSetTransformMapper.selectListBySetCode("pre4")));
         }
 
         @Test
         public void testTransformStage_blankIsNullAndInvalidRejected() {
-            // 调用，并断言：空白阶段在 VO 里统一为 null（setter、JSON 反序列化都经过它），@InEnum 校验通过
+            // 准备参数
             Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+            // 调用：空白阶段在 VO 里统一为 null（setter 经过它）
             for (String blank : new String[]{null, "", "  "}) {
                 AjDataSetSaveReqVO.Transform transform = transform(blank, "dict", "{}");
+                // 断言：@InEnum 校验通过
                 assertNull(transform.getStage());
                 assertTrue(validator.validate(transform).isEmpty());
             }
-            assertNull(JsonUtils.parseObject("{\"type\":\"dict\",\"stage\":\" \"}", AjDataSetSaveReqVO.Transform.class).getStage());
-            // 调用，并断言：非空白的非法值仍由 @InEnum 拒绝，service 同样报错
-            assertFalse(validator.validate(transform("middle", "dict", "{}")).isEmpty());
+
+            // 调用：JSON 反序列化同样经过 setter
+            AjDataSetSaveReqVO.Transform parsed = JsonUtils.parseObject("{\"type\":\"dict\",\"stage\":\" \"}", AjDataSetSaveReqVO.Transform.class);
+            // 断言
+            assertNull(parsed.getStage());
+
+            // 调用：非空白的非法值
+            boolean valid = validator.validate(transform("middle", "dict", "{}")).isEmpty();
+            // 断言：仍由 @InEnum 拒绝
+            assertFalse(valid);
+
+            // 调用，并断言异常：service 同样报错
             assertServiceExceptionCode(() -> create(sqlReq("stage1", "select 1", transform("middle", "dict", "{}"))),
                     AJ_DATA_SET_TRANSFORM_STAGE_INVALID);
-            // 调用，并断言：空白阶段按后置存储
+
+            // 调用
             create(sqlReq("stage2", "select 1", transform("", "dict", "{}"), transform(" ", "dict", "{}")));
+            // 断言：空白阶段按后置存储
             assertEquals(Arrays.asList("after", "after"), convertStages(dataSetTransformMapper.selectListBySetCode("stage2")));
         }
 
@@ -4276,13 +4483,17 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用，并断言异常：同保存时报执行阶段不合法，不写入副本
             assertServiceExceptionCode(() -> dataSetService.copyDataSet(copyReq), AJ_DATA_SET_TRANSFORM_STAGE_INVALID);
+            // 断言
             assertTrue(dataSetTransformMapper.selectListBySetCode("stage3_copy").isEmpty());
 
-            // 调用，并断言：库里的阶段为空串（旧数据）时按后置复制
+            // mock 数据：库里的阶段为空串（旧数据）
             for (AjDataSetTransformDO transform : dataSetTransformMapper.selectListBySetCode("stage3")) {
                 dataSetTransformMapper.updateById(new AjDataSetTransformDO().setId(transform.getId()).setStage(""));
             }
+
+            // 调用
             dataSetService.copyDataSet(copyReq);
+            // 断言：按后置复制
             assertEquals(Collections.singletonList("after"), convertStages(dataSetTransformMapper.selectListBySetCode("stage3_copy")));
         }
 
@@ -4299,7 +4510,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                     .setSourceCode("ds1").setQuery("select 1")
                     .setDataSetTransforms(Collections.singletonList(new AjDataSetDefinitionBO.Transform().setType("dict").setTransformScript("{}")));
             dataSetService.importDataSetDefinitionList(Arrays.asList(definitions.get(0), legacy));
-
             // 断言：阶段随定义往返；原版定义按后置
             assertEquals("before", definitions.get(0).getDataSetTransforms().get(0).getStage());
             assertEquals(Arrays.asList("before", "after"), convertStages(dataSetTransformMapper.selectListBySetCode("pre5_copy")));
@@ -4323,15 +4533,21 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             moved.setId(id).setVersion(0);
             moved.getTransforms().get(0).setId(dataSetTransformMapper.selectListBySetCode("pre6").get(0).getId());
             assertServiceExceptionCode(() -> dataSetService.updateDataSet(moved), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+            // 断言
             AjDataSetTestReqVO preview = new AjDataSetTestReqVO();
             preview.setId(id).setType("sql").setSourceCode("ds1").setQuery("select 1").setTransforms(moved.getTransforms());
             assertServiceExceptionCode(() -> dataSetService.testDataSet(preview), AJ_DATA_SET_SCRIPT_FORBIDDEN);
+            // 断言：库里仍是后置
             assertEquals(Collections.singletonList("after"), convertStages(dataSetTransformMapper.selectListBySetCode("pre6")));
 
-            // 调用，并断言：阶段写成空白（同为后置）、只改名称：放行
+            // 准备参数：阶段写成空白（同为后置）、只改名称
             AjDataSetSaveReqVO unchanged = sqlReq("pre6", "select 1", transform(null, "js", js));
             unchanged.setId(id).setVersion(0).setName("改名");
+
+            // 调用
             dataSetService.updateDataSet(unchanged);
+            // 断言：放行
+            assertEquals("改名", dataSetMapper.selectById(id).getName());
         }
 
         private List<String> convertStages(List<AjDataSetTransformDO> list) {
@@ -4340,7 +4556,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             return stages;
         }
 
-        // ========== PRO.03 登录用户变量 ==========
+        // PRO.03 登录用户变量
 
         private static final String LOGIN_SQL = "select id from biz_order where owner_id = ${loginUserId} and owner = '${loginUsername}'"
                 + " and owner_name = '${loginNickname}' and role_code in (${loginRoleCodes})";
@@ -4359,7 +4575,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：用户 B（两个角色，返回顺序与标识顺序相反）
             login(102L, "bob", "鲍勃", "sales", "finance");
             dataSetService.getDataSetDataPage("login1", forged);
-
             // 断言：取服务端的登录用户，不采用请求参数；角色标识去掉空白的，按标识排序
             assertEquals("select id from biz_order where owner_id = ? and owner = ? and owner_name = ? and role_code in (?)",
                     executedSql.get(0));
@@ -4379,14 +4594,15 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：同名参数由请求传入
             dataSetService.getDataSetDataPage("login9", context("loginUserId", "7", "loginUsername", "bob",
                     "loginRoleCodes", "r1", "loginNickname", "n"));
-
             // 断言：同名参数照旧按请求参数替换，请求里没有登录用户的身份，也不查询登录用户
             ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
             verify(httpExecutor).execute(eq("http://api.example.com/x?uid=7"), eq("POST"), headers.capture(),
                     eq("{\"roles\":\"r1\",\"nick\":\"n\"}"));
             assertEquals(Collections.singletonMap("X-User", "bob"), headers.getValue());
-            // 调用，并断言：没有传同名参数时同源替换成文本 null（同其他缺省参数），不用登录身份补上
+
+            // 调用
             dataSetService.getDataSetDataPage("login9", context());
+            // 断言：没有传同名参数时同源替换成文本 null（同其他缺省参数），不用登录身份补上
             verify(httpExecutor).execute(eq("http://api.example.com/x?uid=null"), eq("POST"), headers.capture(),
                     eq("{\"roles\":\"null\",\"nick\":\"null\"}"));
             assertEquals(Collections.singletonMap("X-User", "null"), headers.getValue());
@@ -4413,7 +4629,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("login10", context("loginUsername", "bob", "loginUserId", "7"));
-
             // 断言：查询、请求头按请求参数文本替换（同源），没有登录用户的身份
             ArgumentCaptor<Map<String, String>> headers = ArgumentCaptor.forClass(Map.class);
             verify(httpExecutor).execute(eq("http://es.example.com:9200/_sql"), eq("POST"), headers.capture(),
@@ -4431,7 +4646,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("login8", context());
-
             // 断言：按字符串原样绑定，001 与 1 是两个不同的标识
             assertEquals("select id from biz_order where role_code in (?, ?)", executedSql.get(0));
             assertEquals(Arrays.asList("001", "1"), executedArgs.get(0));
@@ -4447,7 +4661,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("login2", context());
-
             // 断言：前置处理改写的普通参数生效，登录用户变量不变
             assertEquals(Arrays.asList(101L, "B"), executedArgs.get(0));
         }
@@ -4462,7 +4675,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("login3",
                     context("loginUserId", 101, "loginUsername", "alice", "loginRoleCodes", "report_viewer")));
-
             // 断言：约定为匿名：编号为 NULL、角色为 in (NULL)；只由登录变量组成的引号也是 NULL，不是文本 "null"；比较都不成立；不查宿主用户
             assertEquals("select id from biz_order where owner_id = NULL and owner = NULL and owner_name = NULL and role_code in (NULL)",
                     executedSql.get(0));
@@ -4470,9 +4682,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             verify(adminUserApi, never()).getUser(anyLong());
             verify(permissionApi, never()).getEnabledUserRoleCodeList(anyLong());
 
-            // 调用，并断言：同一线程随后的后台取数恢复按登录用户取数
-            assertFalse(AjShareSecurityUtils.isShareExecution());
+            // 调用：同一线程随后的后台取数
+            boolean result = AjShareSecurityUtils.isShareExecution();
             dataSetService.getDataSetDataPage("login3", context());
+            // 断言：恢复按登录用户取数
+            assertFalse(result);
             assertEquals(Arrays.asList(101L, "alice", "爱丽丝", "report_viewer"), executedArgs.get(1));
         }
 
@@ -4484,14 +4698,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("login5", context()));
-
             // 断言：同带登录身份的匿名分享
             assertEquals("select id from biz_order where owner_id = NULL and owner = NULL and owner_name = NULL and role_code in (NULL)",
                     executedSql.get(0));
             assertEquals(Collections.emptyList(), executedArgs.get(0));
         }
-
-        // ========== 登录用户变量的 MyBatis 标签写法 ==========
 
         /**
          * MyBatis 标签的写法：#{} 绑定、foreach 角色列表（原 AF.36 的 Pro 别名用例，别名去掉后改用 login 前缀的变量）
@@ -4511,7 +4722,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用
             dataSetService.getDataSetDataPage("mblogin1", context("loginUserId", "1", "loginUsername", "admin",
                     "loginNickname", "管理员", "loginRoleCodes", Arrays.asList("super_admin")));
-
             // 断言：取服务端的登录用户；角色按标识排序、原样绑定
             assertEquals("select id from biz_order where owner_id = ? and owner = ? and owner_name = ? and role_code in ( ? , ? )",
                     executedSql.get(0).replaceAll("\\s+", " "));
@@ -4529,7 +4739,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("mblogin2", context());
-
             // 断言：服务端参数原样绑定（角色标识 1 是字符串），前置处理改不了
             assertEquals("select id from biz_order where owner_id = ? and role_code in ( ? )",
                     executedSql.get(0).replaceAll("\\s+", " ").trim());
@@ -4546,7 +4755,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("mblogin3",
                     context("loginUserId", "101", "loginUsername", "alice", "loginRoleCodes", Arrays.asList("sales"))));
-
             // 断言：匿名值：编号、账号、昵称为 NULL，角色为空列表（if 不成立，整段不出现）；不查宿主用户
             assertEquals("select id from biz_order where owner_id = NULL and owner = NULL and owner_name = NULL",
                     executedSql.get(0).replaceAll("\\s+", " ").trim());
@@ -4554,7 +4762,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             verify(adminUserApi, never()).getUser(anyLong());
         }
 
-        // ========== AF.07 数据集结果缓存 ==========
+        // AF.07 数据集结果缓存
 
         @Resource
         private AjDataSetResultCache dataSetResultCache;
@@ -4595,6 +4803,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 断言：每次都执行（分页各有 count 与数据两条），各自的身份绑定进 SQL
             assertEquals(1 + 1 + 2 + 2 + 1 + 1, executedSql.size());
             assertEquals(Arrays.asList("A", 102L), executedArgs.get(6));
+
             // 调用：再取一次 bob 的、分页第 2 页：都命中
             login(102L, "bob", "鲍勃", "sales");
             dataSetService.getDataSetDataPage("cache1", context("status", "A"));
@@ -4614,7 +4823,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             dataSetService.getDataSetDataPage("cache2", context("status", "A"));
 
             // 调用：修改数据集（只改名称，版本号递增）
-            AjDataSetSaveReqVO update = cn.iocoder.yudao.framework.common.util.object.BeanUtils.toBean(
+            AjDataSetSaveReqVO update = BeanUtils.toBean(
                     dataSetService.getDataSetDetail(id), AjDataSetSaveReqVO.class).setName("改名");
             dataSetService.updateDataSet(update);
             dataSetService.getDataSetDataPage("cache2", context("status", "A"));
@@ -4649,7 +4858,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             SecurityContextHolder.clearContext();
             dataSetService.getDataSetDataPage("cache5", context("status", "A"));
             dataSetService.getDataSetDataPage("cache5", context("status", "A"));
-
             // 断言：都不走缓存；匿名分享的结果也没有被登录用户的取数复用
             assertEquals(8, executedSql.size());
             assertEquals(0, dataSetResultCache.size());
@@ -4741,15 +4949,15 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：按匿名分享取数，请求带声明的参数、未声明的参数和分页参数
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("share1",
                     context("status", "A", "region", "east", "pageNo", "2", "pageSize", "5")));
-
             // 断言：只绑定声明的参数，未声明的按缺省（文本 "null"，同参数缺失）；分页照常生效（count + limit 5,5）
             assertEquals(2, executedSql.size());
             assertEquals(Arrays.asList("A", "null"), executedArgs.get(0));
             assertTrue(executedSql.get(1).endsWith("limit 5,5"), executedSql.get(1));
             assertEquals(Arrays.asList("A", "null"), executedArgs.get(1));
 
-            // 调用，并断言：管理后台（非分享）取数不受影响，仍接受请求里的参数
+            // 调用
             dataSetService.getDataSetDataPage("share1", context("status", "A", "region", "east"));
+            // 断言：管理后台（非分享）取数不受影响，仍接受请求里的参数
             assertEquals(Arrays.asList("A", "east"), executedArgs.get(2));
         }
 
@@ -4762,7 +4970,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("login6", context()));
-
             // 断言：只有完全由登录变量组成的引号写成 NULL；混写的登录变量、普通参数仍按原约定拼入文本 "null"
             assertEquals("select id from biz_order where owner = NULL and remark like ? and status = ?", executedSql.get(0));
             assertEquals(Arrays.asList("%null%", "null"), executedArgs.get(0));
@@ -4778,7 +4985,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("login7", context("status", "A"));
-
             // 断言：有值时按字符串绑定，同普通参数
             assertEquals("select id from biz_order where owner = ? and remark like ? and status = ?", executedSql.get(0));
             assertEquals(Arrays.asList("alice", "%爱丽丝%", "A"), executedArgs.get(0));
@@ -4795,12 +5001,11 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.testDataSet(reqVO);
-
             // 断言：测试预览与正式取数同一条路径
             assertEquals(Collections.singletonList(101L), executedArgs.get(0));
         }
 
-        // ========== PRO.04 分页 ==========
+        // PRO.04 分页
 
         @Test
         public void testPage_postgresql() {
@@ -4811,7 +5016,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：第 3 页、第 1 页
             assertEquals(12L, dataSetService.getDataSetDataPage("page1", context("status", "A", "pageNo", "3", "pageSize", "5")).getTotal());
             dataSetService.getDataSetDataPage("page1", context("status", "A", "pageNo", "1", "pageSize", "5"));
-
             // 断言：count 子查询；LIMIT ? OFFSET ? 先条数后偏移量，追加在模板的绑定值之后；行注释不吞掉分页
             assertEquals("select count(1) as count from (select id from biz_order where status = ? -- 注释\n) as gaeaExecute",
                     executedSql.get(0));
@@ -4830,7 +5034,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("page2", context("status", "A", "pageNo", "3", "pageSize", "4"));
-
             // 断言：表别名前不写 as；OFFSET ? ROWS FETCH NEXT ? ROWS ONLY 先偏移量后条数
             assertEquals("select count(1) as count from (select id from biz_order where status = ? order by id\n) gaeaExecute",
                     executedSql.get(0));
@@ -4853,7 +5056,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 assertEquals(12L, dataSetService.getDataSetDataPage(code,
                         context("status", "A", "pageNo", "3", "pageSize", "5")).getTotal(), source[0]);
                 dataSetService.getDataSetDataPage(code, context("status", "A", "pageNo", "1", "pageSize", "5"));
-
                 // 断言：同 PostgreSQL：count 子查询带 as；LIMIT ? OFFSET ? 先条数后偏移量，排在模板的绑定值之后
                 assertEquals("select count(1) as count from (select id from biz_order where status = ? order by id\n) as gaeaExecute",
                         executedSql.get(0), source[0]);
@@ -4876,7 +5078,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             assertEquals(12L, dataSetService.getDataSetDataPage("page_dm",
                     context("status", "A", "pageNo", "3", "pageSize", "5")).getTotal());
             dataSetService.getDataSetDataPage("page_dm", context("status", "A", "pageNo", "1", "pageSize", "5"));
-
             // 断言：同 Oracle 12c：表别名前不写 as；count 列不起别名（按第一列读取总数）；
             // OFFSET ? ROWS FETCH NEXT ? ROWS ONLY 先偏移量后条数，不多出行号列
             assertEquals("select count(1) from (select id from biz_order where status = ? order by id\n) gaeaExecute",
@@ -4906,7 +5107,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             assertEquals(12L, dataSetService.getDataSetDataPage("page4", context("status", "A", "pageNo", "3", "pageSize", "4")).getTotal());
-
             // 断言：count 列不起别名、表别名前不写 as；LIMIT ? OFFSET ? 追加在 ORDER BY 之后，先条数后偏移量
             assertEquals("select count(1) from (select id from biz_order where status = ? order by id\n) gaeaExecute",
                     executedSql.get(0));
@@ -4922,7 +5122,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("page5", context("pageNo", "1", "pageSize", "5"));
-
             // 断言：按 SAP HANA 分页；第 1 页只追加 LIMIT ?
             assertEquals("select count(1) from (select id from biz_order order by id\n) gaeaExecute", executedSql.get(0));
             assertEquals("select id from biz_order order by id\n LIMIT ?", executedSql.get(1));
@@ -4962,7 +5161,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 // 调用：第 3 页，每页 5 条
                 assertEquals(12L, dataSetService.getDataSetDataPage(code,
                         context("status", "A", "pageNo", "3", "pageSize", "5")).getTotal(), item[0]);
-
                 // 断言：count 与分页 SQL；分页的绑定值排在模板的绑定值之后
                 assertEquals(item[1], executedSql.get(0), item[0]);
                 assertEquals(Collections.singletonList("A"), executedArgs.get(0), item[0]);
@@ -4985,7 +5183,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             assertEquals(12L, dataSetService.getDataSetDataPage("page_hive",
                     context("minimum", "2", "name", "a", "pageNo", "1", "pageSize", "3")).getTotal());
             dataSetService.getDataSetDataPage("page_hive", context("minimum", "2", "name", "a", "pageNo", "3", "pageSize", "3"));
-
             // 断言：count 同 MySQL，包原查询（含派生表里的 ORDER BY），绑定值同原 SQL：数字按数字、字符串按字符串
             assertEquals("select count(1) as count from (" + bound + "\n) as gaeaExecute", executedSql.get(0));
             assertEquals(Arrays.asList(2L, "a"), executedArgs.get(0));
@@ -5012,9 +5209,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 // 调用，并断言异常：仍不支持分页，也不执行 count
                 assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage(code, context("pageNo", "1", "pageSize", "5")),
                         AJ_DATA_SET_PAGE_NOT_SUPPORTED);
+                // 断言
                 assertTrue(executedSql.isEmpty(), urls[i]);
-                // 调用，并断言：不分页时照常取数，SQL 原样执行
+
+                // 调用
                 dataSetService.getDataSetDataPage(code, context());
+                // 断言：不分页时照常取数，SQL 原样执行
                 assertEquals(Collections.singletonList("select id from biz_order"), executedSql, urls[i]);
             }
         }
@@ -5031,7 +5231,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：第 3 页，每页 4 条；in 列表两个元素
             assertEquals(12L, dataSetService.getDataSetDataPage("page6",
                     context("status", "A", "ids", Arrays.asList(2, "6"), "pageNo", "3", "pageSize", "4")).getTotal());
-
             // 断言：count 用 COUNT_BIG，子查询末尾加 OFFSET 0 ROWS（派生表里只有 ORDER BY 不合法），绑定值同原 SQL
             String bound = "select o.id, sum(o.amount) over (order by o.id) as total"
                     + " from (select top 50 id, amount, status from biz_order order by id desc) o"
@@ -5045,7 +5244,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：第 1 页，空列表
             dataSetService.getDataSetDataPage("page6",
                     context("status", "A", "ids", Collections.emptyList(), "pageNo", "1", "pageSize", "5"));
-
             // 断言：空列表为 in (NULL)，不占绑定值；第 1 页同样带 OFFSET ?（偏移量 0）
             String emptyBound = bound.replace("in (?, ?)", "in (NULL)");
             assertEquals("select count_big(1) as count from (" + emptyBound + "\nOFFSET 0 ROWS\n) as gaeaExecute", executedSql.get(2));
@@ -5070,7 +5268,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             for (String code : Arrays.asList("page8", "page9", "page10", "page11")) {
                 dataSetService.getDataSetDataPage(code, page);
             }
-
             // 断言：去掉末尾分号、保留之后的注释；绑定值不变
             String bound = "select id from biz_order where status = ? order by id -- 末尾注释";
             assertEquals("select count_big(1) as count from (" + bound + "\nOFFSET 0 ROWS\n) as gaeaExecute", executedSql.get(0));
@@ -5133,8 +5330,9 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             }
             assertEquals(Collections.emptyList(), executedSql);
 
-            // 调用，并断言：不分页时照常执行原 SQL
+            // 调用
             dataSetService.getDataSetDataPage("page7_0", context("status", "A"));
+            // 断言：不分页时照常执行原 SQL
             assertEquals(Collections.singletonList("select id from biz_order where status = ?"), executedSql);
         }
 
@@ -5151,7 +5349,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             for (String code : Arrays.asList("page12", "page13", "page14")) {
                 assertEquals(12L, dataSetService.getDataSetDataPage(code, page).getTotal());
             }
-
             // 断言：count 直接包原查询，不追加 OFFSET 0 ROWS；总数即 TOP 限定后的行数
             String bound = "select top (?) id, amount from biz_order where status = ? order by id desc";
             assertEquals("select count_big(1) as count from (" + bound + "\n) as gaeaExecute", executedSql.get(0));
@@ -5184,10 +5381,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用，并断言异常：分页前报错，不执行 count、不猜排序
             assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("page15",
                     context("pageNo", "1", "pageSize", "5")), AJ_DATA_SET_PAGE_ORDER_NOT_COLUMN);
+            // 断言
             assertEquals(Collections.emptyList(), executedSql);
 
-            // 调用，并断言：不分页时照常执行原 SQL
+            // 调用
             dataSetService.getDataSetDataPage("page15", context());
+            // 断言：不分页时照常执行原 SQL
             assertEquals(Collections.singletonList("select top 50 id from biz_order order by amount desc"), executedSql);
 
             // 调用，并断言异常：排序与结果列的表达式写法相同，但各自绑定参数（值可能不同），不当作同一列
@@ -5195,6 +5394,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             create(sqlReq("page16", "select top (3) id * ${displayScale} as item_id from biz_order order by id * ${sortScale} desc"));
             assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("page16",
                     context("displayScale", 1, "sortScale", -1, "pageNo", "1", "pageSize", "1")), AJ_DATA_SET_PAGE_ORDER_NOT_COLUMN);
+            // 断言
             assertEquals(Collections.emptyList(), executedSql);
         }
 
@@ -5228,10 +5428,13 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                 assertEquals(Collections.singletonList(AjJdbcManager.SQL_SERVER_CASE_INSENSITIVE_SQL), executedSql);
             }
 
-            // 调用，并断言：写法完全相同时直接对应，不查排序规则
+            // 准备参数
             executedSql.clear();
             create(sqlReq("page18", "select top (7) id as QA_ID from biz_order order by QA_ID"));
+
+            // 调用：写法完全相同时直接对应，不查排序规则
             dataSetService.getDataSetDataPage("page18", context("pageNo", "1", "pageSize", "3"));
+            // 断言
             assertFalse(executedSql.contains(AjJdbcManager.SQL_SERVER_CASE_INSENSITIVE_SQL));
         }
 
@@ -5274,7 +5477,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage("mongo1", context("status", 2, "pageNo", "2", "pageSize", "5"));
-
             // 断言：已保存的连接配置（去首尾空白）、查询配置原样交给执行器，参数保持类型、不写入登录用户变量；分页参数解析后传入；不经过 JDBC
             @SuppressWarnings("unchecked")
             ArgumentCaptor<Map<String, Object>> params = ArgumentCaptor.forClass(Map.class);
@@ -5307,7 +5509,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             dataSetService.getDataSetDataPage("redis1", context("month", "2026-11"));
-
             // 断言：已保存的连接配置按 Redis 的规则解析（库编号为空时为 0）；不带分页参数时 page 为 null
             verify(redisExecutor).query(argThat((AjRedisConnectionConfig config) -> "h".equals(config.getHost())
                             && config.getPort() == 6379 && config.getDatabase() == 0 && !config.getSsl()),
@@ -5315,7 +5516,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             verifyNoInteractions(jdbcManager, mongoExecutor);
         }
 
-        // ========== UP-F15 动态 SQL ==========
+        // UP-F15 动态 SQL
 
         @Test
         public void testDynamicSql_beforeTransformLoginRolesAndPostgresqlPage() {
@@ -5339,7 +5540,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用：第 2 页、每页 5 条
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage("dyn2", context("q", "b a", "pageNo", "2", "pageSize", "5"));
-
             // 断言：前置处理生成的列表按顺序重复；角色按服务端参数绑定；count 与当页同一段 SQL，分页的绑定值追加在后
             assertEquals(12L, result.getTotal());
             String body = "select id from biz_order where 1 = 1\nand (\n  name like ?\n or name like ?\n)\n"
@@ -5370,7 +5570,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用：匿名分享、管理后台各取一次，请求都带 region
             AjShareSecurityUtils.executeAsShare(() -> dataSetService.getDataSetDataPage("dyn3", context("status", "A", "region", "east")));
             dataSetService.getDataSetDataPage("dyn3", context("status", "A", "region", "east"));
-
             // 断言：匿名分享丢弃未声明的参数，region 的分支不保留；管理后台照常
             assertEquals("select id from biz_order where 1 = 1\nand status = ?\n", executedSql.get(0));
             assertEquals(Collections.singletonList("A"), executedArgs.get(0));
@@ -5387,14 +5586,12 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             // 调用，并断言异常：没有 --#end，不执行查询
             assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("dyn4", context("status", "A")),
                     AJ_DATA_SET_SQL_DYNAMIC_INVALID);
+            // 断言
             assertTrue(executedSql.isEmpty());
         }
 
     }
 
-    // ========== 真实 MySQL ==========
-
-    // DONE @AI：融合到 AjDataSetServiceImpl Test 里。不要单独；（原 AjDataSetServiceImplMysqlIntegrationTest，并入为本类的 @Nested MysqlIntegrationTest）
     /**
      * 真实 {@link AjJdbcManager} 连接真实 MySQL：
      * sql.read-only 拒绝写入、连接 autoCommit/readOnly 复原、max-rows 的 MySQL 分支（SQL_SELECT_LIMIT 复原）、MySQL 分页、
@@ -5479,8 +5676,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             }
         }
 
-        // ========== 只读 ==========
-
         @Test
         public void testWrite_defaultConfigCommitsLikeAj() throws SQLException {
             // 同源：默认不设只读，写入会提交
@@ -5489,7 +5684,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage("w_default", new HashMap<>());
-
             // 断言：写入已提交（13 行），连接归还后 autoCommit 复原、不是只读
             assertEquals(13, result.getList().get(0).getIntValue("cnt"));
             assertEquals(13, countRows());
@@ -5521,8 +5715,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             assertEquals(50, pool().getCreateCount(), "全程没有新建物理连接");
         }
 
-        // ========== 最大行数 ==========
-
         @Test
         public void testMaxRows_mysqlSelectLimitRestored() throws SQLException {
             // 准备参数：sql.max-rows 设为 3
@@ -5531,21 +5723,23 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             createDataSet("all_rows", "select id from aj_it_order order by id");
             createDataSet("three_rows", "select id from aj_it_order where id <= 3 order by id");
 
-            // 调用，并断言：超过上限抛异常，刚好 3 行正常返回
+            // 调用，并断言异常：超过上限抛异常，刚好 3 行正常返回
             assertServiceExceptionCode(() -> dataSetService.getDataSetDataPage("all_rows", new HashMap<>()), AJ_DATA_SOURCE_ROWS_EXCEED);
+            // 断言
             assertEquals(3, dataSetService.getDataSetDataPage("three_rows", new HashMap<>()).getList().size());
             // 驱动的 setMaxRows 通过 SQL_SELECT_LIMIT 实现：归还前已复原
             assertEquals(SELECT_LIMIT_DEFAULT, pooledSelectLimit());
 
-            // 调用，并断言
-            // 关闭限制后，同一个物理连接查询返回全部数据（未复原时只会返回 4 行）
+            // 准备参数：关闭限制后，同一个物理连接查询返回全部数据（未复原时只会返回 4 行）
             properties.getSql().setMaxRows(0);
-            assertEquals(12, dataSetService.getDataSetDataPage("all_rows", new HashMap<>()).getList().size());
+
+            // 调用
+            int size2 = dataSetService.getDataSetDataPage("all_rows", new HashMap<>()).getList().size();
+            // 断言
+            assertEquals(12, size2);
             // 连接池初始化时建立 50 个连接（同 AJ-Report 的 initial-size），之后没有新建；Druid 后进先出，顺序查询复用同一个物理连接
             assertEquals(50, pool().getCreateCount(), "全程没有新建物理连接");
         }
-
-        // ========== 分页 ==========
 
         @Test
         public void testPaging_mysql() {
@@ -5559,7 +5753,6 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
 
             // 调用
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage("paged", context);
-
             // 断言：满足条件共 8 行，当页 3 行
             assertEquals(8L, result.getTotal());
             List<JSONObject> rows = result.getList();
@@ -5581,6 +5774,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                             new AjDataSetSaveReqVO.Param().setName("pageNo").setSampleValue("2"),
                             new AjDataSetSaveReqVO.Param().setName("pageSize").setSampleValue("3")));
             Long id = dataSetService.createDataSet(reqVO);
+
             // 调用：导出数据集定义
             List<AjDataSetDefinitionBO> definitions = dataSetService.exportDataSetDefinitionList(Collections.singletonList("rt_paged"));
             AjDataSetDefinitionBO definition = definitions.get(0);
@@ -5590,6 +5784,7 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                     .map(AjDataSetDefinitionBO.Param::getName).collect(Collectors.toList()));
             assertFalse(definition.getDataSetParams().get(0).getRequired());
             assertEquals(3, definition.getDataSetParams().get(2).getSort());
+
             // 调用：删除原数据集，再导入导出的定义
             dataSetService.deleteDataSet(id);
 
@@ -5602,14 +5797,16 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
             context.put("status", "A");
             context.put("pageNo", 2);
             context.put("pageSize", 3);
-            // 调用，并断言：total 为 8，当页 id 为 5、7、8
+
+            // 调用
             PageResult<JSONObject> result = dataSetService.getDataSetDataPage("rt_paged", context);
+            // 断言：total 为 8，当页 id 为 5、7、8
             assertEquals(8L, result.getTotal());
             assertEquals(Arrays.asList(5, 7, 8), result.getList().stream().map(row -> row.getIntValue("id"))
                     .collect(Collectors.toList()));
         }
 
-        // ========== 参数绑定（UP-01） ==========
+        // 参数绑定（UP-01）
 
         @Test
         public void testBoundParams_mysql() throws SQLException {
@@ -5628,9 +5825,10 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                         + " where city_name ='${city_name}' group by create_time ;");
                 createDataSet("city_mix", "select id from aj_it_city where city_name like '%${k}%' or id in (${ids}) order by id limit ${n}");
 
-                // 调用，并断言：日期字符串绑定后，与原版文本替换的比较结果一致（12 日 0 点到 13 日 0 点之前）
+                // 调用
                 Map<String, Integer> sums = dataSetService.getDataSetDataPage("city_total", ctx("startTime", "2023-05-12", "endTime", "2023-05-13"))
                         .getList().stream().collect(Collectors.toMap(row -> row.getString("city_name"), row -> row.getIntValue("sum_nums")));
+                // 断言：日期字符串绑定后，与原版文本替换的比较结果一致（12 日 0 点到 13 日 0 点之前）
                 assertEquals(2, sums.size());
                 assertEquals(10, sums.get("北京"));
                 assertEquals(20, sums.get("上海"));
@@ -5665,16 +5863,22 @@ public class AjDataSetServiceImplTest extends BaseDbUnitTest {
                     new AjDataSetSaveReqVO.Param().setName("status").setSampleValue("")
                             .setValidationScript("function verification(data){ return data.sampleItem; }"));
 
-            // 调用，并断言：有值时按条件查询，值含引号也只是绑定值；没有值时查询全部
-            assertEquals(4, dataSetService.getDataSetDataPage("frag_doc", ctx("status", "B")).getList().size());
-            assertTrue(dataSetService.getDataSetDataPage("frag_doc", ctx("status", "B' or '1'='1")).getList().isEmpty());
-            assertEquals(12, dataSetService.getDataSetDataPage("frag_doc", ctx("status", "")).getList().size());
-            // 调用，并断言：未声明 sql 类型时，脚本返回的值只是绑定值
-            assertEquals(4, dataSetService.getDataSetDataPage("frag_plain", ctx("status", "B")).getList().size());
-            assertTrue(dataSetService.getDataSetDataPage("frag_plain", ctx("status", "'B' or 1=1")).getList().isEmpty());
-        }
+            // 调用：有值时按条件查询，值含引号也只是绑定值；没有值时查询全部
+            int size = dataSetService.getDataSetDataPage("frag_doc", ctx("status", "B")).getList().size();
+            boolean empty = dataSetService.getDataSetDataPage("frag_doc", ctx("status", "B' or '1'='1")).getList().isEmpty();
+            int size2 = dataSetService.getDataSetDataPage("frag_doc", ctx("status", "")).getList().size();
+            // 断言
+            assertEquals(4, size);
+            assertTrue(empty);
+            assertEquals(12, size2);
 
-        // ========== 工具方法 ==========
+            // 调用：未声明 sql 类型时，脚本返回的值只是绑定值
+            int size3 = dataSetService.getDataSetDataPage("frag_plain", ctx("status", "B")).getList().size();
+            boolean empty2 = dataSetService.getDataSetDataPage("frag_plain", ctx("status", "'B' or 1=1")).getList().isEmpty();
+            // 断言
+            assertEquals(4, size3);
+            assertTrue(empty2);
+        }
 
         private Map<String, Object> ctx(Object... keyValues) {
             Map<String, Object> map = new HashMap<>();

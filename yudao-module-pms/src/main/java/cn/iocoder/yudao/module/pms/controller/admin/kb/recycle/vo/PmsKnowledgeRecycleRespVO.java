@@ -15,7 +15,7 @@ public class PmsKnowledgeRecycleRespVO {
     @Schema(description = "知识库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long libraryId;
 
-    @Schema(description = "对象类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
+    @Schema(description = "对象类型，参见 PmsKnowledgeObjectTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     private Integer type;
 
     @Schema(description = "对象编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "2048")
@@ -24,7 +24,7 @@ public class PmsKnowledgeRecycleRespVO {
     @Schema(description = "对象名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "产品说明")
     private String name;
 
-    @Schema(description = "文件大小，单位：字节")
+    @Schema(description = "文件大小，单位：字节", example = "102400")
     private Long fileSize;
 
     @Schema(description = "删除人用户编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")

@@ -15,7 +15,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -33,7 +40,7 @@ public class ProductPropertyValueController {
     private ProductPropertyValueService productPropertyValueService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建属性值")
+    @Operation(summary = "新增属性值")
     @PreAuthorize("@ss.hasPermission('product:property:create')")
     public CommonResult<Long> createPropertyValue(@Valid @RequestBody ProductPropertyValueSaveReqVO createReqVO) {
         return success(productPropertyValueService.createPropertyValue(createReqVO));
@@ -57,7 +64,7 @@ public class ProductPropertyValueController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得属性值")
+    @Operation(summary = "查询属性值")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('product:property:query')")
     public CommonResult<ProductPropertyValueRespVO> getPropertyValue(@RequestParam("id") Long id) {
@@ -66,17 +73,17 @@ public class ProductPropertyValueController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得属性值分页")
+    @Operation(summary = "查询属性值分页")
     @PreAuthorize("@ss.hasPermission('product:property:query')")
-    public CommonResult<PageResult<ProductPropertyValueRespVO>> getPropertyValuePage(@Valid ProductPropertyValuePageReqVO pageVO) {
-        PageResult<ProductPropertyValueDO> pageResult = productPropertyValueService.getPropertyValuePage(pageVO);
+    public CommonResult<PageResult<ProductPropertyValueRespVO>> getPropertyValuePage(@Valid ProductPropertyValuePageReqVO pageReqVO) {
+        PageResult<ProductPropertyValueDO> pageResult = productPropertyValueService.getPropertyValuePage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, ProductPropertyValueRespVO.class));
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得属性值精简列表")
+    @Operation(summary = "查询属性值精简列表")
     @Parameter(name = "propertyId", description = "属性项编号", required = true, example = "1024")
-    public CommonResult<List<ProductPropertyValueRespVO>> getPropertyValueSimpleList(@RequestParam("propertyId") Long propertyId) {
+    public CommonResult<List<ProductPropertyValueRespVO>> getSimplePropertyValueList(@RequestParam("propertyId") Long propertyId) {
         List<ProductPropertyValueDO> list = productPropertyValueService.getPropertyValueListByPropertyIds(singleton(propertyId));
         return success(convertList(list, value -> new ProductPropertyValueRespVO() // 只返回 id、name 属性
                 .setId(value.getId()).setName(value.getName())));

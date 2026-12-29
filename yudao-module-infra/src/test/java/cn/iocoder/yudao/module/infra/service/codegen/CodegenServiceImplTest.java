@@ -14,6 +14,8 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.codegen.CodegenTableDO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.db.DataSourceConfigDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.codegen.CodegenColumnMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.codegen.CodegenTableMapper;
+import cn.iocoder.yudao.module.infra.enums.codegen.CodegenColumnHtmlTypeEnum;
+import cn.iocoder.yudao.module.infra.enums.codegen.CodegenColumnListConditionEnum;
 import cn.iocoder.yudao.module.infra.enums.codegen.CodegenFrontTypeEnum;
 import cn.iocoder.yudao.module.infra.enums.codegen.CodegenSceneEnum;
 import cn.iocoder.yudao.module.infra.enums.codegen.CodegenTemplateTypeEnum;
@@ -153,9 +155,8 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
     public void testUpdateCodegen_notExists() {
         // 准备参数
         CodegenUpdateReqVO updateReqVO = randomPojo(CodegenUpdateReqVO.class);
-        // mock 方法
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.updateCodegen(updateReqVO),
                 CODEGEN_TABLE_NOT_EXISTS);
     }
@@ -172,7 +173,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
                 o -> o.getTable().setId(table.getId())
                         .setTemplateType(CodegenTemplateTypeEnum.SUB.getType()));
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.updateCodegen(updateReqVO),
                 CODEGEN_MASTER_TABLE_NOT_EXISTS, updateReqVO.getTable().getMasterTableId());
     }
@@ -195,7 +196,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
                         .setTemplateType(CodegenTemplateTypeEnum.SUB.getType())
                         .setMasterTableId(masterTable.getId()));
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.updateCodegen(updateReqVO),
                 CODEGEN_SUB_COLUMN_NOT_EXISTS, updateReqVO.getTable().getSubJoinColumnId());
     }
@@ -242,16 +243,19 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         codegenColumnMapper.insert(parentColumn);
         CodegenColumnDO nameColumn = randomPojo(CodegenColumnDO.class, o -> o.setTableId(table.getId()));
         codegenColumnMapper.insert(nameColumn);
-        // 准备参数（moduleName 等带 @Pattern 的字段随机生成为 null，需显式设置）
+        // 准备参数（带 @Pattern、@InEnum 的字段随机生成为 null，需显式设置）
         CodegenUpdateReqVO updateReqVO = randomPojo(CodegenUpdateReqVO.class,
                 o -> o.getTable().setId(table.getId())
                         .setTemplateType(CodegenTemplateTypeEnum.TREE.getType())
                         .setScene(CodegenSceneEnum.ADMIN.getScene())
+                        .setFrontType(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType())
                         .setModuleName("infra").setBusinessName("category").setClassName("InfraCategory")
                         .setTreeParentColumnId(parentColumn.getId())
                         .setTreeNameColumnId(nameColumn.getId()));
         CodegenColumnSaveReqVO nameColumnVO = randomPojo(CodegenColumnSaveReqVO.class,
-                o -> o.setId(nameColumn.getId()).setTableId(table.getId()));
+                o -> o.setId(nameColumn.getId()).setTableId(table.getId())
+                        .setListOperationCondition(CodegenColumnListConditionEnum.LIKE.getCondition())
+                        .setHtmlType(CodegenColumnHtmlTypeEnum.INPUT.getType()));
         updateReqVO.setColumns(Collections.singletonList(nameColumnVO));
 
         // 调用
@@ -275,16 +279,21 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         codegenColumnMapper.insert(column01);
         CodegenColumnDO column02 = randomPojo(CodegenColumnDO.class, o -> o.setTableId(table.getId()));
         codegenColumnMapper.insert(column02);
-        // 准备参数
+        // 准备参数（带 @Pattern、@InEnum 的字段随机生成为 null，需显式设置）
         CodegenUpdateReqVO updateReqVO = randomPojo(CodegenUpdateReqVO.class,
                 o -> o.getTable().setId(table.getId())
                         .setTemplateType(CodegenTemplateTypeEnum.ONE.getType())
                         .setScene(CodegenSceneEnum.ADMIN.getScene())
+                        .setFrontType(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType())
                         .setModuleName("infra").setBusinessName("codegen").setClassName("CodegenTable"));
         CodegenColumnSaveReqVO columnVO01 = randomPojo(CodegenColumnSaveReqVO.class,
-                o -> o.setId(column01.getId()).setTableId(table.getId()));
+                o -> o.setId(column01.getId()).setTableId(table.getId())
+                        .setListOperationCondition(CodegenColumnListConditionEnum.LIKE.getCondition())
+                        .setHtmlType(CodegenColumnHtmlTypeEnum.INPUT.getType()));
         CodegenColumnSaveReqVO columnVO02 = randomPojo(CodegenColumnSaveReqVO.class,
-                o -> o.setId(column02.getId()).setTableId(table.getId()));
+                o -> o.setId(column02.getId()).setTableId(table.getId())
+                        .setListOperationCondition(CodegenColumnListConditionEnum.EQ.getCondition())
+                        .setHtmlType(CodegenColumnHtmlTypeEnum.SELECT.getType()));
         updateReqVO.setColumns(Arrays.asList(columnVO01, columnVO02));
 
         // 调用
@@ -495,6 +504,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testDeleteCodegen_notExists() {
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.deleteCodegen(randomLongId()),
                 CODEGEN_TABLE_NOT_EXISTS);
     }
@@ -518,7 +528,40 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testGetCodegenTableList() {
+    public void testDeleteCodegenList_success() {
+        // mock 数据
+        CodegenTableDO table01 = randomPojo(CodegenTableDO.class,
+                o -> o.setScene(CodegenSceneEnum.ADMIN.getScene()));
+        codegenTableMapper.insert(table01);
+        CodegenTableDO table02 = randomPojo(CodegenTableDO.class,
+                o -> o.setScene(CodegenSceneEnum.ADMIN.getScene()));
+        codegenTableMapper.insert(table02);
+        CodegenColumnDO column01 = randomPojo(CodegenColumnDO.class, o -> o.setTableId(table01.getId()));
+        codegenColumnMapper.insert(column01);
+        CodegenColumnDO column02 = randomPojo(CodegenColumnDO.class, o -> o.setTableId(table02.getId()));
+        codegenColumnMapper.insert(column02);
+        // mock 数据（不在删除范围内的表和字段）
+        CodegenTableDO table03 = randomPojo(CodegenTableDO.class,
+                o -> o.setScene(CodegenSceneEnum.ADMIN.getScene()));
+        codegenTableMapper.insert(table03);
+        CodegenColumnDO column03 = randomPojo(CodegenColumnDO.class, o -> o.setTableId(table03.getId()));
+        codegenColumnMapper.insert(column03);
+        // 准备参数
+        List<Long> tableIds = Arrays.asList(table01.getId(), table02.getId());
+
+        // 调用
+        codegenService.deleteCodegenList(tableIds);
+        // 断言
+        assertNull(codegenTableMapper.selectById(table01.getId()));
+        assertNull(codegenTableMapper.selectById(table02.getId()));
+        assertNotNull(codegenTableMapper.selectById(table03.getId()));
+        List<CodegenColumnDO> columns = codegenColumnMapper.selectList();
+        assertEquals(1, columns.size());
+        assertPojoEquals(column03, columns.get(0));
+    }
+
+    @Test
+    public void testGetCodegenTableListByDataSourceConfigId() {
         // mock 数据
         CodegenTableDO table01 = randomPojo(CodegenTableDO.class,
                 o -> o.setScene(CodegenSceneEnum.ADMIN.getScene()));
@@ -530,7 +573,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         Long dataSourceConfigId = table01.getDataSourceConfigId();
 
         // 调用
-        List<CodegenTableDO> result = codegenService.getCodegenTableList(dataSourceConfigId);
+        List<CodegenTableDO> result = codegenService.getCodegenTableListByDataSourceConfigId(dataSourceConfigId);
         // 断言
         assertEquals(1, result.size());
         assertPojoEquals(table01, result.get(0));
@@ -553,7 +596,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         // 测试 className 不匹配
         codegenTableMapper.insert(cloneIgnoreId(tableDO, o -> o.setClassName(randomString())));
         // 测试 createTime 不匹配
-        codegenTableMapper.insert(cloneIgnoreId(tableDO, logDO -> logDO.setCreateTime(buildTime(2021, 4, 10))));
+        codegenTableMapper.insert(cloneIgnoreId(tableDO, o -> o.setCreateTime(buildTime(2021, 4, 10))));
         // 准备参数
         CodegenTablePageReqVO reqVO = new CodegenTablePageReqVO();
         reqVO.setTableName("yunai");
@@ -563,7 +606,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<CodegenTableDO> pageResult = codegenService.getCodegenTablePage(reqVO);
-        // 断言，只查到了一条符合条件的
+        // 断言：只查到了一条符合条件的
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(tableDO, pageResult.getList().get(0));
@@ -602,6 +645,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGenerateCodes_tableNotExists() {
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.generateCodes(randomLongId()),
                 CODEGEN_TABLE_NOT_EXISTS);
     }
@@ -616,7 +660,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long tableId = table.getId();
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.generateCodes(tableId),
                 CODEGEN_COLUMN_NOT_EXISTS);
     }
@@ -634,7 +678,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long tableId = table.getId();
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.generateCodes(tableId),
                 CODEGEN_MASTER_GENERATION_FAIL_NO_SUB_TABLE);
     }
@@ -658,7 +702,7 @@ public class CodegenServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long tableId = table.getId();
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> codegenService.generateCodes(tableId),
                 CODEGEN_SUB_COLUMN_NOT_EXISTS, subTable.getId());
     }

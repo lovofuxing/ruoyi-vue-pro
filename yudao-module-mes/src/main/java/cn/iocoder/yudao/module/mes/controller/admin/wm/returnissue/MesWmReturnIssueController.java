@@ -25,7 +25,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -50,14 +57,14 @@ public class MesWmReturnIssueController {
     private MesProWorkOrderService workOrderService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建生产退料单")
+    @Operation(summary = "新增生产退料单")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-issue:create')")
     public CommonResult<Long> createReturnIssue(@Valid @RequestBody MesWmReturnIssueSaveReqVO createReqVO) {
         return success(issueService.createReturnIssue(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改生产退料单")
+    @Operation(summary = "更新生产退料单")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-issue:update')")
     public CommonResult<Boolean> updateReturnIssue(@Valid @RequestBody MesWmReturnIssueSaveReqVO updateReqVO) {
         issueService.updateReturnIssue(updateReqVO);
@@ -74,7 +81,7 @@ public class MesWmReturnIssueController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得生产退料单")
+    @Operation(summary = "查询生产退料单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-issue:query')")
     public CommonResult<MesWmReturnIssueRespVO> getReturnIssue(@RequestParam("id") Long id) {
@@ -86,7 +93,7 @@ public class MesWmReturnIssueController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得生产退料单分页")
+    @Operation(summary = "查询生产退料单分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-issue:query')")
     public CommonResult<PageResult<MesWmReturnIssueRespVO>> getReturnIssuePage(
             @Valid MesWmReturnIssuePageReqVO pageReqVO) {
@@ -142,7 +149,7 @@ public class MesWmReturnIssueController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmReturnIssueRespVO> buildRespVOList(List<MesWmReturnIssueDO> list) {
         if (CollUtil.isEmpty(list)) {

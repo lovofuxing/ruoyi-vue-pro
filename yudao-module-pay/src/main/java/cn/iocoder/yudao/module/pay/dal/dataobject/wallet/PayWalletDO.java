@@ -27,13 +27,13 @@ public class PayWalletDO extends BaseDO {
      * 用户 id
      *
      * 关联 MemberUserDO 的 id 编号
-     * 关联 AdminUserDO 的 id 编号
+     * 关联 {@link cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO#getId()}
      */
     private Long userId;
     /**
      * 用户类型, 预留 多商户转帐可能需要用到
      *
-     * 关联 {@link UserTypeEnum}
+     * 枚举 {@link UserTypeEnum}
      */
     private Integer userType;
 

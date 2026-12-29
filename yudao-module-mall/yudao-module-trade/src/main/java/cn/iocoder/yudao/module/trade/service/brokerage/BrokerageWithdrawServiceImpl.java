@@ -28,6 +28,7 @@ import cn.iocoder.yudao.module.trade.enums.brokerage.BrokerageWithdrawTypeEnum;
 import cn.iocoder.yudao.module.trade.framework.order.config.TradeOrderProperties;
 import cn.iocoder.yudao.module.trade.service.brokerage.bo.BrokerageWithdrawSummaryRespBO;
 import cn.iocoder.yudao.module.trade.service.config.TradeConfigService;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Objects;
 import jakarta.annotation.Resource;
 import jakarta.validation.Validator;
@@ -73,7 +74,6 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
 
     @Resource
     private Validator validator;
-
     @Resource
     private TradeOrderProperties tradeOrderProperties;
 
@@ -82,7 +82,7 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
     public void auditBrokerageWithdraw(Long id, BrokerageWithdrawStatusEnum status, String auditReason, String userIp) {
         // 1.1 校验存在
         BrokerageWithdrawDO withdraw = validateBrokerageWithdrawExists(id);
-        // 1.2 特殊：【重新转账】如果是提现失败，并且状态是审核中，那么更新状态为审核中，并且清空 transferErrorMsg
+        // 1.2 特殊：【重新转账】如果是提现失败，先将状态改回审核中，并且清空 transferErrorMsg
         if (BrokerageWithdrawStatusEnum.WITHDRAW_FAIL.getStatus().equals(withdraw.getStatus())) {
             int updateCount = brokerageWithdrawMapper.updateByIdAndStatus(id, withdraw.getStatus(),
                     new BrokerageWithdrawDO().setStatus(BrokerageWithdrawStatusEnum.AUDITING.getStatus()).setTransferErrorMsg(""));
@@ -91,7 +91,7 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
             }
             withdraw.setStatus(BrokerageWithdrawStatusEnum.AUDITING.getStatus()).setTransferErrorMsg("");
         }
-        // 1.2 校验状态为审核中
+        // 1.3 校验状态为审核中
         if (ObjectUtil.notEqual(BrokerageWithdrawStatusEnum.AUDITING.getStatus(), withdraw.getStatus())) {
             throw exception(BROKERAGE_WITHDRAW_STATUS_NOT_AUDITING);
         }
@@ -115,6 +115,11 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
         }
     }
 
+    /**
+     * 佣金提现审核通过后的处理：API 方式发起转账，非 API 方式直接标记为提现成功
+     *
+     * @param withdraw 佣金提现
+     */
     private void auditBrokerageWithdrawSuccess(BrokerageWithdrawDO withdraw) {
         // 情况一：通过 API 转账
         if (BrokerageWithdrawTypeEnum.isApi(withdraw.getType())) {
@@ -127,6 +132,11 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
                 new BrokerageWithdrawDO().setStatus(BrokerageWithdrawStatusEnum.WITHDRAW_SUCCESS.getStatus()));
     }
 
+    /**
+     * 发起佣金提现的转账，并记录转账单编号
+     *
+     * @param withdraw 佣金提现
+     */
     private void createPayTransfer(BrokerageWithdrawDO withdraw) {
         // 1.1 获取基础信息
         String userAccount = withdraw.getUserAccount();
@@ -162,7 +172,14 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
                 .setPayTransferId(transferRespDTO.getId()).setTransferChannelCode(channelCode));
     }
 
-    private BrokerageWithdrawDO validateBrokerageWithdrawExists(Long id) {
+    /**
+     * 校验佣金提现是否存在
+     *
+     * @param id 提现编号
+     * @return 佣金提现
+     */
+    @VisibleForTesting
+    BrokerageWithdrawDO validateBrokerageWithdrawExists(Long id) {
         BrokerageWithdrawDO withdraw = brokerageWithdrawMapper.selectById(id);
         if (withdraw == null) {
             throw exception(BROKERAGE_WITHDRAW_NOT_EXISTS);
@@ -224,7 +241,8 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
      * @param withdrawPrice 提现金额
      * @return 分销配置
      */
-    private TradeConfigDO validateWithdrawPrice(Integer withdrawPrice) {
+    @VisibleForTesting
+    TradeConfigDO validateWithdrawPrice(Integer withdrawPrice) {
         TradeConfigDO tradeConfig = tradeConfigService.getTradeConfig();
         if (tradeConfig.getBrokerageWithdrawMinPrice() != null && withdrawPrice < tradeConfig.getBrokerageWithdrawMinPrice()) {
             throw exception(BROKERAGE_WITHDRAW_MIN_PRICE, MoneyUtils.fenToYuanStr(tradeConfig.getBrokerageWithdrawMinPrice()));
@@ -273,7 +291,15 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
                         .setTransferErrorMsg(payTransfer.getChannelErrorMsg()));
     }
 
-    private PayTransferRespDTO validateBrokerageTransferStatusCanUpdate(BrokerageWithdrawDO withdraw, Long payTransferId) {
+    /**
+     * 校验转账单可用于更新佣金提现状态
+     *
+     * @param withdraw      佣金提现
+     * @param payTransferId 转账单编号
+     * @return 转账单
+     */
+    @VisibleForTesting
+    PayTransferRespDTO validateBrokerageTransferStatusCanUpdate(BrokerageWithdrawDO withdraw, Long payTransferId) {
         // 1. 校验转账单是否存在
         PayTransferRespDTO payTransfer = payTransferApi.getTransfer(payTransferId);
         if (payTransfer == null) {
@@ -283,26 +309,26 @@ public class BrokerageWithdrawServiceImpl implements BrokerageWithdrawService {
 
         // 2.1 校验转账单已成功或关闭
         if (!PayTransferStatusEnum.isSuccessOrClosed(payTransfer.getStatus())) {
-            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 未结束，请进行处理！payTransfer 数据是：{}]",
+            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 未结束，请进行处理！payTransfer 数据({})]",
                     withdraw.getId(), payTransferId, JsonUtils.toJsonString(payTransfer));
             throw exception(BROKERAGE_WITHDRAW_UPDATE_STATUS_FAIL_PAY_TRANSFER_STATUS_NOT_SUCCESS_OR_CLOSED);
         }
         // 2.2 校验转账金额一致
         Integer expectedTransferPrice = withdraw.getPrice() - withdraw.getFeePrice(); // 转账金额 = 提现金额 - 手续费
         if (ObjectUtil.notEqual(payTransfer.getPrice(), expectedTransferPrice)) {
-            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 转账金额不匹配，请进行处理！withdraw 数据是：{}，payTransfer 数据是：{}，期望转账金额：{}]",
+            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 转账金额不匹配，请进行处理！withdraw 数据({}) payTransfer 数据({}) 期望转账金额({})]",
                     withdraw.getId(), payTransferId, JsonUtils.toJsonString(withdraw), JsonUtils.toJsonString(payTransfer), expectedTransferPrice);
             throw exception(BROKERAGE_WITHDRAW_UPDATE_STATUS_FAIL_PAY_PRICE_NOT_MATCH);
         }
         // 2.3 校验转账订单匹配
         if (ObjectUtil.notEqual(payTransfer.getMerchantTransferId(), withdraw.getId().toString())) {
-            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) 转账单不匹配({})，请进行处理！payTransfer 数据是：{}]",
+            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) 转账单不匹配({})，请进行处理！payTransfer 数据({})]",
                     withdraw.getId(), payTransferId, JsonUtils.toJsonString(payTransfer));
             throw exception(BROKERAGE_WITHDRAW_UPDATE_STATUS_FAIL_PAY_MERCHANT_EXISTS);
         }
         // 2.4 校验转账渠道一致
         if (ObjectUtil.notEqual(payTransfer.getChannelCode(), withdraw.getTransferChannelCode())) {
-            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 转账渠道不匹配，请进行处理！withdraw 数据是：{}，payTransfer 数据是：{}]",
+            log.error("[validateBrokerageTransferStatusCanUpdate][withdraw({}) payTransfer({}) 转账渠道不匹配，请进行处理！withdraw 数据({}) payTransfer 数据({})]",
                     withdraw.getId(), payTransferId, JsonUtils.toJsonString(withdraw), JsonUtils.toJsonString(payTransfer));
             throw exception(BROKERAGE_WITHDRAW_UPDATE_STATUS_FAIL_PAY_CHANNEL_NOT_MATCH);
         }

@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.system.api.permission.RoleApi;
 import cn.iocoder.yudao.module.system.api.permission.dto.RoleRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -31,7 +32,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -67,7 +74,6 @@ public class AjReportServiceImpl implements AjReportService {
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private AjShareService shareService;
-
     @Resource
     private SecurityFrameworkService securityFrameworkService;
 
@@ -131,7 +137,7 @@ public class AjReportServiceImpl implements AjReportService {
         }
 
         // 2. 更新：版本号不一致时不更新
-        if (reportMapper.updateByIdAndVersion(updateObj, oldReport.getId(), types, updateReqVO.getVersion()) == 0) {
+        if (reportMapper.updateByIdAndTypesAndVersion(oldReport.getId(), types, updateReqVO.getVersion(), updateObj) == 0) {
             throw buildUpdateFailedException(oldReport.getId(), types);
         }
 
@@ -145,7 +151,7 @@ public class AjReportServiceImpl implements AjReportService {
             success = AJ_REPORT_DELETE_SUCCESS)
     public void deleteReport(Long id, Collection<String> types) {
         // 1. 校验存在、在可见范围内
-        // TODO DONE @AI：不加锁；改为普通的元数据查询。并发删除同一张报表时，后到的一方在 2.2 影响 0 行，按不存在报错并回滚
+        //    不加锁：并发删除同一张报表时，后到的一方在 2.2 影响 0 行，按不存在报错并回滚
         AjReportDO report = validateReportExists(id, types);
         validateReportReadable(report);
 
@@ -197,7 +203,15 @@ public class AjReportServiceImpl implements AjReportService {
         return copy.getId();
     }
 
-    private AjReportDO validateReportExists(Long id, Collection<String> types) {
+    /**
+     * 校验报表存在且类型在给定范围内；返回的记录不含模板内容
+     *
+     * @param id 报表编号，为空时按不存在处理
+     * @param types 允许的报表类型
+     * @return 报表
+     */
+    @VisibleForTesting
+    AjReportDO validateReportExists(Long id, Collection<String> types) {
         AjReportDO report = id == null ? null : reportMapper.selectMetaById(id, types);
         if (report == null) {
             throw exception(AJ_REPORT_NOT_EXISTS);
@@ -208,7 +222,8 @@ public class AjReportServiceImpl implements AjReportService {
     /**
      * 校验编码在同租户未删除的报表、打印模板里唯一；并发创建同编码时由数据库唯一索引拦下
      */
-    private void validateReportCodeUnique(String reportCode) {
+    @VisibleForTesting
+    void validateReportCodeUnique(String reportCode) {
         if (reportMapper.selectMetaByCode(reportCode) != null) {
             throw exception(AJ_REPORT_CODE_DUPLICATE);
         }
@@ -257,16 +272,16 @@ public class AjReportServiceImpl implements AjReportService {
         }
         // 2. 更新：版本号一致才保存并加一，与修改基本信息共用同一个版本号
         List<String> types = Collections.singletonList(type);
-        if (reportMapper.updateByIdAndVersion(updateObj, id, types, version) == 0) {
+        if (reportMapper.updateByIdAndTypesAndVersion(id, types, version, updateObj) == 0) {
             throw buildUpdateFailedException(id, types);
         }
         return version + 1;
     }
 
     @Override
-    public void increaseDownloadCount(String reportCode) {
+    public void updateReportDownloadCountIncr(String reportCode) {
         // 大屏导出时调用：只对大屏计数，报表不存在时忽略，不动版本号
-        reportMapper.updateDownloadCountIncr(reportCode, AjReportTypeEnum.SCREEN_TYPES);
+        reportMapper.updateDownloadCountIncrByCodeAndTypes(reportCode, AjReportTypeEnum.SCREEN_TYPES);
     }
 
     // ========== 可见范围 ==========
@@ -322,6 +337,12 @@ public class AjReportServiceImpl implements AjReportService {
                 Arrays.asList(RoleCodeEnum.SUPER_ADMIN.getCode(), RoleCodeEnum.TENANT_ADMIN.getCode()));
     }
 
+    /**
+     * 请求是否提交了可见范围：范围值、用户名单、角色名单任一项不为 null 即算提交
+     *
+     * @param reqVO 保存请求
+     * @return 是否提交
+     */
     private static boolean hasViewScope(AjReportSaveReqVO reqVO) {
         return ObjUtil.isNotNull(reqVO.getViewScope()) || reqVO.getViewUserIds() != null || reqVO.getViewRoleIds() != null;
     }
@@ -358,7 +379,8 @@ public class AjReportServiceImpl implements AjReportService {
     /**
      * 校验名单里的用户、角色存在且属于当前租户
      */
-    private void validateViewScopeIds(AjReportDO report) {
+    @VisibleForTesting
+    void validateViewScopeIds(AjReportDO report) {
         if (CollUtil.isNotEmpty(report.getViewUserIds())) {
             adminUserApi.validateUserList(report.getViewUserIds());
         }

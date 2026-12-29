@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.im.controller.admin.rtc;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.module.im.controller.admin.rtc.vo.ImRtcCallCreateReqVO;
@@ -18,10 +19,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -39,7 +44,7 @@ public class ImRtcCallController {
     private ImProperties imProperties;
 
     @PostMapping("/create")
-    @Operation(summary = "创建新通话；按 conversationType 区分私聊 / 群聊")
+    @Operation(summary = "发起通话")
     public CommonResult<ImRtcCallRespVO> createCall(@Valid @RequestBody ImRtcCallCreateReqVO reqVO) {
         Long userId = getLoginUserId();
         ImRtcCallDO call = rtcCallService.createCall(userId, reqVO);
@@ -47,14 +52,14 @@ public class ImRtcCallController {
     }
 
     @PostMapping("/invite")
-    @Operation(summary = "通话中追加邀请；仅群通话可用")
+    @Operation(summary = "追加邀请通话成员（仅群通话）")
     public CommonResult<Boolean> inviteCall(@Valid @RequestBody ImRtcCallInviteReqVO reqVO) {
         rtcCallService.inviteCall(getLoginUserId(), reqVO);
         return success(true);
     }
 
     @PostMapping("/join")
-    @Operation(summary = "加入已有群通话；用于胶囊条「加入」按钮")
+    @Operation(summary = "加入群通话")
     @Parameter(name = "room", description = "业务通话编号", required = true, example = "f47ac10b58cc4372a567")
     public CommonResult<ImRtcCallRespVO> joinCall(@RequestParam("room") String room) {
         Long userId = getLoginUserId();
@@ -78,7 +83,7 @@ public class ImRtcCallController {
     }
 
     @PostMapping("/cancel")
-    @Operation(summary = "取消邀请；主叫接通前调用")
+    @Operation(summary = "取消通话（仅主叫，接通前）")
     @Parameter(name = "room", description = "业务通话编号", required = true, example = "f47ac10b58cc4372a567")
     public CommonResult<Boolean> cancel(@RequestParam("room") String room) {
         rtcCallService.cancelCall(getLoginUserId(), room);
@@ -86,7 +91,7 @@ public class ImRtcCallController {
     }
 
     @PostMapping("/leave")
-    @Operation(summary = "离开通话；接通后调用")
+    @Operation(summary = "离开通话")
     @Parameter(name = "room", description = "业务通话编号", required = true, example = "f47ac10b58cc4372a567")
     public CommonResult<Boolean> leave(@RequestParam("room") String room) {
         rtcCallService.leaveCall(getLoginUserId(), room);
@@ -94,7 +99,7 @@ public class ImRtcCallController {
     }
 
     @PostMapping("/no-answer-call-check")
-    @Operation(summary = "前端 RUNNING 端 timer 兜底；触发后端立即扫描该 room 的振铃超时（接口静默）")
+    @Operation(summary = "检查通话振铃超时")
     @Parameter(name = "room", description = "业务通话编号", required = true, example = "f47ac10b58cc4372a567")
     public CommonResult<Boolean> noAnswerCallCheck(@RequestParam("room") String room) {
         rtcCallService.noAnswerCallCheck(getLoginUserId(), room);
@@ -102,7 +107,7 @@ public class ImRtcCallController {
     }
 
     @GetMapping("/get-active-call")
-    @Operation(summary = "查询当前进行中的通话；用于群聊顶部「N 人正在通话」胶囊条")
+    @Operation(summary = "查询群进行中的通话")
     @Parameter(name = "groupId", description = "群编号", required = true, example = "2048")
     public CommonResult<ImRtcGroupCallRespVO> getActiveCall(@RequestParam("groupId") Long groupId) {
         ImRtcCallDO call = rtcCallService.getActiveCall(getLoginUserId(), groupId);
@@ -112,7 +117,7 @@ public class ImRtcCallController {
     // ========== VO 拼装 ==========
 
     /**
-     * 拼装 invite / join / accept / refresh-token 的响应 VO；含 token + 参与者分桶
+     * 拼装 create / join / accept 的响应 VO；含 token + 参与者分桶
      *
      * @param call   通话主表
      * @param userId 当前用户编号；token 按该用户签发
@@ -140,7 +145,7 @@ public class ImRtcCallController {
      * 拼装 get-active-call 的响应 VO
      *
      * @param call 通话主表
-     * @return 响应 VO：只用于群聊胶囊条，不含 token
+     * @return 响应 VO：不含 token；call 为空返回 null
      */
     private ImRtcGroupCallRespVO buildGroupActiveRespVO(ImRtcCallDO call) {
         if (call == null) {
@@ -163,7 +168,7 @@ public class ImRtcCallController {
     private static Set<Long> filterUserIds(List<ImRtcParticipantDO> participants,
                                            ImRtcParticipantStatusEnum status) {
         return CollectionUtils.convertLinkedSet(participants, ImRtcParticipantDO::getUserId,
-                participant -> Objects.equals(participant.getStatus(), status.getStatus()));
+                participant -> ObjUtil.equals(participant.getStatus(), status.getStatus()));
     }
 
 }

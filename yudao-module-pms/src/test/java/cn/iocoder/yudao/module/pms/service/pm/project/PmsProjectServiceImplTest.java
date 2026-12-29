@@ -87,7 +87,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long projectId = projectService.createProject(reqVO, userId);
-
         // 断言
         PmsProjectDO project = projectMapper.selectById(projectId);
         assertNotNull(project);
@@ -127,7 +126,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsProjectDO> pageResult = projectService.getProjectPage(reqVO, userId);
-
         // 断言
         assertEquals(1, pageResult.getTotal());
         assertEquals(openProject.getId(), CollUtil.getFirst(pageResult.getList()).getId());
@@ -153,7 +151,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<PmsProjectDO> pageResult = projectService.getProjectPage(reqVO, userId);
-
         // 断言：创建时间按升序，旧项目在前
         assertEquals(Arrays.asList(oldProject.getId(), newProject.getId()),
                 convertList(pageResult.getList(), PmsProjectDO::getId));
@@ -177,7 +174,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<PmsProjectDO> projects = projectService.getFavoriteProjectList(userId);
-
         // 断言
         assertEquals(1, projects.size());
         assertEquals(favoriteProject.getId(), CollUtil.getFirst(projects).getId());
@@ -195,7 +191,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectService.archiveProject(project.getId(), userId);
-
         // 断言
         PmsProjectDO archivedProject = projectMapper.selectById(project.getId());
         assertEquals(PmsProjectStatusEnum.ARCHIVED.getStatus(), archivedProject.getStatus());
@@ -215,7 +210,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectService.recycleProject(project.getId(), userId);
-
         // 断言
         PmsProjectDO recycledProject = projectMapper.selectById(project.getId());
         assertEquals(PmsProjectStatusEnum.RECYCLED.getStatus(), recycledProject.getStatus());
@@ -237,7 +231,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectService.restoreProject(project.getId(), userId);
-
         // 断言
         PmsProjectDO restoredProject = projectMapper.selectById(project.getId());
         assertEquals(PmsProjectStatusEnum.ACTIVE.getStatus(), restoredProject.getStatus());
@@ -246,7 +239,7 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testDeleteProject_success() {
+    public void testDeleteProjectPermanently_success() {
         // mock 数据
         Long userId = randomLongId();
         PmsProjectDO project = randomProjectDO(PmsProjectStatusEnum.RECYCLED.getStatus());
@@ -255,8 +248,7 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
         when(projectMemberService.hasProjectOwnerPermission(project.getId(), userId)).thenReturn(true);
 
         // 调用
-        projectService.deleteProject(project.getId(), userId);
-
+        projectService.deleteProjectPermanently(project.getId(), userId);
         // 断言
         assertNull(projectMapper.selectById(project.getId()));
         verify(workItemWorkLogService).deleteWorkItemWorkLogListByProjectId(project.getId());
@@ -266,17 +258,17 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testDeleteProject_projectNotExists() {
+    public void testDeleteProjectPermanently_projectNotExists() {
         // 准备参数
         Long projectId = randomLongId();
         Long userId = randomLongId();
 
         // 调用，并断言异常
-        assertServiceException(() -> projectService.deleteProject(projectId, userId), PROJECT_NOT_EXISTS);
+        assertServiceException(() -> projectService.deleteProjectPermanently(projectId, userId), PROJECT_NOT_EXISTS);
     }
 
     @Test
-    public void testDeleteProject_statusInvalid() {
+    public void testDeleteProjectPermanently_statusInvalid() {
         // mock 数据
         Long userId = randomLongId();
         PmsProjectDO project = randomProjectDO(PmsProjectStatusEnum.ACTIVE.getStatus());
@@ -285,11 +277,11 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
         when(projectMemberService.hasProjectOwnerPermission(project.getId(), userId)).thenReturn(true);
 
         // 调用，并断言异常
-        assertServiceException(() -> projectService.deleteProject(project.getId(), userId), PROJECT_STATUS_INVALID);
+        assertServiceException(() -> projectService.deleteProjectPermanently(project.getId(), userId), PROJECT_STATUS_INVALID);
     }
 
     @Test
-    public void testDeleteProject_ownerRequired() {
+    public void testDeleteProjectPermanently_ownerRequired() {
         // mock 数据
         Long userId = randomLongId();
         PmsProjectDO project = randomProjectDO(PmsProjectStatusEnum.RECYCLED.getStatus());
@@ -298,7 +290,7 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
         when(projectMemberService.hasProjectOwnerPermission(project.getId(), userId)).thenReturn(false);
 
         // 调用，并断言异常
-        assertServiceException(() -> projectService.deleteProject(project.getId(), userId), PROJECT_OWNER_REQUIRED);
+        assertServiceException(() -> projectService.deleteProjectPermanently(project.getId(), userId), PROJECT_OWNER_REQUIRED);
     }
 
     @Test
@@ -318,7 +310,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PmsProjectOverviewRespVO overview = projectService.getProjectOverview(projectId, userId);
-
         // 断言
         assertEquals(3L, overview.getTotalCount());
         assertEquals(1L, overview.getPendingCount());
@@ -403,8 +394,6 @@ public class PmsProjectServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, pageResult.getTotal());
         assertEquals(managedProject.getId(), pageResult.getList().get(0).getId());
     }
-
-    // ========== 随机对象 ==========
 
     private static PmsProjectSaveReqVO randomProjectSaveReqVO() {
         LocalDateTime startTime = LocalDateTime.now().plusDays(1);

@@ -90,7 +90,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
 
         // 调用
         Long permissionId = permissionService.createDefaultContentPermission(libraryId, userId);
-
         // 断言
         PmsKnowledgeContentPermissionDO permission = permissionMapper.selectById(permissionId);
         assertNotNull(permission);
@@ -122,7 +121,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
 
         // 调用
         Integer level = permissionService.getCurrentUserContentPermissionLevel(permission.getId(), libraryId, userId);
-
         // 断言
         assertEquals(PmsKnowledgeContentLevelEnum.PREVIEW.getLevel(), level);
     }
@@ -148,7 +146,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
         Set<Long> memberUserIds = new LinkedHashSet<>();
         permissionService.getContentPermissionMemberList(permission.getId(), userId)
                 .forEach(member -> memberUserIds.add(member.getUserId()));
-
         // 断言
         assertEquals(Collections.singleton(collaboratorUserId), memberUserIds);
         verify(libraryMemberService).validateLibraryReadable(libraryId, userId);
@@ -169,7 +166,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
 
         // 调用
         Integer level = permissionService.getCurrentUserContentPermissionLevel(permission.getId(), libraryId, userId);
-
         // 断言
         assertNull(level);
     }
@@ -229,7 +225,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
         // 调用
         Set<Long> permissionIds = permissionService.getReadableContentPermissionIdSet(
                 Arrays.asList(adminLibraryId, collaboratorLibraryId, deniedLibraryId), userId);
-
         // 断言
         assertEquals(new LinkedHashSet<>(Arrays.asList(adminPermission.getId(), collaboratorPermission.getId())),
                 permissionIds);
@@ -287,6 +282,7 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
                 permissionId, libraryId, previewUserId), KNOWLEDGE_CONTENT_WRITE_ACCESS_DENIED);
         assertServiceException(() -> permissionService.validateContentPermissionDeletable(
                 permissionId, libraryId, previewUserId), KNOWLEDGE_CONTENT_DELETE_ACCESS_DENIED);
+
         // 调用，并断言异常：私有内容的公开级别不生效，不是协作者的用户不能读取
         assertServiceException(() -> permissionService.validateContentPermissionReadable(
                 permissionId, libraryId, otherUserId), KNOWLEDGE_CONTENT_ACCESS_DENIED);
@@ -445,8 +441,6 @@ public class PmsKnowledgeContentPermissionServiceImplTest extends BaseDbUnitTest
         assertEquals(PmsKnowledgeContentLevelEnum.MANAGE.getLevel(),
                 permissionMemberMapper.selectByPermissionIdAndUserId(permission.getId(), creatorId).getLevel());
     }
-
-    // ========== 随机对象 ==========
 
     private PmsKnowledgeContentPermissionDO randomPermissionDO(Long libraryId, boolean openStatus,
                                                                Integer openLevel) {

@@ -7,13 +7,13 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.product.api.sku.ProductSkuApi;
 import cn.iocoder.yudao.module.product.api.sku.dto.ProductSkuRespDTO;
-import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityCreateReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityPageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityUpdateReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivitySaveReqVO;
 import cn.iocoder.yudao.module.promotion.convert.bargain.BargainActivityConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.bargain.BargainActivityDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.bargain.BargainActivityMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.anyMatch;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
@@ -44,14 +45,14 @@ public class BargainActivityServiceImpl implements BargainActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long createBargainActivity(BargainActivityCreateReqVO createReqVO) {
+    public Long createBargainActivity(BargainActivitySaveReqVO createReqVO) {
         // 校验商品 SPU 是否存在是否参加的别的活动
         validateBargainConflict(createReqVO.getSpuId(), null);
         // 校验商品 sku 是否存在
         validateSku(createReqVO.getSkuId());
 
         // 插入砍价活动
-        BargainActivityDO activityDO = BargainActivityConvert.INSTANCE.convert(createReqVO)
+        BargainActivityDO activityDO = BargainActivityConvert.INSTANCE.convert(createReqVO).setId(null)
                 .setTotalStock(createReqVO.getStock())
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         bargainActivityMapper.insert(activityDO);
@@ -60,8 +61,11 @@ public class BargainActivityServiceImpl implements BargainActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateBargainActivity(BargainActivityUpdateReqVO updateReqVO) {
+    public void updateBargainActivity(BargainActivitySaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("活动编号不能为空");
+        }
         BargainActivityDO activity = validateBargainActivityExists(updateReqVO.getId());
         // 校验状态
         if (CommonStatusEnum.isDisable(activity.getStatus())) {
@@ -106,7 +110,14 @@ public class BargainActivityServiceImpl implements BargainActivityService {
                 .setStatus(CommonStatusEnum.DISABLE.getStatus()));
     }
 
-    private void validateBargainConflict(Long spuId, Long activityId) {
+    /**
+     * 校验商品 SPU 是否已参加其它开启的砍价活动
+     *
+     * @param spuId      商品 SPU 编号
+     * @param activityId 砍价活动编号，新增时为空
+     */
+    @VisibleForTesting
+    void validateBargainConflict(Long spuId, Long activityId) {
         // 查询所有开启的砍价活动
         List<BargainActivityDO> activityList = bargainActivityMapper.selectListByStatus(CommonStatusEnum.ENABLE.getStatus());
         if (activityId != null) { // 更新时排除自己
@@ -118,7 +129,13 @@ public class BargainActivityServiceImpl implements BargainActivityService {
         }
     }
 
-    private void validateSku(Long skuId) {
+    /**
+     * 校验商品 SKU 是否存在
+     *
+     * @param skuId 商品 SKU 编号
+     */
+    @VisibleForTesting
+    void validateSku(Long skuId) {
         ProductSkuRespDTO sku = productSkuApi.getSku(skuId);
         if (sku == null) {
             throw exception(SKU_NOT_EXISTS);
@@ -139,7 +156,14 @@ public class BargainActivityServiceImpl implements BargainActivityService {
         bargainActivityMapper.deleteById(id);
     }
 
-    private BargainActivityDO validateBargainActivityExists(Long id) {
+    /**
+     * 校验砍价活动是否存在
+     *
+     * @param id 砍价活动编号
+     * @return 砍价活动
+     */
+    @VisibleForTesting
+    BargainActivityDO validateBargainActivityExists(Long id) {
         BargainActivityDO activityDO = bargainActivityMapper.selectById(id);
         if (activityDO == null) {
             throw exception(BARGAIN_ACTIVITY_NOT_EXISTS);

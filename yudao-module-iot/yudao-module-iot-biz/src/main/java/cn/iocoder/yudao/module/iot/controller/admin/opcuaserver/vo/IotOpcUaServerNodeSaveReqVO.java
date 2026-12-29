@@ -3,7 +3,10 @@ package cn.iocoder.yudao.module.iot.controller.admin.opcuaserver.vo;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Schema(description = "管理后台 - IoT OPC UA Server 节点新增/修改 Request VO")
@@ -31,7 +34,7 @@ public class IotOpcUaServerNodeSaveReqVO {
     @Pattern(regexp = "^[A-Za-z0-9_.-]+$", message = "浏览名称只能包含字母、数字、下划线、点和中划线")
     private String browseName;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @NotNull(message = "状态不能为空")
     @InEnum(CommonStatusEnum.class)
     private Integer status;

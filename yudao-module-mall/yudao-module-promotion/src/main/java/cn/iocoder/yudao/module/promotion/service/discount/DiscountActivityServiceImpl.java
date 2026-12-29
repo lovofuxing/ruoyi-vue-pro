@@ -8,16 +8,15 @@ import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.product.api.sku.ProductSkuApi;
 import cn.iocoder.yudao.module.product.api.sku.dto.ProductSkuRespDTO;
-import cn.iocoder.yudao.module.promotion.controller.admin.discount.vo.DiscountActivityBaseVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.discount.vo.DiscountActivityCreateReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.discount.vo.DiscountActivityPageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.discount.vo.DiscountActivityUpdateReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.discount.vo.DiscountActivitySaveReqVO;
 import cn.iocoder.yudao.module.promotion.convert.discount.DiscountActivityConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.discount.DiscountActivityDO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.discount.DiscountProductDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.discount.DiscountActivityMapper;
 import cn.iocoder.yudao.module.promotion.dal.mysql.discount.DiscountProductMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +27,7 @@ import java.util.Map;
 
 import static cn.hutool.core.collection.CollUtil.intersectionDistinct;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAndThen;
 import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.SKU_NOT_EXISTS;
@@ -52,14 +52,14 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long createDiscountActivity(DiscountActivityCreateReqVO createReqVO) {
+    public Long createDiscountActivity(DiscountActivitySaveReqVO createReqVO) {
         // 校验商品是否冲突
         validateDiscountActivityProductConflicts(null, createReqVO.getProducts());
         // 校验商品是否存在
         validateProductExists(createReqVO.getProducts());
 
-        // 插入活动
-        DiscountActivityDO discountActivity = DiscountActivityConvert.INSTANCE.convert(createReqVO)
+        // 插入活动（创建时不接受指定编号）
+        DiscountActivityDO discountActivity = DiscountActivityConvert.INSTANCE.convert(createReqVO).setId(null)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         discountActivityMapper.insert(discountActivity);
         // 插入商品
@@ -74,8 +74,11 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateDiscountActivity(DiscountActivityUpdateReqVO updateReqVO) {
+    public void updateDiscountActivity(DiscountActivitySaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("活动编号不能为空");
+        }
         DiscountActivityDO discountActivity = validateDiscountActivityExists(updateReqVO.getId());
         if (CommonStatusEnum.isDisable(discountActivity.getStatus())) { // 已关闭的活动，不能修改噢
             throw exception(DISCOUNT_ACTIVITY_UPDATE_FAIL_STATUS_CLOSED);
@@ -88,11 +91,18 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
         // 更新活动
         DiscountActivityDO updateObj = DiscountActivityConvert.INSTANCE.convert(updateReqVO);
         discountActivityMapper.updateById(updateObj);
-        // 更新商品
+        // 更新商品（商品明细沿用活动的原状态）
+        updateObj.setStatus(discountActivity.getStatus());
         updateDiscountProductList(updateObj, updateReqVO.getProducts());
     }
 
-    private void updateDiscountProductList(DiscountActivityDO activity, List<DiscountActivityCreateReqVO.Product> products) {
+    /**
+     * 更新限时折扣活动的商品列表
+     *
+     * @param activity 限时折扣活动
+     * @param products 该活动的最新商品配置
+     */
+    private void updateDiscountProductList(DiscountActivityDO activity, List<DiscountActivitySaveReqVO.Product> products) {
         // 第一步，对比新老数据，获得添加、修改、删除的列表
         List<DiscountProductDO> newList = BeanUtils.toBean(products, DiscountProductDO.class,
                 product -> product.setActivityId(activity.getId())
@@ -125,11 +135,12 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
      * @param id       编号
      * @param products 商品列表
      */
-    private void validateDiscountActivityProductConflicts(Long id, List<DiscountActivityBaseVO.Product> products) {
+    @VisibleForTesting
+    void validateDiscountActivityProductConflicts(Long id, List<DiscountActivitySaveReqVO.Product> products) {
         // 1.1 查询所有开启的折扣活动
         List<DiscountActivityDO> activityList = discountActivityMapper.selectList(DiscountActivityDO::getStatus,
                 CommonStatusEnum.ENABLE.getStatus());
-        if (id != null) { // 时排除自己
+        if (id != null) { // 更新时排除自己
             activityList.removeIf(item -> ObjectUtil.equal(item.getId(), id));
         }
         // 1.2 查询活动下的所有商品
@@ -141,7 +152,7 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
         activityList.forEach(item -> {
             findAndThen(productListMap, item.getId(), discountProducts -> {
                 if (!intersectionDistinct(convertList(discountProducts, DiscountProductDO::getSpuId),
-                        convertList(products, DiscountActivityBaseVO.Product::getSpuId)).isEmpty()) {
+                        convertList(products, DiscountActivitySaveReqVO.Product::getSpuId)).isEmpty()) {
                     throw exception(DISCOUNT_ACTIVITY_SPU_CONFLICTS, item.getName());
                 }
             });
@@ -153,10 +164,11 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
      *
      * @param products 活动商品
      */
-    private void validateProductExists(List<DiscountActivityBaseVO.Product> products) {
+    @VisibleForTesting
+    void validateProductExists(List<DiscountActivitySaveReqVO.Product> products) {
         // 1.获得商品所有的 sku
         List<ProductSkuRespDTO> skus = productSkuApi.getSkuListBySpuId(
-                convertList(products, DiscountActivityBaseVO.Product::getSpuId));
+                convertList(products, DiscountActivitySaveReqVO.Product::getSpuId));
         Map<Long, ProductSkuRespDTO> skuMap = convertMap(skus, ProductSkuRespDTO::getId);
         // 2. 校验商品 sku 都存在
         products.forEach(product -> {
@@ -167,6 +179,7 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void closeDiscountActivity(Long id) {
         // 校验存在
         DiscountActivityDO activity = validateDiscountActivityExists(id);
@@ -182,6 +195,7 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteDiscountActivity(Long id) {
         // 校验存在
         DiscountActivityDO activity = validateDiscountActivityExists(id);
@@ -195,7 +209,14 @@ public class DiscountActivityServiceImpl implements DiscountActivityService {
         discountProductMapper.deleteListByActivityId(id);
     }
 
-    private DiscountActivityDO validateDiscountActivityExists(Long id) {
+    /**
+     * 校验限时折扣活动是否存在
+     *
+     * @param id 限时折扣活动编号
+     * @return 限时折扣活动
+     */
+    @VisibleForTesting
+    DiscountActivityDO validateDiscountActivityExists(Long id) {
         DiscountActivityDO discountActivity = discountActivityMapper.selectById(id);
         if (discountActivity == null) {
             throw exception(DISCOUNT_ACTIVITY_NOT_EXISTS);

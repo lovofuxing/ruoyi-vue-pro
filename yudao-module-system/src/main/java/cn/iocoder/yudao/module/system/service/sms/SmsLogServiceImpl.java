@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.system.enums.sms.SmsReceiveStatusEnum;
 import cn.iocoder.yudao.module.system.enums.sms.SmsSendStatusEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
 
@@ -23,6 +24,7 @@ import java.util.Map;
  */
 @Slf4j
 @Service
+@Validated
 public class SmsLogServiceImpl implements SmsLogService {
 
     @Resource
@@ -69,11 +71,11 @@ public class SmsLogServiceImpl implements SmsLogService {
         SmsReceiveStatusEnum receiveStatus = ObjUtil.equals(success, true) ?
                 SmsReceiveStatusEnum.SUCCESS : SmsReceiveStatusEnum.FAILURE;
         if (id == null || id == 0) {
-            SmsLogDO log = smsLogMapper.selectByApiSerialNo(apiSerialNo);
-            if (log == null) {
+            SmsLogDO smsLog = smsLogMapper.selectByApiSerialNo(apiSerialNo);
+            if (smsLog == null) {
                 return;
             }
-            id = log.getId();
+            id = smsLog.getId();
         }
         smsLogMapper.updateById(SmsLogDO.builder().id(id).receiveStatus(receiveStatus.getStatus())
                 .receiveTime(receiveTime).apiReceiveCode(apiReceiveCode).apiReceiveMsg(apiReceiveMsg).build());

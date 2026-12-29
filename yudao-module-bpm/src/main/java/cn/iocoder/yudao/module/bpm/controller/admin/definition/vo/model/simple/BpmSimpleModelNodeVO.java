@@ -2,7 +2,23 @@ package cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.simple;
 
 import cn.iocoder.yudao.framework.common.core.KeyValue;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.bpm.enums.definition.*;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmAutoApproveTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmChildProcessMultiInstanceSourceTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmChildProcessStartUserEmptyTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmChildProcessStartUserTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmDelayTimerTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmHttpRequestParamTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmOperationButtonTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmReturnApproveModeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmSimpleModeConditionTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmSimpleModelNodeTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmTriggerTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskApproveMethodEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskApproveTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskAssignEmptyHandlerTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskAssignStartUserHandlerTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskRejectHandlerTypeEnum;
+import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskTimeoutHandlerTypeEnum;
 import cn.iocoder.yudao.module.bpm.framework.flowable.core.enums.BpmTaskCandidateStrategyEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -27,7 +43,7 @@ public class BpmSimpleModelNodeVO {
     @NotEmpty(message = "模型节点编号不能为空")
     private String id;
 
-    @Schema(description = "模型节点类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "模型节点类型，参见 BpmSimpleModelNodeTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "模型节点类型不能为空")
     @InEnum(BpmSimpleModelNodeTypeEnum.class)
     private Integer type;
@@ -41,18 +57,18 @@ public class BpmSimpleModelNodeVO {
     @Schema(description = "子节点")
     private BpmSimpleModelNodeVO childNode; // 补充说明：在该模型下，子节点有且仅有一个，不会有多个
 
-    @Schema(description = "候选人策略", example = "30")
+    @Schema(description = "候选人策略，参见 BpmTaskCandidateStrategyEnum 枚举", example = "30")
     @InEnum(BpmTaskCandidateStrategyEnum.class)
     private Integer candidateStrategy; // 用于审批，抄送节点
 
-    @Schema(description = "候选人参数")
+    @Schema(description = "候选人参数", example = "1,2")
     private String candidateParam; // 用于审批，抄送节点
 
-    @Schema(description = "审批节点类型", example = "1")
+    @Schema(description = "审批节点类型，参见 BpmUserTaskApproveTypeEnum 枚举", example = "1")
     @InEnum(BpmUserTaskApproveTypeEnum.class)
     private Integer approveType; // 用于审批节点
 
-    @Schema(description = "多人审批方式", example = "1")
+    @Schema(description = "多人审批方式，参见 BpmUserTaskApproveMethodEnum 枚举", example = "1")
     @InEnum(BpmUserTaskApproveMethodEnum.class)
     private Integer approveMethod; // 用于审批节点
 
@@ -78,37 +94,47 @@ public class BpmSimpleModelNodeVO {
     /**
      * 审批节点拒绝处理
      */
+    @Schema(description = "审批节点拒绝处理")
     private RejectHandler rejectHandler;
 
-    @Schema(description = "退回后的审批方式", example = "1") // 用于审批节点，参见 BpmReturnApproveModeEnum 枚举
+    @Schema(description = "退回后的审批方式，参见 BpmReturnApproveModeEnum 枚举", example = "1") // 用于审批节点
     @InEnum(BpmReturnApproveModeEnum.class)
     private Integer returnApproveMode;
+
+    @Schema(description = "自动去重类型，为空时跟随流程，参见 BpmAutoApproveTypeEnum 枚举", example = "1") // 用于审批节点
+    @InEnum(BpmAutoApproveTypeEnum.class)
+    private Integer autoApprovalType;
 
     /**
      * 审批节点超时处理
      */
+    @Schema(description = "审批节点超时处理")
     private TimeoutHandler timeoutHandler;
 
-    @Schema(description = "审批节点的审批人与发起人相同时，对应的处理类型", example = "1")
+    @Schema(description = "审批节点的审批人与发起人相同时，对应的处理类型，参见 BpmUserTaskAssignStartUserHandlerTypeEnum 枚举", example = "1")
     @InEnum(BpmUserTaskAssignStartUserHandlerTypeEnum.class)
     private Integer assignStartUserHandlerType;
 
     /**
      * 空处理策略
      */
+    @Schema(description = "空处理策略")
     private AssignEmptyHandler assignEmptyHandler;
 
     /**
      * 创建任务监听器
      */
+    @Schema(description = "创建任务监听器")
     private ListenerHandler taskCreateListener;
     /**
      * 指派任务监听器
      */
+    @Schema(description = "指派任务监听器")
     private ListenerHandler taskAssignListener;
     /**
      * 完成任务监听器
      */
+    @Schema(description = "完成任务监听器")
     private ListenerHandler taskCompleteListener;
 
     @Schema(description = "延迟器设置", example = "{}")
@@ -120,6 +146,7 @@ public class BpmSimpleModelNodeVO {
     /**
      * 条件节点设置
      */
+    @Schema(description = "条件节点设置")
     private ConditionSetting conditionSetting; // 仅用于条件节点 BpmSimpleModelNodeTypeEnum.CONDITION_NODE
 
     @Schema(description = "路由分支组", example = "[]")
@@ -127,11 +154,12 @@ public class BpmSimpleModelNodeVO {
 
     @Schema(description = "路由分支默认分支 ID", example = "Flow_xxx", hidden = true) // 由后端生成（不从前端传递），所以 hidden = true
     @JsonIgnore
-    private String routerDefaultFlowId; // 仅用于路由分支节点 BpmSimpleModelNodeType.ROUTER_BRANCH_NODE
+    private String routerDefaultFlowId; // 仅用于路由分支节点 BpmSimpleModelNodeTypeEnum.ROUTER_BRANCH_NODE
 
     /**
      * 触发器节点设置
      */
+    @Schema(description = "触发器节点设置")
     private TriggerSetting triggerSetting;
 
     @Schema(description = "附加节点 Id", example = "UserTask_xxx", hidden = true) // 由后端生成（不从前端传递），所以 hidden = true
@@ -141,6 +169,7 @@ public class BpmSimpleModelNodeVO {
     /**
      * 子流程设置
      */
+    @Schema(description = "子流程设置")
     private ChildProcessSetting childProcessSetting;
 
     @Schema(description = "任务监听器")
@@ -167,7 +196,7 @@ public class BpmSimpleModelNodeVO {
     @Data
     public static class HttpRequestParam {
 
-        @Schema(description = "值类型", example = "1")
+        @Schema(description = "值类型，参见 BpmHttpRequestParamTypeEnum 枚举", example = "1")
         @InEnum(BpmHttpRequestParamTypeEnum.class)
         @NotNull(message = "值类型不能为空")
         private Integer type;
@@ -186,7 +215,7 @@ public class BpmSimpleModelNodeVO {
     @Data
     public static class RejectHandler {
 
-        @Schema(description = "拒绝处理类型", example = "1")
+        @Schema(description = "拒绝处理类型，参见 BpmUserTaskRejectHandlerTypeEnum 枚举", example = "1")
         @InEnum(BpmUserTaskRejectHandlerTypeEnum.class)
         private Integer type;
 
@@ -203,7 +232,7 @@ public class BpmSimpleModelNodeVO {
         @NotNull(message = "是否开启超时处理不能为空")
         private Boolean enable;
 
-        @Schema(description = "任务超时未处理的行为", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @Schema(description = "任务超时未处理的行为，参见 BpmUserTaskTimeoutHandlerTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "任务超时未处理的行为不能为空")
         @InEnum(BpmUserTaskTimeoutHandlerTypeEnum.class)
         private Integer type;
@@ -224,7 +253,7 @@ public class BpmSimpleModelNodeVO {
     @Valid
     public static class AssignEmptyHandler {
 
-        @Schema(description = "空处理类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @Schema(description = "空处理类型，参见 BpmUserTaskAssignEmptyHandlerTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "空处理类型不能为空")
         @InEnum(BpmUserTaskAssignEmptyHandlerTypeEnum.class)
         private Integer type;
@@ -244,7 +273,7 @@ public class BpmSimpleModelNodeVO {
          * 取值与前端的 OperationButtonType 枚举一致，见 {@link BpmOperationButtonTypeEnum}。
          * 已经持久化在 SIMPLE 模型的 JSON、流程图的 buttonsSetting 扩展元素中，所以保持属性名不变
          */
-        @Schema(description = "按钮类型编号", example = "1")
+        @Schema(description = "按钮类型编号，参见 BpmOperationButtonTypeEnum 枚举", example = "1")
         @InEnum(BpmOperationButtonTypeEnum.class)
         private Integer id;
 
@@ -261,7 +290,7 @@ public class BpmSimpleModelNodeVO {
     // 仅用于条件节点 BpmSimpleModelNodeTypeEnum.CONDITION_NODE
     public static class ConditionSetting {
 
-        @Schema(description = "条件类型", example = "1")
+        @Schema(description = "条件类型，参见 BpmSimpleModeConditionTypeEnum 枚举", example = "1")
         @InEnum(BpmSimpleModeConditionTypeEnum.class)
         private Integer conditionType;
 
@@ -274,6 +303,7 @@ public class BpmSimpleModelNodeVO {
         /**
          * 条件组
          */
+        @Schema(description = "条件组")
         private ConditionGroups conditionGroups;
     }
 
@@ -310,7 +340,7 @@ public class BpmSimpleModelNodeVO {
     @Valid
     public static class ConditionRule {
 
-        @Schema(description = "运行符号", example = "==")
+        @Schema(description = "运算符号", example = "==")
         @NotEmpty(message = "运行符号不能为空")
         private String opCode;
 
@@ -328,7 +358,7 @@ public class BpmSimpleModelNodeVO {
     @Valid
     public static class DelaySetting {
 
-        @Schema(description = "延迟时间类型", example = "1")
+        @Schema(description = "延迟时间类型，参见 BpmDelayTimerTypeEnum 枚举", example = "1")
         @NotNull(message = "延迟时间类型不能为空")
         @InEnum(BpmDelayTimerTypeEnum.class)
         private Integer delayType;
@@ -347,7 +377,7 @@ public class BpmSimpleModelNodeVO {
         @NotEmpty(message = "节点 Id 不能为空")
         private String nodeId;
 
-        @Schema(description = "条件类型", example = "1")
+        @Schema(description = "条件类型，参见 BpmSimpleModeConditionTypeEnum 枚举", example = "1")
         @InEnum(BpmSimpleModeConditionTypeEnum.class)
         @NotNull(message = "条件类型不能为空")
         private Integer conditionType;
@@ -364,7 +394,7 @@ public class BpmSimpleModelNodeVO {
     @Valid
     public static class TriggerSetting {
 
-        @Schema(description = "触发器类型", example = "1")
+        @Schema(description = "触发器类型，参见 BpmTriggerTypeEnum 枚举", example = "1")
         @InEnum(BpmTriggerTypeEnum.class)
         @NotNull(message = "触发器类型不能为空")
         private Integer type;
@@ -372,12 +402,14 @@ public class BpmSimpleModelNodeVO {
         /**
          * http 请求触发器设置
          */
+        @Schema(description = "http 请求触发器设置")
         @Valid
         private HttpRequestTriggerSetting httpRequestSetting;
 
         /**
          * 流程表单触发器设置
          */
+        @Schema(description = "流程表单触发器设置")
         private List<FormTriggerSetting> formSettings;
 
         @Schema(description = "http 请求触发器设置", example = "{}")
@@ -393,7 +425,7 @@ public class BpmSimpleModelNodeVO {
             @Valid
             private List<HttpRequestParam> header;
 
-            @Schema(description = "请求头参数设置", example = "[]")
+            @Schema(description = "请求体参数设置", example = "[]")
             @Valid
             private List<HttpRequestParam> body;
 
@@ -418,7 +450,7 @@ public class BpmSimpleModelNodeVO {
         @Data
         public static class FormTriggerSetting {
 
-            @Schema(description = "条件类型", example = "1")
+            @Schema(description = "条件类型，参见 BpmSimpleModeConditionTypeEnum 枚举", example = "1")
             @InEnum(BpmSimpleModeConditionTypeEnum.class)
             private Integer conditionType;
 
@@ -478,7 +510,7 @@ public class BpmSimpleModelNodeVO {
         @Valid
         public static class StartUserSetting {
 
-            @Schema(description = "子流程发起人类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+            @Schema(description = "子流程发起人类型，参见 BpmChildProcessStartUserTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
             @NotNull(message = "子流程发起人类型")
             @InEnum(BpmChildProcessStartUserTypeEnum.class)
             private Integer type;
@@ -486,7 +518,7 @@ public class BpmSimpleModelNodeVO {
             @Schema(description = "表单", example = "xxx")
             private String formField;
 
-            @Schema(description = "当子流程发起人为空时类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+            @Schema(description = "当子流程发起人为空时类型，参见 BpmChildProcessStartUserEmptyTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
             @NotNull(message = "当子流程发起人为空时类型不能为空")
             @InEnum(BpmChildProcessStartUserEmptyTypeEnum.class)
             private Integer emptyType;
@@ -502,7 +534,7 @@ public class BpmSimpleModelNodeVO {
             @NotNull(message = "是否开启超时设置不能为空")
             private Boolean enable;
 
-            @Schema(description = "时间类型", example = "1")
+            @Schema(description = "时间类型，参见 BpmDelayTimerTypeEnum 枚举", example = "1")
             @InEnum(BpmDelayTimerTypeEnum.class)
             private Integer type;
 
@@ -528,7 +560,7 @@ public class BpmSimpleModelNodeVO {
             @NotNull(message = "完成比例不能为空")
             private Integer approveRatio;
 
-            @Schema(description = "多实例来源类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+            @Schema(description = "多实例来源类型，参见 BpmChildProcessMultiInstanceSourceTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
             @NotNull(message = "多实例来源类型不能为空")
             @InEnum(BpmChildProcessMultiInstanceSourceTypeEnum.class)
             private Integer sourceType;

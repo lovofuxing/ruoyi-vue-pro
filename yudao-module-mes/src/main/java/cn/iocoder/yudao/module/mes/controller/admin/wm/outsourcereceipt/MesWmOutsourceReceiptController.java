@@ -25,7 +25,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -50,14 +57,14 @@ public class MesWmOutsourceReceiptController {
     private MesProWorkOrderService workOrderService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建外协入库单")
+    @Operation(summary = "新增外协入库单")
     @PreAuthorize("@ss.hasPermission('mes:wm-outsource-receipt:create')")
     public CommonResult<Long> createOutsourceReceipt(@Valid @RequestBody MesWmOutsourceReceiptSaveReqVO createReqVO) {
         return success(outsourceReceiptService.createOutsourceReceipt(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改外协入库单")
+    @Operation(summary = "更新外协入库单")
     @PreAuthorize("@ss.hasPermission('mes:wm-outsource-receipt:update')")
     public CommonResult<Boolean> updateOutsourceReceipt(@Valid @RequestBody MesWmOutsourceReceiptSaveReqVO updateReqVO) {
         outsourceReceiptService.updateOutsourceReceipt(updateReqVO);
@@ -74,7 +81,7 @@ public class MesWmOutsourceReceiptController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得外协入库单")
+    @Operation(summary = "查询外协入库单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-outsource-receipt:query')")
     public CommonResult<MesWmOutsourceReceiptRespVO> getOutsourceReceipt(@RequestParam("id") Long id) {
@@ -86,7 +93,7 @@ public class MesWmOutsourceReceiptController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得外协入库单分页")
+    @Operation(summary = "查询外协入库单分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-outsource-receipt:query')")
     public CommonResult<PageResult<MesWmOutsourceReceiptRespVO>> getOutsourceReceiptPage(
             @Valid MesWmOutsourceReceiptPageReqVO pageReqVO) {
@@ -142,7 +149,7 @@ public class MesWmOutsourceReceiptController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmOutsourceReceiptRespVO> buildRespVOList(List<MesWmOutsourceReceiptDO> list) {
         if (CollUtil.isEmpty(list)) {

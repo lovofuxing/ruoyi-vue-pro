@@ -5,7 +5,11 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
-import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
+import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserResetPasswordReqVO;
+import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserUpdateMobileByWeixinReqVO;
+import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserUpdateMobileReqVO;
+import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserUpdatePasswordReqVO;
+import cn.iocoder.yudao.module.member.controller.app.user.vo.AppMemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 
 import jakarta.validation.Valid;
@@ -72,31 +76,31 @@ public interface MemberUserService {
                                        String registerIp, Integer terminal);
 
     /**
-     * 更新用户的最后登陆信息
+     * 更新用户的最后登录信息
      *
      * @param id      用户编号
-     * @param loginIp 登陆 IP
+     * @param loginIp 登录 IP
      */
     void updateUserLogin(Long id, String loginIp);
 
     /**
-     * 通过用户 ID 查询用户
+     * 查询会员用户
      *
-     * @param id 用户ID
-     * @return 用户对象信息
+     * @param id 用户编号
+     * @return 会员用户
      */
     MemberUserDO getUser(Long id);
 
     /**
-     * 通过用户 ID 查询用户们
+     * 按编号查询会员用户列表
      *
-     * @param ids 用户 ID
-     * @return 用户对象信息数组
+     * @param ids 用户编号数组
+     * @return 会员用户列表
      */
     List<MemberUserDO> getUserList(Collection<Long> ids);
 
     /**
-     * 【会员】修改基本信息
+     * 【会员】更新基本信息
      *
      * @param userId 用户编号
      * @param reqVO  基本信息
@@ -104,7 +108,7 @@ public interface MemberUserService {
     void updateUser(Long userId, AppMemberUserUpdateReqVO reqVO);
 
     /**
-     * 【会员】修改手机，基于手机验证码
+     * 【会员】更新手机，基于手机验证码
      *
      * @param userId 用户编号
      * @param reqVO  请求信息
@@ -112,7 +116,7 @@ public interface MemberUserService {
     void updateUserMobile(Long userId, AppMemberUserUpdateMobileReqVO reqVO);
 
     /**
-     * 【会员】修改手机，基于微信小程序的授权码
+     * 【会员】更新手机，基于微信小程序的授权码
      *
      * @param userId 用户编号
      * @param reqVO 请求信息
@@ -120,7 +124,17 @@ public interface MemberUserService {
     void updateUserMobileByWeixin(Long userId, AppMemberUserUpdateMobileByWeixinReqVO reqVO);
 
     /**
-     * 【会员】修改密码
+     * 查询微信小程序授权的手机号
+     *
+     * 仅支持中国大陆手机号，其它国家或地区的手机号会抛出业务异常
+     *
+     * @param phoneCode 手机 code，小程序通过 wx.getPhoneNumber 方法获得
+     * @return 不带区号的手机号
+     */
+    String getMobileByWeixinPhoneCode(String phoneCode);
+
+    /**
+     * 【会员】更新密码
      *
      * @param userId 用户编号
      * @param reqVO  请求信息
@@ -151,7 +165,7 @@ public interface MemberUserService {
     void updateUser(@Valid MemberUserUpdateReqVO updateReqVO);
 
     /**
-     * 【管理员】获得会员用户分页
+     * 【管理员】查询会员用户分页
      *
      * @param pageReqVO 分页查询
      * @return 会员用户分页
@@ -168,7 +182,7 @@ public interface MemberUserService {
     void updateUserLevel(Long id, Long levelId, Integer experience);
 
     /**
-     * 获得指定用户分组下的用户数量
+     * 查询指定用户分组下的用户数量
      *
      * @param groupId 用户分组编号
      * @return 用户数量
@@ -176,7 +190,7 @@ public interface MemberUserService {
     Long getUserCountByGroupId(Long groupId);
 
     /**
-     * 获得指定用户等级下的用户数量
+     * 查询指定用户等级下的用户数量
      *
      * @param levelId 用户等级编号
      * @return 用户数量
@@ -184,7 +198,7 @@ public interface MemberUserService {
     Long getUserCountByLevelId(Long levelId);
 
     /**
-     * 获得指定会员标签下的用户数量
+     * 查询指定会员标签下的用户数量
      *
      * @param tagId 用户标签编号
      * @return 用户数量

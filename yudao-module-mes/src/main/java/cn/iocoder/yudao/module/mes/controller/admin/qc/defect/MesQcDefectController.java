@@ -19,7 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -37,7 +44,7 @@ public class MesQcDefectController {
     private MesQcDefectService defectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建缺陷类型")
+    @Operation(summary = "新增缺陷类型")
     @PreAuthorize("@ss.hasPermission('mes:qc-defect:create')")
     public CommonResult<Long> createDefect(@Valid @RequestBody MesQcDefectSaveReqVO createReqVO) {
         return success(defectService.createDefect(createReqVO));
@@ -61,7 +68,7 @@ public class MesQcDefectController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得缺陷类型")
+    @Operation(summary = "查询缺陷类型")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:qc-defect:query')")
     public CommonResult<MesQcDefectRespVO> getDefect(@RequestParam("id") Long id) {
@@ -70,7 +77,7 @@ public class MesQcDefectController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得缺陷类型分页")
+    @Operation(summary = "查询缺陷类型分页")
     @PreAuthorize("@ss.hasPermission('mes:qc-defect:query')")
     public CommonResult<PageResult<MesQcDefectRespVO>> getDefectPage(@Valid MesQcDefectPageReqVO pageReqVO) {
         PageResult<MesQcDefectDO> pageResult = defectService.getDefectPage(pageReqVO);
@@ -78,8 +85,8 @@ public class MesQcDefectController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得缺陷类型精简列表", description = "主要用于前端的下拉选项")
-    public CommonResult<List<MesQcDefectRespVO>> getDefectSimpleList() {
+    @Operation(summary = "查询缺陷类型精简列表", description = "主要用于前端的下拉选项")
+    public CommonResult<List<MesQcDefectRespVO>> getSimpleDefectList() {
         List<MesQcDefectDO> list = defectService.getDefectList();
         return success(BeanUtils.toBean(list, MesQcDefectRespVO.class));
     }

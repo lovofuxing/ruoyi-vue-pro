@@ -54,7 +54,7 @@ public final class IotSceneRuleMatcherHelper {
                 return false;
             }
 
-            // 2. 构建 Spring 表达式变量
+            // 2. 按操作符枚举评估条件
             return evaluateConditionWithOperatorEnum(sourceValue, operatorEnum, paramValue);
         } catch (Exception e) {
             log.error("[evaluateCondition][sourceValue({}) operator({}) paramValue({}) 条件评估异常]",
@@ -169,7 +169,7 @@ public final class IotSceneRuleMatcherHelper {
      * @param trigger     触发器配置
      */
     public static void logTriggerMatchSuccess(IotDeviceMessage message, IotSceneRuleDO.Trigger trigger) {
-        log.debug("[isMatched][message({}) trigger({}) 匹配触发器成功]",
+        log.debug("[logTriggerMatchSuccess][message({}) trigger({}) 匹配触发器成功]",
                 message != null ? message.getRequestId() : null,
                 trigger != null ? trigger.getType() : null);
     }
@@ -182,7 +182,7 @@ public final class IotSceneRuleMatcherHelper {
      * @param reason      失败原因
      */
     public static void logTriggerMatchFailure(IotDeviceMessage message, IotSceneRuleDO.Trigger trigger, String reason) {
-        log.debug("[isMatched][message({}) trigger({}) reason({}) 匹配触发器失败]",
+        log.debug("[logTriggerMatchFailure][message({}) trigger({}) reason({}) 匹配触发器失败]",
                 message != null ? message.getRequestId() : null,
                 trigger != null ? trigger.getType() : null,
                 reason);
@@ -219,7 +219,7 @@ public final class IotSceneRuleMatcherHelper {
      * @param condition   触发条件
      */
     public static void logConditionMatchSuccess(IotDeviceMessage message, IotSceneRuleDO.TriggerCondition condition) {
-        log.debug("[isMatched][message({}) condition({}) 匹配条件成功]",
+        log.debug("[logConditionMatchSuccess][message({}) condition({}) 匹配条件成功]",
                 message != null ? message.getRequestId() : null,
                 condition != null ? condition.getType() : null);
     }
@@ -232,7 +232,7 @@ public final class IotSceneRuleMatcherHelper {
      * @param reason      失败原因
      */
     public static void logConditionMatchFailure(IotDeviceMessage message, IotSceneRuleDO.TriggerCondition condition, String reason) {
-        log.debug("[isMatched][message({}) condition({}) reason({}) 匹配条件失败]",
+        log.debug("[logConditionMatchFailure][message({}) condition({}) reason({}) 匹配条件失败]",
                 message != null ? message.getRequestId() : null,
                 condition != null ? condition.getType() : null,
                 reason);
@@ -253,14 +253,14 @@ public final class IotSceneRuleMatcherHelper {
     }
 
     /**
-     * 校验匹配器中的产品和设备是否一致
+     * 判断消息的设备与匹配器配置的产品、设备是否不一致
      *
      * @param message 消息
      * @param productId 产品编号
      * @param deviceId 设备编号
-     * @return 校验结果
+     * @return 是否不一致；消息没有设备编号，或者匹配器没有限定产品和设备时，返回 false
      */
-    public static boolean productAndDeviceNotMatched(IotDeviceMessage message, Long productId, Long deviceId) {
+    public static boolean isProductAndDeviceNotMatched(IotDeviceMessage message, Long productId, Long deviceId) {
         if (message == null || message.getDeviceId() == null) {
             return false;
         }

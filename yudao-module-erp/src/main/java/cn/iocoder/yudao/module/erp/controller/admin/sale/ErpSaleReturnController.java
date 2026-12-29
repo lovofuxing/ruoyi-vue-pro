@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.erp.controller.admin.sale;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.lang.Pair;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -30,7 +31,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -61,7 +69,7 @@ public class ErpSaleReturnController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建销售退货")
+    @Operation(summary = "新增销售退货")
     @PreAuthorize("@ss.hasPermission('erp:sale-return:create')")
     public CommonResult<Long> createSaleReturn(@Valid @RequestBody ErpSaleReturnSaveReqVO createReqVO) {
         return success(saleReturnService.createSaleReturn(createReqVO));
@@ -85,7 +93,7 @@ public class ErpSaleReturnController {
     }
 
     @DeleteMapping("/delete")
-    @Operation(summary = "删除销售退货")
+    @Operation(summary = "批量删除销售退货")
     @Parameter(name = "ids", description = "编号数组", required = true)
     @PreAuthorize("@ss.hasPermission('erp:sale-return:delete')")
     public CommonResult<Boolean> deleteSaleReturn(@RequestParam("ids") List<Long> ids) {
@@ -94,7 +102,7 @@ public class ErpSaleReturnController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得销售退货")
+    @Operation(summary = "查询销售退货")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('erp:sale-return:query')")
     public CommonResult<ErpSaleReturnRespVO> getSaleReturn(@RequestParam("id") Long id) {
@@ -105,9 +113,11 @@ public class ErpSaleReturnController {
         List<ErpSaleReturnItemDO> saleReturnItemList = saleReturnService.getSaleReturnItemListByReturnId(id);
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(saleReturnItemList, ErpSaleReturnItemDO::getProductId));
+        Map<Pair<Long, Long>, ErpStockDO> stockMap = stockService.getStockMap(
+                convertSet(saleReturnItemList, item -> Pair.of(item.getProductId(), item.getWarehouseId())));
         return success(BeanUtils.toBean(saleReturn, ErpSaleReturnRespVO.class, saleReturnVO ->
                 saleReturnVO.setItems(BeanUtils.toBean(saleReturnItemList, ErpSaleReturnRespVO.Item.class, item -> {
-                    ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId());
+                    ErpStockDO stock = stockMap.get(Pair.of(item.getProductId(), item.getWarehouseId()));
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
                             .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
@@ -115,7 +125,7 @@ public class ErpSaleReturnController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得销售退货分页")
+    @Operation(summary = "查询销售退货分页")
     @PreAuthorize("@ss.hasPermission('erp:sale-return:query')")
     public CommonResult<PageResult<ErpSaleReturnRespVO>> getSaleReturnPage(@Valid ErpSaleReturnPageReqVO pageReqVO) {
         PageResult<ErpSaleReturnDO> pageResult = saleReturnService.getSaleReturnPage(pageReqVO);

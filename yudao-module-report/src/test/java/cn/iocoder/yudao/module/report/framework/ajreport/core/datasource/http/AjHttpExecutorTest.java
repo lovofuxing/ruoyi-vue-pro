@@ -45,6 +45,8 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import cn.hutool.core.io.IoUtil;
 import tools.jackson.core.JacksonException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.zip.GZIPOutputStream;
 
 import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.*;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceExceptionCode;
@@ -113,7 +115,7 @@ public class AjHttpExecutorTest {
                 case "/gzip":
                     exchange.getResponseHeaders().add("Content-Encoding", "gzip");
                     java.io.ByteArrayOutputStream zipped = new java.io.ByteArrayOutputStream();
-                    try (java.util.zip.GZIPOutputStream gzip = new java.util.zip.GZIPOutputStream(zipped)) {
+                    try (GZIPOutputStream gzip = new GZIPOutputStream(zipped)) {
                         gzip.write("{\"zipped\":true}".getBytes(StandardCharsets.UTF_8));
                     }
                     respond(exchange, 200, "application/json", zipped.toByteArray());
@@ -236,7 +238,7 @@ public class AjHttpExecutorTest {
                 case "/gzipBig": { // 压缩后很小、解压后超过上限的 JSON
                     exchange.getResponseHeaders().add("Content-Encoding", "gzip");
                     java.io.ByteArrayOutputStream bigZipped = new java.io.ByteArrayOutputStream();
-                    try (java.util.zip.GZIPOutputStream gzip = new java.util.zip.GZIPOutputStream(bigZipped)) {
+                    try (GZIPOutputStream gzip = new GZIPOutputStream(bigZipped)) {
                         gzip.write(("{\"a\":1}" + StrUtil.repeat(' ', 4000)).getBytes(StandardCharsets.UTF_8));
                     }
                     respond(exchange, 200, "application/json", bigZipped.toByteArray());
@@ -306,8 +308,6 @@ public class AjHttpExecutorTest {
         exchange.close();
     }
 
-    // ========== 正常请求 ==========
-
     @Test
     public void testGet_success() {
         // 准备参数：自定义 X-Token 与 User-Agent 请求头
@@ -317,7 +317,6 @@ public class AjHttpExecutorTest {
 
         // 调用：GET 请求，另传请求体（应被忽略）
         Object result = executor.execute(base + "/echo?a=1&b=%E4%B8%AD", "GET", headers, "ignored-body");
-
         // 断言
         // application/json 的响应体同 RestTemplate.exchange(..., Object.class)，由 Jackson 转成 Map
         assertEquals(echoResult("a=1&b=%E4%B8%AD"), result);
@@ -331,7 +330,6 @@ public class AjHttpExecutorTest {
     public void testDefaultHeaders_sameAsAj() {
         // 调用：不带任何请求头
         executor.execute(base + "/echo", "GET", null, null);
-
         // 断言：服务端收到的默认请求头与 AJ-Report 一致，且没有 Cookie
         assertEquals(AjHttpExecutor.DEFAULT_USER_AGENT, lastHeaders.get().getFirst("User-Agent"));
         assertEquals("gzip,deflate", lastHeaders.get().getFirst("Accept-Encoding"));
@@ -342,7 +340,7 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testGzipResponse_decompressed() {
-        // 调用，并断言：gzip 响应被解压并转成 Map
+        // gzip 响应被解压并转成 Map
         assertEquals(Collections.singletonMap("zipped", true), executor.execute(base + "/gzip", "GET", null, null));
     }
 
@@ -350,7 +348,6 @@ public class AjHttpExecutorTest {
     public void testPost_bodyAndDefaultContentType() {
         // 调用：POST 带 JSON 文本请求体，不指定 Content-Type
         Object result = executor.execute(base + "/echo", "POST", null, "{\"name\":\"张三\"}");
-
         // 断言：响应转换结果、请求方式、请求体
         assertEquals(echoResult("null"), result);
         assertEquals("POST", lastMethod.get());
@@ -368,7 +365,6 @@ public class AjHttpExecutorTest {
 
         // 调用：请求方式写成小写 post
         executor.execute(base + "/echo", "post", headers, "hello");
-
         // 断言：请求方式、请求体与请求头
         assertEquals("POST", lastMethod.get()); // 请求方式不区分大小写
         assertEquals("hello", lastBody.get());
@@ -382,20 +378,21 @@ public class AjHttpExecutorTest {
     public void testPost_nullBody_sendsEmpty() {
         // 调用：POST 不带请求体
         executor.execute(base + "/echo", "POST", null, null);
-
         // 断言：发送空请求体
         assertEquals("", lastBody.get());
     }
 
     @Test
     public void testOtherMethods_bodyOnlyForPostPutPatch() {
-        // 调用，并断言：PUT 带请求体
+        // 调用
         executor.execute(base + "/echo", "PUT", null, "p");
+        // 断言：PUT 带请求体
         assertEquals("PUT", lastMethod.get());
         assertEquals("p", lastBody.get());
 
-        // 调用，并断言：PATCH 带请求体
+        // 调用
         executor.execute(base + "/echo", "PATCH", null, "q");
+        // 断言：PATCH 带请求体
         assertEquals("PATCH", lastMethod.get());
         assertEquals("q", lastBody.get());
 
@@ -418,9 +415,9 @@ public class AjHttpExecutorTest {
                 // 准备参数：Content-Type 为空串、空白或 null
                 Map<String, String> headers = new LinkedHashMap<>();
                 headers.put("Content-Type", contentType);
+
                 // 调用
                 Object result = executor.execute(base + "/echo", method, headers, "中文");
-
                 // 断言：按默认 text/plain;charset=UTF-8 发送，Content-Type 只出现一次
                 assertEquals(echoResult("null"), result, method + " [" + contentType + "]");
                 assertEquals(method, lastMethod.get());
@@ -444,7 +441,6 @@ public class AjHttpExecutorTest {
         for (String method : new String[]{"GET", "POST", "PUT", "PATCH", "DELETE"}) {
             // 调用
             executor.execute(base + "/echo", method, headers, "x");
-
             // 断言：null 值按空串发送，名称为空的请求头被跳过
             assertEquals(method, lastMethod.get());
             assertEquals("", lastHeaders.get().getFirst("X-Null"));
@@ -457,12 +453,10 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponse_emptyAndCharset() {
-        // 调用，并断言
         // 没有响应体为 null（源的 executeHttp 再转成一个空对象）
         assertNull(executor.execute(base + "/status204", "GET", null, null));
         assertNull(executor.execute(base + "/jsonEmpty", "GET", null, null));
         assertNull(executor.execute(base + "/noContentTypeEmpty", "GET", null, null));
-        // 调用，并断言
         // 按 Content-Type 的字符集解码：JSON 由 Jackson 解码，指定 String 时由 StringHttpMessageConverter 解码
         assertEquals(Collections.singletonMap("a", "中文"), executor.execute(base + "/gbkJson", "GET", null, null));
         assertEquals("中文", executor.execute(base + "/gbk", "GET", null, null, String.class));
@@ -470,7 +464,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponse_jsonByContentType_likeRestTemplateObject() {
-        // 调用，并断言
         // 同源 restTemplate.exchange(..., Object.class)：application/json、application/*+json 由 Jackson 转换
         assertEquals(Arrays.asList(Collections.singletonMap("a", 1), Collections.singletonMap("a", 2)),
                 executor.execute(base + "/jsonArray", "GET", null, null));
@@ -486,19 +479,19 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponse_stringType_readsAnyContentType() {
-        // 调用：按 String 接收（HTTP 数据集的请求头 Accept 含 text 时这样取），text/plain、没有 Content-Type 的 JSON 内容原样返回
+        // 调用，并断言：按 String 接收（HTTP 数据集的请求头 Accept 含 text 时这样取），text/plain、没有 Content-Type 的 JSON 内容原样返回
         assertEquals("{\"a\":1}", executor.execute(base + "/textJson", "GET", null, null, String.class));
         assertEquals("{\"a\":1}", executor.execute(base + "/noContentType", "GET", null, null, String.class));
     }
 
     @Test
     public void testAcceptsText() {
-        // 调用，并断言：有 q 大于 0 的 text 类型才允许，请求头名称不区分大小写
+        // 有 q 大于 0 的 text 类型才允许，请求头名称不区分大小写
         assertTrue(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text/html")));
         assertTrue(AjHttpExecutor.acceptsText(Collections.singletonMap("accept", "TEXT/PLAIN; charset=UTF-8")));
         assertTrue(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "application/json, text/plain;q=0.5, */*")));
         assertTrue(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text/*")));
-        // 调用，并断言：没有 Accept、非 text 类型、*/*、名称或子类型里含 text 的、q=0 的都不允许
+        // 没有 Accept、非 text 类型、*/*、名称或子类型里含 text 的、q=0 的都不允许
         assertFalse(AjHttpExecutor.acceptsText(null));
         assertFalse(AjHttpExecutor.acceptsText(Collections.emptyMap()));
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "")));
@@ -509,7 +502,7 @@ public class AjHttpExecutorTest {
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "textual/html")));
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text/html;q=0")));
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text/html;q=0.0, application/json")));
-        // 调用，并断言：Accept 不合法同没有设置
+        // Accept 不合法同没有设置
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text")));
         assertFalse(AjHttpExecutor.acceptsText(Collections.singletonMap("Accept", "text/html;q=abc")));
     }
@@ -520,12 +513,18 @@ public class AjHttpExecutorTest {
         Map<String, String> headers = Collections.singletonMap("Accept", "text/html");
         assertTrue(AjHttpExecutor.acceptsText(headers));
 
-        // 调用：允许文本时按 String 接收；断言：text/html 返回的 JSON 原样取到（UTF-8 解码），Accept 原样发出
-        assertEquals("[{\"a\":\"中\"},{\"a\":2}]", executor.execute(base + "/textHtmlJson", "GET", headers, null, String.class));
+        // 调用：允许文本时按 String 接收
+        String textHtml = executor.execute(base + "/textHtmlJson", "GET", headers, null, String.class);
+        // 断言：text/html 返回的 JSON 原样取到（UTF-8 解码），Accept 原样发出
+        assertEquals("[{\"a\":\"中\"},{\"a\":2}]", textHtml);
         assertEquals("text/html", lastHeaders.get().getFirst("Accept"));
-        // 调用：登录页按 String 也能读到（是否 JSON 由数据集解析判断）
-        assertEquals("<html><body>login</body></html>", executor.execute(base + "/loginPage", "GET", headers, null, String.class));
-        // 调用，并断言：同一接口不允许文本时（同源按 Object 接收）无法转换
+
+        // 调用：登录页按 String 接收
+        String loginPage = executor.execute(base + "/loginPage", "GET", headers, null, String.class);
+        // 断言：也能读到（是否 JSON 由数据集解析判断）
+        assertEquals("<html><body>login</body></html>", loginPage);
+
+        // 调用，并断言异常：同一接口不允许文本时（同源按 Object 接收）无法转换
         assertServiceExceptionCode(() -> executor.execute(base + "/textHtmlJson", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
     }
 
@@ -546,8 +545,10 @@ public class AjHttpExecutorTest {
                     + " and content type [" + item[1] + "]"), ex.getMessage());
             assertFalse(ex.getMessage().contains("127.0.0.1"), "错误信息不带地址：" + ex.getMessage());
         }
-        // Elasticsearch SQL 的 JSONObject：JSON 数组无法转换
+
+        // 调用，并断言异常：Elasticsearch SQL 的 JSONObject，JSON 数组无法转换
         ServiceException ex = assertServiceExceptionCode(() -> executor.execute(base + "/jsonArray", "GET", null, null, JSONObject.class), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言：错误信息说明提取失败的类型
         assertTrue(ex.getMessage().contains("Error while extracting response for type [" + JSONObject.class + "]"), ex.getMessage());
     }
 
@@ -555,6 +556,7 @@ public class AjHttpExecutorTest {
     public void testResponse_badJson_failsWithCause() {
         // 调用，并断言异常：JSON 不完整
         ServiceException ex = assertServiceExceptionCode(() -> executor.execute(base + "/badJson", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         // RestTemplate 的信息附上 Jackson 的原因（同 Spring 5 的 nested exception）
         assertTrue(ex.getMessage().contains("Error while extracting response for type [class java.lang.Object] and content type [application/json]"),
                 ex.getMessage());
@@ -563,29 +565,29 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponse_exactlyAtLimit() {
-        // 调用，并断言：响应体恰好等于上限 1024 字节，不报错
+        // 响应体恰好等于上限 1024 字节，不报错
         assertEquals(1024, executor.execute(base + "/exact", "GET", null, null, String.class).length());
     }
 
-    // ========== 失败 ==========
-
     @Test
     public void testNon2xx_throws() {
-        // 调用，并断言异常
-        // 同 Spring 5 的格式「状态码 状态描述: "响应体"」，空白被压缩；不带请求地址（Spring 6 的信息带地址）
+        // 调用，并断言异常：同 Spring 5 的格式「状态码 状态描述: "响应体"」，空白被压缩；不带请求地址（Spring 6 的信息带地址）
         ServiceException ex = assertServiceExceptionCode(() -> executor.execute(base + "/status404", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertTrue(ex.getMessage().endsWith("404 Not Found: \"not found here\""), ex.getMessage());
         assertFalse(ex.getMessage().contains("127.0.0.1"), ex.getMessage());
 
         // 调用，并断言异常：500 且响应体很长，错误信息被截断
         ServiceException ex500 = assertServiceExceptionCode(() -> executor.execute(base + "/status500", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertTrue(ex500.getMessage().contains("500 Internal Server Error: \"eee"), ex500.getMessage());
         assertTrue(ex500.getMessage().length() < 400, "错误体被截断：" + ex500.getMessage().length());
     }
 
     @Test
     public void testRedirect_getFollowedLikeHttpClient4() {
-        // 调用，并断言：GET 对 301、302、303、307、308 都跟随到目标地址
+        // 调用，并断言
+        // GET 对 301、302、303、307、308 都跟随到目标地址
         for (String path : new String[]{"/redirect", "/redirect301", "/redirect303", "/redirect307", "/redirect308"}) {
             assertEquals("target-GET", executor.execute(base + path, "GET", null, null, String.class), path);
         }
@@ -595,6 +597,7 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testRedirect_postOnlyFollows303AsGet() {
+        // 调用，并断言
         // 303：改为 GET 跟随
         assertEquals("target-GET", executor.execute(base + "/redirect303", "POST", null, "x", String.class));
         assertEquals(1, targetHits.get());
@@ -635,6 +638,7 @@ public class AjHttpExecutorTest {
             properties.getHttp().setRetryTimes(0);
             rebuild();
             accepted.set(0);
+
             // 调用，并断言异常：不重试
             assertServiceExceptionCode(() -> executor.execute(url, "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
             // 断言：只接受 1 次连接
@@ -648,8 +652,11 @@ public class AjHttpExecutorTest {
         properties = new AjReportProperties();
         assertEquals(0, properties.getHttp().getMaxResponseBytes());
         rebuild();
-        // 调用，并断言：2000 字节的响应正常返回
-        assertEquals(2000, executor.execute(base + "/big", "GET", null, null, String.class).length());
+
+        // 调用：2000 字节的响应正常返回
+        int length = executor.execute(base + "/big", "GET", null, null, String.class).length();
+        // 断言
+        assertEquals(2000, length);
     }
 
     @Test
@@ -670,9 +677,9 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponseTooLarge_chunkedJsonCountsWholeBody() {
-        // 调用，并断言异常
-        // Jackson 读完 {"a":1} 就停，剩余空白原本在关闭响应时才读掉：按完整响应体计算，超限报错，超限的连接关闭不复用
+        // 调用，并断言异常：Jackson 读完 {"a":1} 就停，剩余空白原本在关闭响应时才读掉，按完整响应体计算，超限报错，超限的连接关闭不复用
         assertServiceExceptionCode(() -> executor.execute(base + "/chunkedPaddedJson", "GET", null, null), AJ_HTTP_RESPONSE_TOO_LARGE);
+        // 断言
         assertNoLeasedConnection();
         assertEquals(0, connectionManager().getTotalStats().getAvailable());
         // 不超限的分块响应正常转换，连接归还连接池
@@ -683,17 +690,15 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResponseTooLarge_gzipCountsDecompressedBody() {
-        // 调用，并断言异常
-        // 按解压之后的大小计算
+        // 调用，并断言异常：按解压之后的大小计算
         assertServiceExceptionCode(() -> executor.execute(base + "/gzipBig", "GET", null, null), AJ_HTTP_RESPONSE_TOO_LARGE);
+        // 断言
         assertNoLeasedConnection();
         // 不超限的压缩响应正常解压、转换，连接归还连接池
         assertEquals(Collections.singletonMap("zipped", true), executor.execute(base + "/gzip", "GET", null, null));
         assertNoLeasedConnection();
         assertEquals(1, connectionManager().getTotalStats().getAvailable());
     }
-
-    // ========== 长连接保持时间 ==========
 
     @Test
     public void testKeepAliveStrategy_priorityLikeAj() {
@@ -703,26 +708,42 @@ public class AjHttpExecutorTest {
         AjHttpExecutor.AjKeepAliveStrategy strategy = new AjHttpExecutor.AjKeepAliveStrategy(http);
         HttpClientContext context = HttpClientContext.create();
         context.setRoute(new HttpRoute(new HttpHost("http", "api.example.COM", 80)));
-        // 调用，并断言：按优先级逐条验证
-        // 1. 响应头 Keep-Alive 的 timeout 优先（参数名不区分大小写）；不合法时跳过
+        // 准备参数：1. 响应头 Keep-Alive 的 timeout 优先（参数名不区分大小写）；不合法时跳过
         BasicHttpResponse withTimeout = new BasicHttpResponse(200);
         withTimeout.addHeader("Keep-Alive", "max=100, Timeout=7");
-        assertEquals(7, strategy.getKeepAliveDuration(withTimeout, context).toSeconds());
+
+        // 调用：按优先级逐条验证
+        long seconds = strategy.getKeepAliveDuration(withTimeout, context).toSeconds();
+        // 断言
+        assertEquals(7, seconds);
+
+        // 准备参数
         BasicHttpResponse invalidTimeout = new BasicHttpResponse(200);
         invalidTimeout.addHeader("Keep-Alive", "timeout=abc");
-        assertEquals(5, strategy.getKeepAliveDuration(invalidTimeout, context).toSeconds());
+
+        // 调用
+        long seconds2 = strategy.getKeepAliveDuration(invalidTimeout, context).toSeconds();
         // 2. 目标主机的配置，主机名不区分大小写
-        assertEquals(5, strategy.getKeepAliveDuration(new BasicHttpResponse(200), context).toSeconds());
-        // 3. 其他主机、没有路由时用默认 60 秒
+        long seconds3 = strategy.getKeepAliveDuration(new BasicHttpResponse(200), context).toSeconds();
+        // 断言
+        assertEquals(5, seconds2);
+        assertEquals(5, seconds3);
+
+        // 准备参数：3. 其他主机、没有路由时用默认 60 秒
         HttpClientContext otherContext = HttpClientContext.create();
         otherContext.setRoute(new HttpRoute(new HttpHost("http", "other.example.com", 80)));
-        assertEquals(60, strategy.getKeepAliveDuration(new BasicHttpResponse(200), otherContext).toSeconds());
-        assertEquals(60, strategy.getKeepAliveDuration(new BasicHttpResponse(200), HttpClientContext.create()).toSeconds());
+
+        // 调用
+        long seconds4 = strategy.getKeepAliveDuration(new BasicHttpResponse(200), otherContext).toSeconds();
+        long seconds5 = strategy.getKeepAliveDuration(new BasicHttpResponse(200), HttpClientContext.create()).toSeconds();
+        // 断言
+        assertEquals(60, seconds4);
+        assertEquals(60, seconds5);
     }
 
     @Test
     public void testKeepAlive_appliedToPooledConnections() throws InterruptedException {
-        // 调用，并断言：分三段验证连接保持时间
+        // 分三段验证连接保持时间
         // 1. 默认 60 秒：1.5 秒后连接仍在池里
         executor.execute(base + "/echo", "GET", null, null);
         Thread.sleep(1500);
@@ -760,7 +781,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testUrl_illegalCharsEncodedLikeRestTemplate() {
-        // 调用，并断言
         // 未编码的空格、中文由执行器编码；已编码的 %XX 保持不变
         assertEquals(echoResult("q=%E4%B8%AD%20%E6%96%87&r=%E4%B8%AD&s=100%25"),
                 executor.execute(base + "/echo?q=中 文&r=%E4%B8%AD&s=100%", "GET", null, null));
@@ -797,8 +817,10 @@ public class AjHttpExecutorTest {
         try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             closedPort = socket.getLocalPort();
         }
+
         // 调用，并断言异常：连接被拒绝
         ServiceException ex = assertServiceExceptionCode(() -> executor.execute("http://127.0.0.1:" + closedPort + "/x?token=secret", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         // 只取 IO 异常本身的信息，不带 RestTemplate 信息里的地址（可能有令牌）
         assertFalse(ex.getMessage().contains("secret"), ex.getMessage());
         assertFalse(ex.getMessage().contains("I/O error on GET request"), ex.getMessage());
@@ -812,14 +834,15 @@ public class AjHttpExecutorTest {
 
         // 调用，并断言异常：/slow 响应超时
         assertServiceExceptionCode(() -> executor.execute(base + "/slow", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertEquals(1, allHits.get(), "读取超时不重试");
     }
 
     @Test
     public void testNon2xx_notRetried() {
-        // 调用，并断言异常
-        // 同 HttpClient 4：不按状态码重试，4xx、5xx 各只请求一次
+        // 调用，并断言异常：同 HttpClient 4，不按状态码重试，4xx、5xx 各只请求一次
         assertServiceExceptionCode(() -> executor.execute(base + "/status404", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertEquals(1, allHits.get());
         assertServiceExceptionCode(() -> executor.execute(base + "/status500", "POST", null, "x"), AJ_DATA_SOURCE_CONNECTION_FAILED);
         assertEquals(2, allHits.get());
@@ -850,8 +873,10 @@ public class AjHttpExecutorTest {
             acceptor.start();
             String url = "http://127.0.0.1:" + socket.getLocalPort() + "/x";
 
-            // 调用，并断言：重试后成功
-            assertEquals("recovered", executor.execute(url, "POST", null, "x", String.class));
+            // 调用
+            String result = executor.execute(url, "POST", null, "x", String.class);
+            // 断言：重试后成功
+            assertEquals("recovered", result);
             // 断言：共接受 2 次连接
             assertEquals(2, accepted.get());
         }
@@ -862,7 +887,8 @@ public class AjHttpExecutorTest {
         // 准备参数：最多重试 2 次的策略，一个已发送的 POST 请求
         AjHttpExecutor.AjRetryStrategy strategy = new AjHttpExecutor.AjRetryStrategy(2);
         org.apache.hc.core5.http.HttpRequest request = new org.apache.hc.client5.http.classic.methods.HttpPost("http://127.0.0.1/x");
-        // 不重试：连接被拒、域名解析失败、SSL 异常、超时（InterruptedIOException 及其子类）
+
+        // 调用，并断言：连接被拒、域名解析失败、SSL 异常、超时（InterruptedIOException 及其子类）不重试
         IOException[] nonRetriable = {
                 new java.net.ConnectException("refused"),
                 new java.net.UnknownHostException("no.such.host"),
@@ -875,7 +901,8 @@ public class AjHttpExecutorTest {
         for (IOException ex : nonRetriable) {
             assertFalse(strategy.retryRequest(request, ex, 1, null), ex.getClass().getName());
         }
-        // 其他 IO 异常重试，含已发送的 POST；第 3 次执行后不再重试
+
+        // 调用，并断言：其他 IO 异常重试，含已发送的 POST；第 3 次执行后不再重试
         IOException[] retriable = {
                 new IOException("reset"),
                 new java.net.SocketException("Connection reset"),
@@ -886,9 +913,11 @@ public class AjHttpExecutorTest {
             assertTrue(strategy.retryRequest(request, ex, 2, null), ex.getClass().getName());
             assertFalse(strategy.retryRequest(request, ex, 3, null), ex.getClass().getName());
         }
-        // 断言：重试次数为 0 时不重试
+
+        // 调用，并断言：重试次数为 0 时不重试
         assertFalse(new AjHttpExecutor.AjRetryStrategy(0).retryRequest(request, new IOException("reset"), 1, null));
-        // 不按响应重试
+
+        // 调用，并断言：不按响应重试
         org.apache.hc.core5.http.message.BasicHttpResponse response = new org.apache.hc.core5.http.message.BasicHttpResponse(503);
         assertFalse(strategy.retryRequest(response, 1, null));
         assertEquals(0, strategy.getRetryInterval(response, 1, null).toMilliseconds());
@@ -907,7 +936,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testRedirect_headPutPatchDelete() {
-        // 调用，并断言
         // HEAD 同 GET：跟随 301、302、307、308、303，跟随后仍为 HEAD
         for (String path : new String[]{"/redirect", "/redirect301", "/redirect303", "/redirect307", "/redirect308"}) {
             assertNull(executor.execute(base + path, "HEAD", null, null, String.class), path);
@@ -928,7 +956,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testSetCookie_notSentBack() {
-        // 调用，并断言
         // 与源的差异：不保存 Cookie，避免串到其他用户的请求
         assertEquals("cookie-set", executor.execute(base + "/setcookie", "GET", null, null, String.class));
         executor.execute(base + "/echo", "GET", null, null);
@@ -949,12 +976,12 @@ public class AjHttpExecutorTest {
         // 准备参数
         // 同源：直连配置的地址，不按系统代理设置走 HTTP 代理。系统 ProxySelector 指向不可达的 HTTP 代理，请求仍直达本机服务，
         // 且没有按 http/https 地址查询过它（JDK Socket 自身会按 socket:// 查询 SOCKS 代理，源的 HttpClient 4 也一样，不在此列）
-        java.util.List<String> schemes = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<String> schemes = new CopyOnWriteArrayList<>();
         java.net.ProxySelector original = java.net.ProxySelector.getDefault();
         java.net.ProxySelector.setDefault(new java.net.ProxySelector() {
 
             @Override
-            public java.util.List<java.net.Proxy> select(java.net.URI uri) {
+            public List<java.net.Proxy> select(java.net.URI uri) {
                 schemes.add(uri.getScheme());
                 return Collections.singletonList(new java.net.Proxy(java.net.Proxy.Type.HTTP,
                         new InetSocketAddress("127.0.0.1", 9)));
@@ -967,8 +994,11 @@ public class AjHttpExecutorTest {
         });
         try {
             rebuild();
-            // 调用，并断言：直连本机服务，不走系统代理
-            assertEquals(echoResult("null"), executor.execute(base + "/echo", "GET", null, null));
+
+            // 调用：直连本机服务，不走系统代理
+            Object result = executor.execute(base + "/echo", "GET", null, null);
+            // 断言
+            assertEquals(echoResult("null"), result);
             // 断言：没有按 http、https 地址查询过系统代理
             assertFalse(schemes.contains("http") || schemes.contains("https"), schemes.toString());
             assertEquals(1, allHits.get());
@@ -977,16 +1007,12 @@ public class AjHttpExecutorTest {
         }
     }
 
-    // ========== 域名 ==========
-
     @Test
     public void testDomain_resolvedByDefaultDns() {
-        // 调用，并断言：大小写不同的域名 LocalHost 经默认 DNS 解析后可访问
+        // 大小写不同的域名 LocalHost 经默认 DNS 解析后可访问
         assertEquals(echoResult("null"), executor.execute("http://LocalHost:" + port + "/echo", "GET", null, null));
         assertEquals(1, allHits.get());
     }
-
-    // ========== HTTPS：自签名证书 ==========
 
     private static final char[] STORE_PASSWORD = "aj-test-only".toCharArray();
 
@@ -997,8 +1023,10 @@ public class AjHttpExecutorTest {
         String httpsBase = startSelfSignedHttpsServer(tempDir, hits);
         assertTrue(properties.getHttp().isTrustAllSsl());
 
-        // 调用，并断言：text/plain 按字符串读取
-        assertEquals("secure-ok", executor.execute(httpsBase + "/x", "GET", null, null, String.class));
+        // 调用
+        String result = executor.execute(httpsBase + "/x", "GET", null, null, String.class);
+        // 断言：text/plain 按字符串读取
+        assertEquals("secure-ok", result);
         assertEquals("secure-ok", executor.execute(httpsBase + "/y", "POST", null, "x", String.class));
         assertEquals(2, hits.get());
     }
@@ -1011,9 +1039,11 @@ public class AjHttpExecutorTest {
         properties.getHttp().setTrustAllSsl(false);
         rebuild();
 
-        // 调用，并断言：证书不受信任，SSL 握手失败，不重试，请求不会到达服务端
+        // 调用，并断言异常：证书不受信任，SSL 握手失败，不重试，请求不会到达服务端
         ServiceException ex = assertServiceExceptionCode(() -> executor.execute(httpsBase + "/x", "GET", null, null), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertNotNull(ex.getMessage());
+        // 断言
         assertEquals(0, hits.get());
     }
 
@@ -1052,11 +1082,9 @@ public class AjHttpExecutorTest {
         return "https://127.0.0.1:" + httpsServer.getAddress().getPort();
     }
 
-    // ========== 静态方法 ==========
-
     @Test
     public void testAllowedMethodHelpers() {
-        // 调用，并断言：请求方式不区分大小写、忽略首尾空白，CONNECT、null、空串不允许，共 8 种
+        // 请求方式不区分大小写、忽略首尾空白，CONNECT、null、空串不允许，共 8 种
         assertTrue(AjHttpExecutor.isAllowedMethod("get"));
         assertTrue(AjHttpExecutor.isAllowedMethod(" POST "));
         assertTrue(AjHttpExecutor.isAllowedMethod("Put"));
@@ -1069,8 +1097,6 @@ public class AjHttpExecutorTest {
         assertEquals(8, AjHttpExecutor.allowedMethods().size());
     }
 
-    // ========== 取数：参数替换、结果解析 ==========
-
     private static Map<String, Object> ctx(Object... keyValues) {
         Map<String, Object> map = new LinkedHashMap<>();
         for (int i = 0; i < keyValues.length; i += 2) {
@@ -1081,7 +1107,7 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testResolveParams_likeAj() {
-        // 调用，并断言：空文本、空上下文的处理
+        // 空文本、空上下文的处理
         assertNull(AjHttpExecutor.resolveParams(ctx(), null));
         assertEquals(" ", AjHttpExecutor.resolveParams(ctx(), " "));
         assertEquals("select 1", AjHttpExecutor.resolveParams(null, "select 1"));
@@ -1095,7 +1121,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testParseHttpResult_nullAndBlank() {
-        // 调用，并断言
         // 空响应（响应体为 null 时转成的 "null"，以及 null、空白）：同非 JSON，返回一个空对象
         for (String text : new String[]{"null", null, "", "   "}) {
             List<JSONObject> data = AjHttpExecutor.parseHttpResult(text);
@@ -1107,27 +1132,31 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testParseHttpText_validJsonSameAsObjectResponse() {
-        // 调用，并断言：对象一行，对象数组每个元素一行
+        // 对象一行，对象数组每个元素一行
         assertEquals(Collections.singletonList(JSON.parseObject("{\"a\":1}")), AjHttpExecutor.parseHttpText(" {\"a\":1} "));
         assertEquals(2, AjHttpExecutor.parseHttpText("[{\"a\":1},{\"a\":2}]").size());
         assertTrue(AjHttpExecutor.parseHttpText("[]").isEmpty());
-        // 调用，并断言：字符串、数字、布尔、null，以及空响应体（null、空串、空白）：同按 Object 接收，一个空对象
+        // 字符串、数字、布尔、null，以及空响应体（null、空串、空白）：同按 Object 接收，一个空对象
         for (String text : new String[]{"\"abc\"", "123", "true", "null", null, "", "  \r\n"}) {
             assertEquals(Collections.singletonList(new JSONObject()), AjHttpExecutor.parseHttpText(text), String.valueOf(text));
         }
-        // 调用，并断言：数组元素不是对象，同 parseHttpResult 按解析失败
+
+        // 调用，并断言异常：数组元素不是对象，同 parseHttpResult 按解析失败
         assertServiceExceptionCode(() -> AjHttpExecutor.parseHttpText("[1,2]"), AJ_DATA_SET_RESULT_PARSE_FAILED);
     }
 
     @Test
     public void testParseHttpText_lenientJson() {
-        // 调用，并断言：同迁移前 fastjson 1.x API 的宽松解析，对象的键不带引号、单引号也可以取数
+        // 同迁移前 fastjson 1.x API 的宽松解析，对象的键不带引号、单引号也可以取数
         assertEquals("[{\"amount\":1}]", JSON.toJSONString(AjHttpExecutor.parseHttpText("{amount:1}")));
         assertEquals("[{\"name\":\"a\"},{\"name\":\"b\"}]", JSON.toJSONString(AjHttpExecutor.parseHttpText("[{name:'a'},{name:'b'}]")));
-        // 调用，并断言：高精度小数、值为 null 的字段原样保留
+
+        // 调用
         JSONObject row = AjHttpExecutor.parseHttpText("{amount:12345678901234567890.123456789,remark:null}").get(0);
+        // 断言：高精度小数、值为 null 的字段原样保留
         assertEquals(new BigDecimal("12345678901234567890.123456789"), row.get("amount"));
         assertTrue(row.containsKey("remark") && row.get("remark") == null);
+
         // 调用，并断言异常：不是 JSON、后面有多余内容的，仍按解析失败
         assertServiceExceptionCode(() -> AjHttpExecutor.parseHttpText("{amount:1} tail"), AJ_DATA_SET_RESULT_PARSE_FAILED);
         assertServiceExceptionCode(() -> AjHttpExecutor.parseHttpText("<html>login</html>"), AJ_DATA_SET_RESULT_PARSE_FAILED);
@@ -1136,7 +1165,6 @@ public class AjHttpExecutorTest {
 
     @Test
     public void testParseConfigHeaders() {
-        // 调用，并断言
         // 空串、null 文本：没有请求头
         assertTrue(AjHttpExecutor.parseConfigHeaders("").isEmpty());
         assertTrue(AjHttpExecutor.parseConfigHeaders(" ").isEmpty());

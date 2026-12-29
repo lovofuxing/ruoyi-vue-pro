@@ -80,12 +80,14 @@ public interface BargainRecordMapper extends BaseMapperX<BargainRecordDO> {
     }
 
     @Select("SELECT COUNT(DISTINCT(user_id)) FROM promotion_bargain_record " +
-            "WHERE status = #{status}")
+            "WHERE status = #{status} " +
+            "AND deleted = 0")
     Integer selectUserCountByStatus(@Param("status") Integer status);
 
     @Select("SELECT COUNT(DISTINCT(user_id)) FROM promotion_bargain_record " +
             "WHERE activity_id = #{activityId} " +
-            "AND status = #{status}")
+            "AND status = #{status} " +
+            "AND deleted = 0")
     Integer selectUserCountByActivityIdAndStatus(@Param("activityId") Long activityId,
                                                  @Param("status") Integer status);
 
@@ -109,7 +111,7 @@ public interface BargainRecordMapper extends BaseMapperX<BargainRecordDO> {
     }
 
     /**
-     * 更新砍价的订单编号，前提是 orderId 原本是空的
+     * 更新砍价的订单编号和结束时间，前提是 orderId 原本是空的
      *
      * @param id 砍价记录编号
      * @param orderId 订单编号

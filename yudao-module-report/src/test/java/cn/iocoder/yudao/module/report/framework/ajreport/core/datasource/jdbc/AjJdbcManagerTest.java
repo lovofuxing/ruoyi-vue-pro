@@ -45,6 +45,15 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import cn.hutool.core.util.StrUtil;
+import java.util.HashMap;
+import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Logger;
 
 import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.*;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceExceptionCode;
@@ -114,14 +123,11 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         return holder == null ? null : (DruidDataSource) ReflectionTestUtils.getField(holder, "dataSource");
     }
 
-    // ========== 查询 ==========
-
     @Test
     public void testQuery_labelsAndRows() {
         // 调用：查询带别名和不带别名的列
         List<JSONObject> rows = query(1L, config(),
                 sql("select id as \"userId\", name as \"userName\", age from t_user where id <= 3 order by id"));
-
         // 断言：别名原样保留，未别名的列用库里的列名，NULL 值保留为 null，中文正常
         assertEquals(3, rows.size());
         assertEquals(Arrays.asList("userId", "userName", "AGE"), new ArrayList<>(rows.get(0).keySet())); // 别名原样，未别名的是库里的列名，顺序不变
@@ -135,7 +141,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
     @Test
     public void testQuery_boundValues_throughPoolFilters() {
-        // 调用，并断言：参数值经连接池（stat、wall 过滤器）作为绑定值执行，引号、注释符不改变语句结构
+        // 参数值经连接池（stat、wall 过滤器）作为绑定值执行，引号、注释符不改变语句结构
         assertEquals(1, query(1L, config(), bind("select id from t_user where name = '${name}'", "name", "tom")).size());
         assertTrue(query(1L, config(), bind("select id from t_user where name = '${name}'", "name", "tom' or '1'='1")).isEmpty());
         assertTrue(query(1L, config(), bind("select id from t_user where name = ${name}", "name", "'tom' or 1=1 -- ")).isEmpty());
@@ -149,20 +155,18 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     }
 
     private static BoundSql bind(String template, String name, Object value) {
-        Map<String, Object> values = new java.util.HashMap<>();
+        Map<String, Object> values = new HashMap<>();
         values.put(name, value);
         return AjSqlTemplate.parse(template, null, values, values, null);
     }
 
     @Test
     public void testQuery_duplicateLabels_firstColumnLikeAj() {
-        // 调用，并断言
         // 同 AJ-Report 的 rs.getObject(label)：完全同名时取第一列（不是后一列覆盖）
         List<JSONObject> rows = query(1L, config(), sql("select 11 as \"SameAlias\", 22 as \"SameAlias\""));
         assertEquals(1, rows.get(0).size());
         assertEquals(11, rows.get(0).get("SameAlias"));
 
-        // 调用，并断言
         // 只差大小写：两个键都保留，值都取第一列（H2 与 MySQL、PostgreSQL 驱动一样按列名查找不区分大小写）
         rows = query(1L, config(), sql("select 11 as \"Id\", 22 as \"id\""));
         assertEquals(Arrays.asList("Id", "id"), new ArrayList<>(rows.get(0).keySet()));
@@ -172,7 +176,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
     @Test
     public void testQuery_emptyResult() {
-        // 调用，并断言：没有匹配行时返回空列表
+        // 没有匹配行时返回空列表
         assertTrue(query(1L, config(), sql("select * from t_user where id < 0")).isEmpty());
     }
 
@@ -182,14 +186,16 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         List<String> columns = new ArrayList<>();
         List<JSONObject> rows = manager.query(1L, config(),
                 sql("select id as \"userId\", name, age from t_user where id < 0"), columns);
-
         // 断言：数据行仍为空，不补行；列名取结果集元数据，同有数据时的列名、顺序
         assertTrue(rows.isEmpty());
         assertEquals(Arrays.asList("userId", "NAME", "AGE"), columns);
 
-        // 调用，并断言：有数据时列名与第一行的字段一致
+        // 准备参数
         List<String> dataColumns = new ArrayList<>();
+
+        // 调用：有数据时列名与第一行的字段一致
         rows = manager.query(1L, config(), sql("select id as \"userId\", name, age from t_user where id = 1"), dataColumns);
+        // 断言
         assertEquals(new ArrayList<>(rows.get(0).keySet()), dataColumns);
     }
 
@@ -199,8 +205,10 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 连接串原样使用，只去掉首尾空白
         AjJdbcConnectionConfig config = new AjJdbcConnectionConfig("jdbc", H2_DRIVER, "  " + url + "  ", "sa", "");
 
-        // 调用，并断言：首尾空白去掉后仍能连上，返回 4 行
-        assertEquals(4, query(2L, config, sql("select * from t_user")).size());
+        // 调用
+        List<JSONObject> rows = query(2L, config, sql("select * from t_user"));
+        // 断言：首尾空白去掉后仍能连上，返回 4 行
+        assertEquals(4, rows.size());
     }
 
     @Test
@@ -208,6 +216,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 准备参数：最大行数设为 3
         properties.getSql().setMaxRows(3);
 
+        // 调用，并断言
         // 正好 3 行不报错
         assertEquals(3, query(1L, config(), sql("select * from t_user where id <= 3")).size());
         // 4 行超出，抛错而不是静默截断
@@ -221,6 +230,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testQuery_statementError() {
         // 调用，并断言异常：表不存在，错误信息含表名且不换行
         ServiceException ex = assertServiceExceptionCode(() -> query(1L, config(), sql("select * from no_such_table")), AJ_DATA_SOURCE_EXECUTE_FAILED);
+        // 断言
         assertTrue(ex.getMessage().toLowerCase().contains("no_such_table"), ex.getMessage());
         assertFalse(ex.getMessage().contains("\n"));
         // 语句错误不销毁池
@@ -239,6 +249,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 调用，并断言异常：长时间运行的查询超时
         assertServiceExceptionCode(() -> query(1L, config(),
                 sql("select count(*) from system_range(1, 1000000000) a, system_range(1, 1000000000) b")), AJ_DATA_SOURCE_QUERY_TIMEOUT);
+        // 断言
         // 超时之后同一个池仍能执行后续查询
         assertEquals(1, query(1L, config(), sql("select 1")).size());
     }
@@ -250,7 +261,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：连接失败
         assertServiceExceptionCode(() -> query(5L, config, sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：连不上的池不保留
         assertFalse(manager.hasPool(5L), "连不上的池不保留");
     }
@@ -265,7 +275,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         static final String MESSAGE = "Too many connections";
 
         @Override
-        public Connection connect(String url, java.util.Properties info) throws SQLException {
+        public Connection connect(String url, Properties info) throws SQLException {
             if (!acceptsURL(url)) {
                 return null;
             }
@@ -283,7 +293,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         }
 
         @Override
-        public java.sql.DriverPropertyInfo[] getPropertyInfo(String url, java.util.Properties info) {
+        public java.sql.DriverPropertyInfo[] getPropertyInfo(String url, Properties info) {
             return new java.sql.DriverPropertyInfo[0];
         }
 
@@ -303,8 +313,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         }
 
         @Override
-        public java.util.logging.Logger getParentLogger() {
-            return java.util.logging.Logger.getGlobal();
+        public Logger getParentLogger() {
+            return Logger.getGlobal();
         }
 
     }
@@ -314,11 +324,11 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 准备参数：4 个请求同时查询同一个数据源，数据库连接数已满
         AjJdbcConnectionConfig config = new AjJdbcConnectionConfig("jdbc", TooManyConnectionsDriver.class.getName(), url, "sa", "");
         int workers = 4;
-        java.util.concurrent.ExecutorService callers = java.util.concurrent.Executors.newFixedThreadPool(workers);
-        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        ExecutorService callers = Executors.newFixedThreadPool(workers);
+        CountDownLatch start = new CountDownLatch(1);
         try {
             // 调用：同时发起查询
-            List<java.util.concurrent.Future<String>> futures = new ArrayList<>();
+            List<Future<String>> futures = new ArrayList<>();
             for (int i = 0; i < workers; i++) {
                 futures.add(callers.submit(() -> {
                     start.await();
@@ -328,8 +338,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
             }
             start.countDown();
             // 断言：每个请求都报数据库返回的原因；等待中的请求不因其他请求销毁连接池而报 DataSourceDisableException、DataSourceClosedException
-            for (java.util.concurrent.Future<String> future : futures) {
-                String message = future.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            for (Future<String> future : futures) {
+                String message = future.get(30, TimeUnit.SECONDS);
                 assertTrue(message.contains(TooManyConnectionsDriver.MESSAGE), message);
             }
         } finally {
@@ -359,8 +369,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static java.util.concurrent.atomic.AtomicReference<String> failureRef(Object holder) {
-        return (java.util.concurrent.atomic.AtomicReference<String>) ReflectionTestUtils.getField(holder, "failure");
+    private static AtomicReference<String> failureRef(Object holder) {
+        return (AtomicReference<String>) ReflectionTestUtils.getField(holder, "failure");
     }
 
     @Test
@@ -374,6 +384,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：按记录的原因报错
         ServiceException ex = assertServiceExceptionCode(() -> query(12L, config(), sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertTrue(ex.getMessage().contains(TooManyConnectionsDriver.MESSAGE), ex.getMessage());
         // 断言：记录的原因没被 DataSourceDisableException 覆盖；按 compare-and-remove 移除的是这个池
         assertEquals(TooManyConnectionsDriver.MESSAGE, failureRef(holder).get());
@@ -397,7 +408,9 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：报 Druid 的原异常，不翻译成别的文案，也不当作原因记下
         ServiceException ex = assertServiceExceptionCode(() -> query(14L, config(), sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertTrue(ex.getMessage().contains("dataSource already closed"), ex.getMessage());
+        // 断言
         assertNull(failureRef(holder).get());
     }
 
@@ -411,6 +424,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：本请求报自己的原因
         ServiceException ex = assertServiceExceptionCode(() -> query(15L, config(), sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
+        // 断言
         assertTrue(ex.getMessage().contains("Access denied"), ex.getMessage());
         // 断言：池上保留先记的原因
         assertEquals(TooManyConnectionsDriver.MESSAGE, failureRef(holder).get());
@@ -476,7 +490,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：缺少必填参数
         assertServiceExceptionCode(() -> query(7L, config, sql("select 1")), AJ_PARAM_REQUIRED);
-
         // 断言：没有创建连接池
         assertFalse(manager.hasPool(7L));
     }
@@ -488,7 +501,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：连接失败
         ServiceException ex = assertServiceExceptionCode(() -> query(8L, config, sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：提示未安装驱动，不留下连接池
         assertTrue(ex.getMessage().contains("未安装驱动 com.nope.NoDriver"), ex.getMessage());
         assertFalse(manager.hasPool(8L));
@@ -501,12 +513,9 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常：连接失败
         ServiceException ex = assertServiceExceptionCode(() -> query(8L, config, sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：提示无法加载驱动
         assertTrue(ex.getMessage().contains("无法加载"), ex.getMessage());
     }
-
-    // ========== 连接池 ==========
 
     @Test
     public void testPool_reusedForSameConfig() {
@@ -516,7 +525,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         query(1L, config(), sql("select 1"));
         // 内容相同的另一个配置对象也复用
         query(1L, config(), sql("select 2"));
-
         // 断言：始终复用同一个池，查询结束后连接已归还
         assertNotNull(first);
         assertSame(first, poolOf(1L));
@@ -529,7 +537,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 调用：两个数据源各查询一次
         query(1L, config(), sql("select 1"));
         query(2L, config(), sql("select 1"));
-
         // 断言：每个数据源有各自独立的池
         assertNotSame(poolOf(1L), poolOf(2L));
     }
@@ -543,6 +550,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 连接串变化（例如其他节点修改了数据源）：换新池，旧池关闭
         String url2 = "jdbc:h2:mem:ajjdbc_other_" + UUID.randomUUID().toString().replace("-", "") + ";DB_CLOSE_DELAY=-1";
         try (Connection other = DriverManager.getConnection(url2, "sa", "")) {
+            // 调用：连接串变化后，同一数据源再次查询
             query(1L, new AjJdbcConnectionConfig("jdbc", H2_DRIVER, url2, "sa", ""), sql("select 1"));
             DruidDataSource replaced = poolOf(1L);
             // 断言：换成新池，旧池已关闭
@@ -561,7 +569,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 口令变化：换池；新口令错误则连接失败，且不留下池
         assertServiceExceptionCode(() -> query(1L,
                 new AjJdbcConnectionConfig("jdbc", H2_DRIVER, url, "sa", "changed"), sql("select 1")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：旧池已关闭，且失败后不留下新池
         assertTrue(old.isClosed());
         assertFalse(manager.hasPool(1L));
@@ -576,7 +583,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用：移除连接池
         manager.removePool(1L);
-
         // 断言：池已被移除并销毁
         assertFalse(manager.hasPool(1L));
         assertTrue(pool.isClosed());
@@ -593,7 +599,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 调用：先查询建池
         query(1L, config(), sql("select 1"));
         DruidDataSource pool = poolOf(1L);
-
         // 断言：连接池的名称与各项参数同 AJ-Report
         assertEquals("aj-report-1", pool.getName());
         // 同 AJ-Report 的 spring.druid：初始、最小空闲 50，最多 100，取连接等待 5 秒；建立物理连接的超时仍是 10 秒
@@ -617,7 +622,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
     @Test
     public void testBuildValidationQuery_oracleAddsFromDual() {
-        // 调用，并断言：Oracle 驱动的检测语句加 FROM DUAL，其他驱动为 select 1
+        // Oracle 驱动的检测语句加 FROM DUAL，其他驱动为 select 1
         assertEquals("select 1 FROM DUAL", AjJdbcManager.buildValidationQuery("oracle.jdbc.driver.OracleDriver"));
         assertEquals("select 1", AjJdbcManager.buildValidationQuery("com.mysql.cj.jdbc.Driver"));
         assertEquals("select 1", AjJdbcManager.buildValidationQuery("dm.jdbc.driver.DmDriver"));
@@ -625,7 +630,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
     @Test
     public void testSapHana_validationQueryAndDefaultDriver() throws Exception {
-        // 调用，并断言：SAP HANA 驱动的检测语句用 FROM DUMMY（HANA 的 SELECT 必须带 FROM）
+        // 调用，并断言
+        // SAP HANA 驱动的检测语句用 FROM DUMMY（HANA 的 SELECT 必须带 FROM）
         assertEquals("SELECT 1 FROM DUMMY", AjJdbcManager.buildValidationQuery("com.sap.db.jdbc.Driver"));
         // 断言：枚举默认的驱动类、连接串与类路径上的 ngdbc 驱动一致（只校验驱动接受连接串，不连接数据库）
         AjDataSourceTypeEnum type = AjDataSourceTypeEnum.SAP_HANA;
@@ -638,6 +644,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 调用：执行两条字面量不同的查询，取出连接池
         query(1L, config(), sql("select name from t_user where id = 1"));
         query(1L, config(), sql("select name from t_user where id = 2"));
+        // 断言
         DruidDataSource pool = poolOf(1L);
 
         // 过滤器：stat（合并 SQL、慢 SQL 500 毫秒）、wall，同 AJ-Report 的 spring.druid.filters=stat,wall
@@ -661,7 +668,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testPoolFilters_wallRejectsMultiStatement_poolKept() {
         // 调用，并断言异常：多语句被 WallFilter 拦下
         ServiceException ex = assertServiceExceptionCode(() -> query(1L, config(), sql("select * from t_user; delete from t_user")), AJ_DATA_SOURCE_EXECUTE_FAILED);
-
+        // 断言
         // 返回固定文案：不带 Druid 的原始消息、SQL、版本号（分享页匿名可见），详情只记服务端日志
         assertTrue(ex.getMessage().contains(AjJdbcManager.WALL_VIOLATION_MESSAGE), ex.getMessage());
         assertFalse(ex.getMessage().contains("sql injection violation"), ex.getMessage());
@@ -714,12 +721,11 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
                 held.add(pool.getConnection());
             }
 
-            // 调用：连接被占满后再查询，并记录等待时间
+            // 调用，并断言异常：连接被占满后再查询，并记录等待时间
             long start = System.currentTimeMillis();
             ServiceException ex = assertServiceExceptionCode(() -> query(1L, config(), sql("select * from t_user where name = 'secret'")), AJ_DATA_SOURCE_CONNECTION_FAILED);
             long waited = System.currentTimeMillis() - start;
-
-            // 等待 maxWait（5 秒）后失败；池保留、未关闭，错误信息不带运行中的 SQL
+            // 断言：等待 maxWait（5 秒）后失败；池保留、未关闭，错误信息不带运行中的 SQL
             assertTrue(waited >= 4500 && waited < 9000, "等待毫秒数：" + waited);
             assertTrue(ex.getMessage().contains("连接池繁忙"), ex.getMessage());
             assertFalse(ex.getMessage().contains("t_user"), ex.getMessage());
@@ -730,7 +736,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
                 connection.close();
             }
         }
-        // 连接归还后照常查询
+
+        // 调用，并断言：连接归还后照常查询
         assertEquals(4, query(1L, config(), sql("select * from t_user")).size());
     }
 
@@ -739,10 +746,10 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         // 准备参数：开启只读，查询超时设为 5 秒
         properties.getSql().setReadOnly(true);
         properties.getSql().setQueryTimeoutSeconds(5);
+
         // 调用：先查询建池
         query(1L, config(), sql("select 1"));
         DruidDataSource pool = poolOf(1L);
-
         // 断言：默认只读，socket 超时为 35 秒
         assertEquals(Boolean.TRUE, pool.getDefaultReadOnly());
         assertEquals(35_000, pool.getSocketTimeout());
@@ -767,18 +774,15 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用：销毁管理器
         manager.destroy();
-
         // 断言：所有池都已关闭
         assertTrue(p1.isClosed());
         assertTrue(p2.isClosed());
         assertFalse(manager.hasPool(1L));
     }
 
-    // ========== 测试连接 ==========
-
     @Test
     public void testTestConnection_success() {
-        // 调用，并断言：测试连接成功
+        // 测试连接成功
         assertDoesNotThrow(() -> manager.testConnection(config()));
         // 非池化：不会产生连接池
         assertFalse(manager.hasPool(1L));
@@ -788,7 +792,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testTestConnection_wrongCredential() {
         // 调用，并断言异常：口令错误
         ServiceException ex = assertServiceExceptionCode(() -> manager.testConnection(new AjJdbcConnectionConfig("jdbc", H2_DRIVER, url, "sa", "wrong")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：错误信息不泄露口令
         assertFalse(ex.getMessage().contains("wrong") && ex.getMessage().contains("password=wrong"));
     }
@@ -804,7 +807,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testTestConnection_driverNotInstalled() {
         // 调用，并断言异常：驱动未安装
         ServiceException ex = assertServiceExceptionCode(() -> manager.testConnection(new AjJdbcConnectionConfig("jdbc", "com.nope.NoDriver", url, "sa", "")), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：提示未安装驱动
         assertTrue(ex.getMessage().contains("未安装驱动"), ex.getMessage());
     }
@@ -817,7 +819,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用，并断言异常
         ServiceException ex = assertServiceExceptionCode(() -> manager.testConnection(config), AJ_DATA_SOURCE_CONNECTION_FAILED);
-
         // 断言：提示驱动不接受该连接串
         assertTrue(ex.getMessage().contains("驱动不接受该连接串"), ex.getMessage());
     }
@@ -833,13 +834,13 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
      */
     public static class ConcurrencyProbeDriver implements java.sql.Driver {
 
-        static volatile java.util.concurrent.CountDownLatch latch;
+        static volatile CountDownLatch latch;
 
         @Override
-        public Connection connect(String url, java.util.Properties info) throws SQLException {
+        public Connection connect(String url, Properties info) throws SQLException {
             latch.countDown();
             try {
-                if (!latch.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                if (!latch.await(3, TimeUnit.SECONDS)) {
                     throw new SQLException("没有并发的连接请求");
                 }
             } catch (InterruptedException ex) {
@@ -854,7 +855,7 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         }
 
         @Override
-        public java.sql.DriverPropertyInfo[] getPropertyInfo(String url, java.util.Properties info) {
+        public java.sql.DriverPropertyInfo[] getPropertyInfo(String url, Properties info) {
             return new java.sql.DriverPropertyInfo[0];
         }
 
@@ -874,8 +875,8 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         }
 
         @Override
-        public java.util.logging.Logger getParentLogger() {
-            return java.util.logging.Logger.getGlobal();
+        public Logger getParentLogger() {
+            return Logger.getGlobal();
         }
 
     }
@@ -884,12 +885,12 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testTestConnection_runsConcurrently() throws Exception {
         // 准备参数
         // 两个测试连接同时发起：都能进到驱动里（线程池不是只有一个工作线程）
-        ConcurrencyProbeDriver.latch = new java.util.concurrent.CountDownLatch(2);
+        ConcurrencyProbeDriver.latch = new CountDownLatch(2);
         AjJdbcConnectionConfig config = new AjJdbcConnectionConfig("jdbc", ConcurrencyProbeDriver.class.getName(), url, "sa", "");
-        java.util.concurrent.ExecutorService callers = java.util.concurrent.Executors.newFixedThreadPool(2);
+        ExecutorService callers = Executors.newFixedThreadPool(2);
         try {
             // 调用：两个线程同时发起测试连接
-            List<java.util.concurrent.Future<String>> futures = new java.util.ArrayList<>();
+            List<Future<String>> futures = new ArrayList<>();
             for (int i = 0; i < 2; i++) {
                 futures.add(callers.submit(() -> {
                     try {
@@ -901,9 +902,9 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
                 }));
             }
             // 断言：两个请求都进到驱动里，说明是并发执行的
-            for (java.util.concurrent.Future<String> future : futures) {
+            for (Future<String> future : futures) {
                 // 驱动返回 null：「驱动不接受该连接串」；如果不是并发，则会是「没有并发的连接请求」
-                String message = future.get(20, java.util.concurrent.TimeUnit.SECONDS);
+                String message = future.get(20, TimeUnit.SECONDS);
                 assertTrue(message.contains("驱动不接受该连接串"), message);
             }
         } finally {
@@ -911,11 +912,9 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         }
     }
 
-    // ========== 工具 ==========
-
     @Test
     public void testBrief() {
-        // 调用，并断言：取最内层异常信息并去掉换行，无信息取类名，null 返回「未知错误」，超长截断
+        // 取最内层异常信息并去掉换行，无信息取类名，null 返回「未知错误」，超长截断
         assertEquals("root cause", AjJdbcManager.brief(new RuntimeException("outer", new SQLException("middle", new IllegalStateException("root\n  cause")))));
         assertEquals("IllegalStateException", AjJdbcManager.brief(new IllegalStateException()));
         assertEquals("未知错误", AjJdbcManager.brief(null));
@@ -931,7 +930,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         String text = config.toString();
-
         // 断言：不含口令、用户名与连接串，仍含数据库类型
         assertFalse(text.contains("s3cr3t"));
         assertFalse(text.contains("root"));
@@ -939,17 +937,17 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         assertTrue(text.contains("mysql"));
     }
 
-    // ========== dealResult：日期时间转成与 AJ-Report 接口输出一致的字符串 ==========
+    // dealResult：日期时间转成与 AJ-Report 接口输出一致的字符串
 
     @Test
     public void testDealResult_null() {
-        // 调用，并断言：null 返回 null
+        // null 返回 null
         assertNull(AjJdbcManager.dealResult(null));
     }
 
     @Test
     public void testDealResult_sqlDateAndTime() {
-        // 调用，并断言：java.sql.Date、Time 转成日期、时间字符串
+        // java.sql.Date、Time 转成日期、时间字符串
         assertEquals("2026-11-01", AjJdbcManager.dealResult(java.sql.Date.valueOf("2026-11-01")));
         assertEquals("09:12:00", AjJdbcManager.dealResult(java.sql.Time.valueOf("09:12:00")));
     }
@@ -961,11 +959,14 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
         long epochMillis = Instant.parse("2024-02-29T05:06:07.123Z").toEpochMilli();
         TimeZone original = TimeZone.getDefault();
         try {
-            // 调用，并断言：JVM 时区为 UTC、上海时，Timestamp 和 Date 都按 GMT+8 输出
+            // 调用：JVM 时区为 UTC、上海时
             for (String zone : new String[]{"UTC", "Asia/Shanghai"}) {
                 TimeZone.setDefault(TimeZone.getTimeZone(zone));
-                assertEquals("2024-02-29 13:06:07", AjJdbcManager.dealResult(new Timestamp(epochMillis)), zone);
-                assertEquals("2024-02-29 13:06:07", AjJdbcManager.dealResult(new Date(epochMillis)), zone);
+                Object timestamp = AjJdbcManager.dealResult(new Timestamp(epochMillis));
+                Object date = AjJdbcManager.dealResult(new Date(epochMillis));
+                // 断言：Timestamp 和 Date 都按 GMT+8 输出
+                assertEquals("2024-02-29 13:06:07", timestamp, zone);
+                assertEquals("2024-02-29 13:06:07", date, zone);
             }
         } finally {
             TimeZone.setDefault(original);
@@ -974,7 +975,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
     @Test
     public void testDealResult_javaTime() {
-        // 调用，并断言
         // 秒为 0 时也要输出秒，与 Jackson 的 ISO 输出一致
         assertEquals("2026-11-01T09:12:00", AjJdbcManager.dealResult(LocalDateTime.of(2026, 11, 1, 9, 12, 0)));
         assertEquals("2026-11-01", AjJdbcManager.dealResult(LocalDate.of(2026, 11, 1)));
@@ -987,8 +987,11 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
     public void testDealResult_otherTypesUnchanged() {
         // 准备参数
         BigDecimal amount = new BigDecimal("20997.00");
-        // 调用，并断言：BigDecimal、字符串、数字原样返回
-        assertSame(amount, AjJdbcManager.dealResult(amount));
+
+        // 调用
+        Object result = AjJdbcManager.dealResult(amount);
+        // 断言：BigDecimal、字符串、数字原样返回
+        assertSame(amount, result);
         assertEquals("华东", AjJdbcManager.dealResult("华东"));
         assertEquals(3, AjJdbcManager.dealResult(3));
     }
@@ -1018,7 +1021,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0);
-
         // 断言：带时区的列改用 getTimestamp，按 GMT+8 格式化；不取驱动对象
         assertEquals("2024-02-29 13:06:07", rows.get(0).get("TZ"));
         assertEquals("2024-02-29 13:06:07", rows.get(0).get("LTZ"));
@@ -1045,7 +1047,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0);
-
         // 断言：同源按列名取第一列的值；第一列不是时间，不对它调用 getTimestamp；列名只在读行前定位一次
         assertEquals(2, rows.size());
         assertEquals("华东", rows.get(0).get("X"));
@@ -1072,7 +1073,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0);
-
         // 断言：按列名取值，列名为空时按序号；没有带时区的列时不定位列
         assertEquals("华东", rows.get(0).get("NAME"));
         assertEquals(7, rows.get(0).get(""));
@@ -1093,13 +1093,12 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0);
-
         // 断言：列名为空时按序号取，不按列名定位
         assertEquals("2024-02-29 13:06:07", rows.get(0).get(""));
         verify(rs, never()).findColumn(anyString());
     }
 
-    // ========== readRows：无时区的日期时间列按墙上时间输出（上游跟进 UP-29、I8I9N3、IBWUCD） ==========
+    // readRows：无时区的日期时间列按墙上时间输出（上游跟进 UP-29、I8I9N3、IBWUCD）
 
     /**
      * 模拟一列日期时间：列名、列类型、列类型名，列名定位到自身
@@ -1126,7 +1125,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433;databaseName=qa");
-
         // 断言：原样输出到秒，同 Timestamp 原来的格式；不按 getObject 取 Timestamp
         assertEquals("2026-11-28 09:12:34", rows.get(0).get("QA_DATETIME"));
         verify(rs, never()).getObject("QA_DATETIME");
@@ -1141,7 +1139,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:oracle:thin:@//127.0.0.1:1521/FREEPDB1");
-
         // 断言
         assertTrue(rows.get(0).containsKey("QA_DATE"));
         assertNull(rows.get(0).get("QA_DATE"));
@@ -1173,7 +1170,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:postgresql://127.0.0.1:5432/qa");
-
         // 断言：还原墙上时间；同一次读取只尝试一次 getObject(LocalDateTime)；不按 JVM 时区 getTimestamp
         assertEquals("2026-11-28 09:12:34", rows.get(0).get("qa_ts"));
         assertEquals("2026-11-29 23:00:01", rows.get(1).get("qa_ts"));
@@ -1194,7 +1190,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
             // 调用
             List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433");
-
             // 断言：墙上时间不被顺延；对照：按 JVM 时区解码再 toLocalDateTime 会得到 03:30
             assertEquals("2026-03-08 02:30:00", rows.get(0).get("QA_LA_DST_GAP"));
             assertEquals(LocalDateTime.of(2026, 3, 8, 3, 30),
@@ -1214,7 +1209,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:oracle:thin:@//127.0.0.1:1521/FREEPDB1");
-
         // 断言：仍只输出日期；不取 LocalDateTime，也不查列类型名
         assertEquals("2026-11-28", rows.get(0).get("QA_DATE"));
         verify(rs, never()).getObject(anyInt(), eq(LocalDateTime.class));
@@ -1229,7 +1223,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433");
-
         // 断言：ISO 8601 带原偏移，不输出驱动对象 microsoft.sql.DateTimeOffset
         assertEquals("2026-11-28T09:12:34+08:00", rows.get(0).get("QA_OFFSET"));
         verify(rs, never()).getObject("QA_OFFSET");
@@ -1243,7 +1236,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433");
-
         // 断言
         assertTrue(rows.get(0).containsKey("QA_OFFSET"));
         assertNull(rows.get(0).get("QA_OFFSET"));
@@ -1268,7 +1260,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
             // 调用
             List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433");
-
             // 断言：查询不失败，同改动前输出驱动对象；同一次读取只尝试一次 getObject(OffsetDateTime)
             assertSame(driverObject, rows.get(0).get("QA_OFFSET"), error.toString());
             assertTrue(rows.get(1).containsKey("QA_OFFSET"));
@@ -1289,10 +1280,11 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
             ResultSet rs = mockTemporalColumn("QA_OFFSET", AjJdbcManager.SQL_SERVER_DATETIMEOFFSET, "datetimeoffset");
             when(rs.getObject(1, OffsetDateTime.class)).thenThrow(error);
 
-            // 调用，并断言：原样抛出，不退回 getObject
+            // 调用，并断言异常：原样抛出，不退回 getObject
             SQLException ex = assertThrows(SQLException.class,
                     () -> AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433"));
             assertSame(error, ex);
+            // 断言
             verify(rs, never()).getObject("QA_OFFSET");
         }
     }
@@ -1315,7 +1307,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
             // 调用
             List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, item[0]);
-
             // 断言：仍按 GMT+8 输出 Timestamp，不取 LocalDateTime
             assertEquals("2024-02-29 13:06:07", rows.get(0).get("T"), item[0] + " " + item[1]);
             verify(rs, never()).getObject(anyInt(), eq(LocalDateTime.class));
@@ -1340,7 +1331,6 @@ public class AjJdbcManagerTest extends BaseMockitoUnitTest {
 
         // 调用
         List<JSONObject> rows = AjJdbcManager.readRows(rs, 0, "jdbc:sqlserver://127.0.0.1:1433");
-
         // 断言：同源按列名取第一列的值，第一列不是时间；不是 Types.TIMESTAMP 的列不查类型名
         assertEquals("华东", rows.get(0).get("X"));
         verify(rs, never()).getObject(anyInt(), eq(LocalDateTime.class));

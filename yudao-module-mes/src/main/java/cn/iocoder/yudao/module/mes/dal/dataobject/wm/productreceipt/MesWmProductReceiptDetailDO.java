@@ -8,12 +8,15 @@ import cn.iocoder.yudao.module.mes.dal.dataobject.wm.warehouse.MesWmWarehouseLoc
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 /**
- * MES 产品收货（入库）单明细 DO
+ * MES 产品收货单明细 DO
  */
 @TableName("mes_wm_product_receipt_detail")
 @KeySequence("mes_wm_product_receipt_detail_seq")

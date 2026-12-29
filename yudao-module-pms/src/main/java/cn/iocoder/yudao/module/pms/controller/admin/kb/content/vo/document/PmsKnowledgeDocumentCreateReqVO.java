@@ -31,12 +31,12 @@ public class PmsKnowledgeDocumentCreateReqVO {
     @Size(max = 255, message = "文档标题不能超过 255 个字符")
     private String title;
 
-    @Schema(description = "文档类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
+    @Schema(description = "文档类型，参见 PmsKnowledgeDocumentTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     @NotNull(message = "文档类型不能为空")
     @InEnum(PmsKnowledgeDocumentTypeEnum.class)
     private Integer type;
 
-    @Schema(description = "文档内容或文件地址")
+    @Schema(description = "文档内容或文件地址", example = "## 需求说明\n支持手机号登录")
     private String content;
 
     @Schema(description = "文件类型", example = "pdf")

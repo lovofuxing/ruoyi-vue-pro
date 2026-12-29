@@ -25,8 +25,32 @@ import java.util.List;
  *
  * @author 芋道源码
  */
+@Schema(description = "管理后台 - 流程模型元信息 VO")
 @Data
 public class BpmModelMetaInfoVO {
+
+    /**
+     * BPMN XML 的 Swagger 示例，取自 simple-approve.bpmn20.xml
+     *
+     * 流程 id、name 与模型 key、name 的示例保持一致，部署时要求流程 id 等于模型 key
+     */
+    public static final String BPMN_XML_EXAMPLE = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+            + "<definitions"
+            + " xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\""
+            + " xmlns:flowable=\"http://flowable.org/bpmn\""
+            + " targetNamespace=\"http://www.yudao.iocoder.cn/bpm\">"
+            + "<process id=\"process_yudao\" name=\"芋道\" isExecutable=\"true\">"
+            + "<startEvent id=\"start\"/>"
+            + "<sequenceFlow id=\"flow-start\" sourceRef=\"start\" targetRef=\"approve\"/>"
+            + "<userTask id=\"approve\" name=\"审批\" flowable:assignee=\"${startUserId}\">"
+            + "<extensionElements>"
+            + "<flowable:candidateStrategy>36</flowable:candidateStrategy>"
+            + "</extensionElements>"
+            + "</userTask>"
+            + "<sequenceFlow id=\"flow-end\" sourceRef=\"approve\" targetRef=\"end\"/>"
+            + "<endEvent id=\"end\"/>"
+            + "</process>"
+            + "</definitions>";
 
     @Schema(description = "流程图标", example = "https://www.iocoder.cn/yudao.jpg")
     @URL(message = "流程图标格式不正确")
@@ -35,12 +59,12 @@ public class BpmModelMetaInfoVO {
     @Schema(description = "流程描述", example = "我是描述")
     private String description;
 
-    @Schema(description = "流程类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
+    @Schema(description = "流程类型，参见 BpmModelTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     @InEnum(BpmModelTypeEnum.class)
     @NotNull(message = "流程类型不能为空")
     private Integer type;
 
-    @Schema(description = "表单类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
+    @Schema(description = "表单类型，参见 BpmModelFormTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     @InEnum(BpmModelFormTypeEnum.class)
     @NotNull(message = "表单类型不能为空")
     private Integer formType;
@@ -72,13 +96,13 @@ public class BpmModelMetaInfoVO {
     @Schema(description = "允许撤销审批中的申请", example = "true")
     private Boolean allowCancelRunningProcess;
 
-    @Schema(description = "允许允许审批人撤回任务", example = "false")
+    @Schema(description = "允许审批人撤回任务", example = "false")
     private Boolean allowWithdrawTask;
 
     @Schema(description = "流程 ID 规则", example = "{}")
     private ProcessIdRule processIdRule;
 
-    @Schema(description = "自动去重类型", example = "1")
+    @Schema(description = "自动去重类型，参见 BpmAutoApproveTypeEnum 枚举", example = "1")
     @InEnum(BpmAutoApproveTypeEnum.class)
     private Integer autoApprovalType;
 
@@ -169,7 +193,7 @@ public class BpmModelMetaInfoVO {
         @Valid
         private List<BpmSimpleModelNodeVO.HttpRequestParam> header;
 
-        @Schema(description = "请求头参数设置", example = "[]")
+        @Schema(description = "请求体参数设置", example = "[]")
         @Valid
         private List<BpmSimpleModelNodeVO.HttpRequestParam> body;
 

@@ -36,10 +36,10 @@ public class AdminUserProfileUpdateConsumer {
     public void onMessage(AdminUserProfileUpdateMessage message) {
         try {
             log.info("[onMessage][消息内容({})]", message);
-            // 1. 过滤双向有效好友
             if (message == null || message.getUserId() == null) {
                 return;
             }
+            // 1. 查询双向有效好友
             Long userId = message.getUserId();
             List<ImFriendDO> friends = friendService.getMutualEnableFriendList(userId);
             if (CollUtil.isEmpty(friends)) {
@@ -61,7 +61,7 @@ public class AdminUserProfileUpdateConsumer {
                             userId, friend.getFriendUserId(), e);
                 }
             }
-            log.info("[onMessage][userId({}) 推送 FRIEND_INFO_UPDATED 给 {} 位好友]", userId, successCount);
+            log.info("[onMessage][userId({}) 推送 FRIEND_INFO_UPDATED 给好友数量({})]", userId, successCount);
         } catch (Exception e) {
             log.error("[onMessage][消息内容({}) 处理失败]", message, e);
         }

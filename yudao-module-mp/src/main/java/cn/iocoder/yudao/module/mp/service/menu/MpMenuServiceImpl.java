@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.mp.framework.mp.core.util.MpUtils;
 import cn.iocoder.yudao.module.mp.service.account.MpAccountService;
 import cn.iocoder.yudao.module.mp.service.message.MpMessageService;
 import cn.iocoder.yudao.module.mp.service.message.bo.MpMessageSendOutReqBO;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.bean.menu.WxMenu;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -58,16 +59,16 @@ public class MpMenuServiceImpl implements MpMenuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveMenu(MpMenuSaveReqVO createReqVO) {
-        MpAccountDO account = mpAccountService.getRequiredAccount(createReqVO.getAccountId());
-        WxMpService mpService = mpServiceFactory.getRequiredMpService(createReqVO.getAccountId());
+    public void saveMenu(MpMenuSaveReqVO saveReqVO) {
+        MpAccountDO account = mpAccountService.getRequiredAccount(saveReqVO.getAccountId());
+        WxMpService mpService = mpServiceFactory.getRequiredMpService(saveReqVO.getAccountId());
 
         // 参数校验
-        createReqVO.getMenus().forEach(this::validateMenu);
+        saveReqVO.getMenus().forEach(this::validateMenu);
 
         // 第一步，同步公众号
         WxMenu wxMenu = new WxMenu();
-        wxMenu.setButtons(MpMenuConvert.INSTANCE.convert(createReqVO.getMenus()));
+        wxMenu.setButtons(MpMenuConvert.INSTANCE.convert(saveReqVO.getMenus()));
         try {
             mpService.getMenuService().menuCreate(wxMenu);
         } catch (WxErrorException e) {
@@ -75,8 +76,8 @@ public class MpMenuServiceImpl implements MpMenuService {
         }
 
         // 第二步，存储到数据库
-        mpMenuMapper.deleteListByAccountId(createReqVO.getAccountId());
-        createReqVO.getMenus().forEach(menu -> {
+        mpMenuMapper.deleteListByAccountId(saveReqVO.getAccountId());
+        saveReqVO.getMenus().forEach(menu -> {
             // 先保存顶级菜单
             MpMenuDO menuDO = createMenu(menu, null, account);
             // 再保存子菜单
@@ -92,7 +93,8 @@ public class MpMenuServiceImpl implements MpMenuService {
      *
      * @param menu 菜单
      */
-    private void validateMenu(MpMenuSaveReqVO.Menu menu) {
+    @VisibleForTesting
+    void validateMenu(MpMenuSaveReqVO.Menu menu) {
         MpUtils.validateButton(validator, menu.getType(), menu.getReplyMessageType(), menu);
         // 子菜单
         if (CollUtil.isEmpty(menu.getChildren())) {

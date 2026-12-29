@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.iot.controller.admin.alert.vo.config.IotAlertConfigPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.alert.vo.config.IotAlertConfigRespVO;
 import cn.iocoder.yudao.module.iot.controller.admin.alert.vo.config.IotAlertConfigSaveReqVO;
@@ -19,7 +20,14 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
@@ -43,7 +51,7 @@ public class IotAlertConfigController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建告警配置")
+    @Operation(summary = "新增告警配置")
     @PreAuthorize("@ss.hasPermission('iot:alert-config:create')")
     public CommonResult<Long> createAlertConfig(@Valid @RequestBody IotAlertConfigSaveReqVO createReqVO) {
         return success(alertConfigService.createAlertConfig(createReqVO));
@@ -67,7 +75,7 @@ public class IotAlertConfigController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得告警配置")
+    @Operation(summary = "查询告警配置")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:alert-config:query')")
     public CommonResult<IotAlertConfigRespVO> getAlertConfig(@RequestParam("id") Long id) {
@@ -76,7 +84,7 @@ public class IotAlertConfigController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得告警配置分页")
+    @Operation(summary = "查询告警配置分页")
     @PreAuthorize("@ss.hasPermission('iot:alert-config:query')")
     public CommonResult<PageResult<IotAlertConfigRespVO>> getAlertConfigPage(@Valid IotAlertConfigPageReqVO pageReqVO) {
         PageResult<IotAlertConfigDO> pageResult = alertConfigService.getAlertConfigPage(pageReqVO);
@@ -94,12 +102,14 @@ public class IotAlertConfigController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得告警配置简单列表", description = "只包含被开启的告警配置，主要用于前端的下拉选项")
+    @Operation(summary = "查询告警配置精简列表", description = "默认包含启用和停用的告警配置，可按状态筛选，主要用于前端的下拉选项")
+    @Parameter(name = "status", description = "状态，参见 CommonStatusEnum 枚举，不传时返回全部", example = "0")
     @PreAuthorize("@ss.hasPermission('iot:alert-config:query')")
-    public CommonResult<List<IotAlertConfigRespVO>> getAlertConfigSimpleList() {
-        List<IotAlertConfigDO> list = alertConfigService.getAlertConfigListByStatus(CommonStatusEnum.ENABLE.getStatus());
-        return success(convertList(list, config -> // 只返回 id、name 字段
-                new IotAlertConfigRespVO().setId(config.getId()).setName(config.getName())));
+    public CommonResult<List<IotAlertConfigRespVO>> getSimpleAlertConfigList(
+            @RequestParam(value = "status", required = false) @InEnum(CommonStatusEnum.class) Integer status) {
+        List<IotAlertConfigDO> list = alertConfigService.getAlertConfigListByStatus(status);
+        return success(convertList(list, config -> // 只返回 id、name、status 字段
+                new IotAlertConfigRespVO().setId(config.getId()).setName(config.getName()).setStatus(config.getStatus())));
     }
 
 }

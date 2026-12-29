@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.crm.service.clue;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.crm.controller.admin.clue.vo.CrmCluePageReqVO;
@@ -21,6 +20,7 @@ import cn.iocoder.yudao.module.crm.service.permission.CrmPermissionService;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionCreateReqBO;
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -93,7 +93,6 @@ public class CrmClueServiceImpl implements CrmClueService {
             success = CRM_CLUE_UPDATE_SUCCESS)
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CLUE, bizId = "#updateReqVO.id", level = CrmPermissionLevelEnum.OWNER)
     public void updateClue(CrmClueSaveReqVO updateReqVO) {
-        Assert.notNull(updateReqVO.getId(), "线索编号不能为空");
         // 1.1 校验线索是否存在
         CrmClueDO oldClue = validateClueExists(updateReqVO.getId());
         // 1.2 校验关联数据
@@ -112,10 +111,11 @@ public class CrmClueServiceImpl implements CrmClueService {
     /**
      * 校验关联的数据都存在
      *
-     * @param reqVO 新增/修改请求 VO
+     * @param reqVO 新增/更新请求 VO
      */
-    private void validateRelationDataExists(CrmClueSaveReqVO reqVO) {
-        // 校验负责人
+    @VisibleForTesting
+    void validateRelationDataExists(CrmClueSaveReqVO reqVO) {
+        // 校验负责人存在
         if (Objects.nonNull(reqVO.getOwnerUserId()) &&
                 Objects.isNull(adminUserApi.getUser(reqVO.getOwnerUserId()))) {
             throw exception(USER_NOT_EXISTS);
@@ -185,14 +185,14 @@ public class CrmClueServiceImpl implements CrmClueService {
             success = CRM_CLUE_TRANSLATE_SUCCESS)
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CLUE, bizId = "#id", level = CrmPermissionLevelEnum.OWNER)
     public void transformClue(Long id, Long userId) {
-        // 1.1 校验线索都存在
+        // 1.1 校验线索存在
         CrmClueDO clue = validateClueExists(id);
-        // 1.2 存在已经转化的
+        // 1.2 校验线索未转化
         if (clue.getTransformStatus()) {
             throw exception(CLUE_TRANSFORM_FAIL_ALREADY);
         }
 
-        // 2.1 遍历线索(未转化的线索)，创建对应的客户
+        // 2.1 创建对应的客户
         Long customerId = customerService.createCustomer(BeanUtils.toBean(clue, CrmCustomerCreateReqBO.class), userId);
         // 2.2 更新线索
         clueMapper.updateById(new CrmClueDO().setId(id).setTransformStatus(Boolean.TRUE).setCustomerId(customerId));
@@ -215,7 +215,8 @@ public class CrmClueServiceImpl implements CrmClueService {
      * @param id 线索编号
      * @return 线索
      */
-    private CrmClueDO validateClueExists(Long id) {
+    @VisibleForTesting
+    CrmClueDO validateClueExists(Long id) {
         CrmClueDO clue = clueMapper.selectById(id);
         if (clue == null) {
             throw exception(CLUE_NOT_EXISTS);

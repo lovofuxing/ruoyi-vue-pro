@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.crm.enums.customer.CrmCustomerLimitConfigTypeEnum
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -46,12 +47,14 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
     @LogRecord(type = CRM_CUSTOMER_LIMIT_CONFIG_TYPE, subType = CRM_CUSTOMER_LIMIT_CONFIG_CREATE_SUB_TYPE, bizNo = "{{#limitId}}",
             success = CRM_CUSTOMER_LIMIT_CONFIG_CREATE_SUCCESS)
     public Long createCustomerLimitConfig(CrmCustomerLimitConfigSaveReqVO createReqVO) {
+        // 1. 校验适用的用户和部门
         validateUserAndDept(createReqVO.getUserIds(), createReqVO.getDeptIds());
-        // 插入
+
+        // 2. 插入配置
         CrmCustomerLimitConfigDO limitConfig = BeanUtils.toBean(createReqVO, CrmCustomerLimitConfigDO.class);
         customerLimitConfigMapper.insert(limitConfig);
 
-        // 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("limitType", CrmCustomerLimitConfigTypeEnum.getNameByType(limitConfig.getType()));
         LogRecordContext.putVariable("limitId", limitConfig.getId());
         return limitConfig.getId();
@@ -61,14 +64,16 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
     @LogRecord(type = CRM_CUSTOMER_LIMIT_CONFIG_TYPE, subType = CRM_CUSTOMER_LIMIT_CONFIG_UPDATE_SUB_TYPE, bizNo = "{{#updateReqVO.id}}",
             success = CRM_CUSTOMER_LIMIT_CONFIG_UPDATE_SUCCESS)
     public void updateCustomerLimitConfig(CrmCustomerLimitConfigSaveReqVO updateReqVO) {
-        // 校验存在
+        // 1.1 校验存在
         CrmCustomerLimitConfigDO oldLimitConfig = validateCustomerLimitConfigExists(updateReqVO.getId());
+        // 1.2 校验适用的用户和部门
         validateUserAndDept(updateReqVO.getUserIds(), updateReqVO.getDeptIds());
-        // 更新
+
+        // 2. 更新配置
         CrmCustomerLimitConfigDO updateObj = BeanUtils.toBean(updateReqVO, CrmCustomerLimitConfigDO.class);
         customerLimitConfigMapper.updateById(updateObj);
 
-        // 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldLimitConfig, CrmCustomerLimitConfigSaveReqVO.class));
     }
 
@@ -76,12 +81,13 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
     @LogRecord(type = CRM_CUSTOMER_LIMIT_CONFIG_TYPE, subType = CRM_CUSTOMER_LIMIT_CONFIG_DELETE_SUB_TYPE, bizNo = "{{#id}}",
             success = CRM_CUSTOMER_LIMIT_CONFIG_DELETE_SUCCESS)
     public void deleteCustomerLimitConfig(Long id) {
-        // 校验存在
+        // 1. 校验存在
         CrmCustomerLimitConfigDO limitConfig = validateCustomerLimitConfigExists(id);
-        // 删除
+
+        // 2. 删除配置
         customerLimitConfigMapper.deleteById(id);
 
-        // 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("limitType", CrmCustomerLimitConfigTypeEnum.getNameByType(limitConfig.getType()));
     }
 
@@ -101,7 +107,8 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
      * @param id 编号
      * @return 客户限制配置
      */
-    private CrmCustomerLimitConfigDO validateCustomerLimitConfigExists(Long id) {
+    @VisibleForTesting
+    CrmCustomerLimitConfigDO validateCustomerLimitConfigExists(Long id) {
         CrmCustomerLimitConfigDO limitConfigDO = customerLimitConfigMapper.selectById(id);
         if (limitConfigDO == null) {
             throw exception(CUSTOMER_LIMIT_CONFIG_NOT_EXISTS);
@@ -112,10 +119,11 @@ public class CrmCustomerLimitConfigServiceImpl implements CrmCustomerLimitConfig
     /**
      * 校验入参的用户和部门
      *
-     * @param userIds 用户 ids
-     * @param deptIds 部门 ids
+     * @param userIds 用户编号集合
+     * @param deptIds 部门编号集合
      */
-    private void validateUserAndDept(Collection<Long> userIds, Collection<Long> deptIds) {
+    @VisibleForTesting
+    void validateUserAndDept(Collection<Long> userIds, Collection<Long> deptIds) {
         deptApi.validateDeptList(deptIds);
         adminUserApi.validateUserList(userIds);
     }

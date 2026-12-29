@@ -18,13 +18,13 @@ public class FmsAuxiliaryTypeRespVO {
     @Schema(description = "名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "客户")
     private String name;
 
-    @Schema(description = "是否系统预置", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否系统预置", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean systemPreset;
 
     @Schema(description = "账套编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long accountSetId;
 
-    @Schema(description = "类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "类型，参见 FmsAuxiliaryTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer type;
 
 }

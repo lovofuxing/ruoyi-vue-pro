@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.bpm.enums.definition;
 
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 
@@ -11,7 +11,7 @@ import java.util.Arrays;
  *
  * @author 芋道源码
  */
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Getter
 public enum BpmUserTaskAssignEmptyHandlerTypeEnum implements ArrayValuable<Integer> {
 
@@ -23,6 +23,9 @@ public enum BpmUserTaskAssignEmptyHandlerTypeEnum implements ArrayValuable<Integ
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(BpmUserTaskAssignEmptyHandlerTypeEnum::getType).toArray(Integer[]::new);
 
+    /**
+     * 类型
+     */
     private final Integer type;
 
     @Override

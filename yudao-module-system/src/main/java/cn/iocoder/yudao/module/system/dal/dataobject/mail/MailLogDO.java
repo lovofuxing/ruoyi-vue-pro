@@ -9,7 +9,10 @@ import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.Jackson3TypeHandler;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -38,7 +41,7 @@ public class MailLogDO extends BaseDO implements Serializable {
     private Long id;
 
     /**
-     * 用户编码
+     * 用户编号
      */
     private Long userId;
     /**
@@ -54,7 +57,7 @@ public class MailLogDO extends BaseDO implements Serializable {
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> toMails;
     /**
-     * 接收邮箱地址
+     * 抄送邮箱地址
      */
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> ccMails;

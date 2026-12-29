@@ -23,7 +23,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -48,14 +55,14 @@ public class MesWmArrivalNoticeLineController {
     private MesQcIqcService iqcService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建到货通知单行")
+    @Operation(summary = "新增到货通知单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-arrival-notice:create')")
     public CommonResult<Long> createArrivalNoticeLine(@Valid @RequestBody MesWmArrivalNoticeLineSaveReqVO createReqVO) {
         return success(arrivalNoticeLineService.createArrivalNoticeLine(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改到货通知单行")
+    @Operation(summary = "更新到货通知单行")
     @PreAuthorize("@ss.hasPermission('mes:wm-arrival-notice:update')")
     public CommonResult<Boolean> updateArrivalNoticeLine(@Valid @RequestBody MesWmArrivalNoticeLineSaveReqVO updateReqVO) {
         arrivalNoticeLineService.updateArrivalNoticeLine(updateReqVO);
@@ -72,7 +79,7 @@ public class MesWmArrivalNoticeLineController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得到货通知单行")
+    @Operation(summary = "查询到货通知单行")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-arrival-notice:query')")
     public CommonResult<MesWmArrivalNoticeLineRespVO> getArrivalNoticeLine(@RequestParam("id") Long id) {
@@ -84,7 +91,7 @@ public class MesWmArrivalNoticeLineController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得到货通知单行分页")
+    @Operation(summary = "查询到货通知单行分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-arrival-notice:query')")
     public CommonResult<PageResult<MesWmArrivalNoticeLineRespVO>> getArrivalNoticeLinePage(
             @Valid MesWmArrivalNoticeLinePageReqVO pageReqVO) {
@@ -92,7 +99,7 @@ public class MesWmArrivalNoticeLineController {
         return success(new PageResult<>(buildRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmArrivalNoticeLineRespVO> buildRespVOList(List<MesWmArrivalNoticeLineDO> list) {
         if (CollUtil.isEmpty(list)) {

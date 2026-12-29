@@ -28,7 +28,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -54,7 +61,7 @@ public class MesMdItemController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建物料产品")
+    @Operation(summary = "新增物料产品")
     @PreAuthorize("@ss.hasPermission('mes:md-item:create')")
     public CommonResult<Long> createItem(@Valid @RequestBody MesMdItemSaveReqVO createReqVO) {
         return success(itemService.createItem(createReqVO));
@@ -91,7 +98,7 @@ public class MesMdItemController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得物料产品")
+    @Operation(summary = "查询物料产品")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:md-item:query')")
     public CommonResult<MesMdItemRespVO> getItem(@RequestParam("id") Long id) {
@@ -100,7 +107,7 @@ public class MesMdItemController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得物料产品分页")
+    @Operation(summary = "查询物料产品分页")
     @PreAuthorize("@ss.hasPermission('mes:md-item:query')")
     public CommonResult<PageResult<MesMdItemRespVO>> getItemPage(@Valid MesMdItemPageReqVO pageReqVO) {
         PageResult<MesMdItemDO> pageResult = itemService.getItemPage(pageReqVO);
@@ -121,7 +128,7 @@ public class MesMdItemController {
     }
 
     @GetMapping("/get-import-template")
-    @Operation(summary = "获得物料导入模板")
+    @Operation(summary = "下载物料导入模板")
     public void importTemplate(HttpServletResponse response) throws IOException {
         // 手动创建导出 demo
         List<MesMdItemImportExcelVO> list = Collections.singletonList(
@@ -146,7 +153,7 @@ public class MesMdItemController {
         return success(itemService.importItemList(list, updateSupport));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesMdItemRespVO> buildItemVOList(List<MesMdItemDO> list) {
         if (CollUtil.isEmpty(list)) {
@@ -168,10 +175,10 @@ public class MesMdItemController {
     }
 
     private MesMdItemRespVO buildItemVO(MesMdItemDO item) {
-       if (item == null) {
-           return null;
-       }
-       return CollUtil.getFirst(buildItemVOList(Collections.singletonList(item)));
+        if (item == null) {
+            return null;
+        }
+        return CollUtil.getFirst(buildItemVOList(Collections.singletonList(item)));
     }
 
 }

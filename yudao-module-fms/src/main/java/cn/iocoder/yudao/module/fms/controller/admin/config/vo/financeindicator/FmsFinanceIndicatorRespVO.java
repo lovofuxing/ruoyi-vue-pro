@@ -22,16 +22,16 @@ public class FmsFinanceIndicatorRespVO {
     @Schema(description = "指标编码", example = "cash")
     private String code;
 
-    @Schema(description = "取数报表类型", example = "1")
+    @Schema(description = "取数报表类型，参见 FmsFinanceIndicatorTypeEnum 枚举", example = "1")
     private Integer type;
 
-    @Schema(description = "指标公式")
+    @Schema(description = "指标公式", example = "L1+L2")
     private String formula;
 
     @Schema(description = "展示顺序", example = "10")
     private Integer sort;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     private Integer status;
 
     @Schema(description = "创建时间")

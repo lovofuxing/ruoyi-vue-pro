@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.im.controller.admin.manager.channel.vo.channel;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,8 +35,9 @@ public class ImChannelSaveReqVO {
     @NotNull(message = "排序不能为空")
     private Integer sort;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @NotNull(message = "状态不能为空")
-    private Integer status; // 参见 CommonStatusEnum 枚举类（0 启用 / 1 禁用）
+    @InEnum(CommonStatusEnum.class)
+    private Integer status;
 
 }

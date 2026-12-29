@@ -4,8 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -16,7 +16,7 @@ import java.util.Set;
  * @author 芋道源码
  */
 @Getter
-@RequiredArgsConstructor
+@AllArgsConstructor
 public enum ImContentTypeEnum implements ArrayValuable<Integer> {
 
     // ========== 用户聊天消息（101-105 直接复用 OpenIM 段位编号） ==========
@@ -68,7 +68,7 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
      * 对应 OpenIM：无（125 段位 OpenIM 未占用，作为频道消息扩展起始位）
      * 对应自己的类：MaterialMessage
      * 场景：频道运营推送的素材消息；当前形态为图文卡片（title + coverUrl + summary + url）
-     * 详情：url 非空跳 url；url 为空时客户端按 materialId 拉 /get-content 渲染富文本正文
+     * 详情：url 非空跳 url；url 为空时客户端按 materialId 调 /im/channel/material/get 渲染富文本正文
      */
     MATERIAL(125, "素材", true, true),
 
@@ -93,7 +93,7 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
     /**
      * 对应 OpenIM：SignalingNotification 1601（通话信令统一入口）
      * 对应自己的类：ImRtcCallNotification
-     * 场景：通话信令；不入库，走 imWebSocketService 仅推参与方；status 复用参与者状态枚举区分 INVITING / JOINED / REJECTED / NO_ANSWER / LEFT
+     * 场景：通话信令；不入库，走 imWebSocketService 推被邀请人（INVITE）或群通话受众（REJECT / NO_ANSWER）；status 复用参与者状态枚举区分 INVITING / JOINED / REJECTED / NO_ANSWER / LEFT
      */
     RTC_CALL(1601, "通话信令", false, false),
     /**
@@ -105,7 +105,7 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
     /**
      * 对应 OpenIM：RoomParticipantsDisconnectedNotification 1603
      * 对应自己的类：ImRtcParticipantDisconnectedNotification
-     * 场景：通话参与者离开；LiveKit webhook participant_left 触发；推送范围同 1602；不入库
+     * 场景：通话参与者离开；LiveKit webhook participant_left 或群通话已入会成员调离开接口时触发；推送范围同 1602；不入库
      */
     RTC_PARTICIPANT_DISCONNECTED(1603, "通话参与者离开", false, false),
     // 1604-1609 OpenIM 已用 / 留作扩展，本系统暂不使用
@@ -115,7 +115,7 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
      * 场景：通话开始；群聊入 im_group_message 全群广播，前端渲染聊天 tip「{inviterNickname} 发起了语音通话」；
      * 私聊入 im_private_message 定向给被叫，仅用于会话列表预览展示「[语音通话]」（不渲染聊天 tip）
      * <p>
-     * 与 RTC_CALL_END(1611) 两段式配对：START 一定先于 END 入库（START 在 invite 接口事务里、END 在 cancel/leave 接口事务里，自然按请求顺序串行）
+     * 与 RTC_CALL_END(1611) 两段式配对：START 一定先于 END 入库（START 在发起通话的事务里、END 在结束通话的事务里；发起即忙线时两者在同一事务里先后写入）
      */
     RTC_CALL_START(1610, "通话开始", true, false),
     /**
@@ -370,7 +370,7 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
      * 是否入库
      * <p>
      * true：插入 im_xxx_message 消息表，离线 pull 能拉到；
-     * false：仅 WebSocket 推送，离线丢弃；状态由专用存储维护（如 READ 走 Redis 游标）
+     * false：仅 WebSocket 推送，离线丢弃；状态由专用存储维护（如 READ 记在会话读位置表 im_conversation_read）
      */
     private final boolean persistent;
     /**
@@ -387,13 +387,23 @@ public enum ImContentTypeEnum implements ArrayValuable<Integer> {
     }
 
     /**
+     * 按消息类型编号查找对应枚举（未注册时返回 null，供校验逻辑安全判断）
+     *
+     * @param type 消息类型
+     * @return 枚举实例，未注册时返回 null
+     */
+    public static ImContentTypeEnum valueOf(Integer type) {
+        return ArrayUtil.firstMatch(item -> item.type.equals(type), values());
+    }
+
+    /**
      * 校验 type 已注册，并返回对应枚举；未注册立刻抛异常，避免新增 type 时漏配 persistent / normal 属性
      *
      * @param type 消息类型
      * @return 枚举实例
      */
     public static ImContentTypeEnum validate(Integer type) {
-        ImContentTypeEnum result = ArrayUtil.firstMatch(item -> item.type.equals(type), values());
+        ImContentTypeEnum result = valueOf(type);
         Assert.notNull(result, "未注册的消息类型 type={}", type);
         return result;
     }

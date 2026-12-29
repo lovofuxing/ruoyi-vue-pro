@@ -22,12 +22,17 @@ import cn.iocoder.yudao.module.crm.util.CrmPermissionUtils;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -37,7 +42,7 @@ import static cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnu
 import static cn.iocoder.yudao.module.crm.enums.permission.CrmPermissionLevelEnum.isWrite;
 
 /**
- * CRM 数据权限 Service 接口实现类
+ * CRM 数据权限 Service 实现类
  *
  * @author HUIHUI
  */
@@ -174,9 +179,11 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
      * @return 编号
      */
     private Long createPermission0(CrmPermissionCreateReqBO createReqBO) {
+        // 1.1 校验数据权限不存在
         validatePermissionNotExists(Collections.singletonList(createReqBO));
-        // 1. 校验用户是否存在
+        // 1.2 校验用户是否存在
         adminUserApi.validateUserList(Collections.singletonList(createReqBO.getUserId()));
+
         // 2. 插入权限
         CrmPermissionDO permission = BeanUtils.toBean(createReqBO, CrmPermissionDO.class);
         permissionMapper.insert(permission);
@@ -185,8 +192,9 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
 
     @Override
     public void createPermissionList(List<CrmPermissionCreateReqBO> createReqBOs) {
+        // 1.1 校验数据权限不存在
         validatePermissionNotExists(createReqBOs);
-        // 1. 校验用户是否存在
+        // 1.2 校验用户是否存在
         adminUserApi.validateUserList(convertSet(createReqBOs, CrmPermissionCreateReqBO::getUserId));
 
         // 2. 创建
@@ -210,7 +218,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
      *
      * @param ids 数据权限编号数组
      */
-    private void validatePermissionExists(Collection<Long> ids) {
+    @VisibleForTesting
+    void validatePermissionExists(Collection<Long> ids) {
         List<CrmPermissionDO> permissionList = permissionMapper.selectByIds(ids);
         if (ObjUtil.notEqual(permissionList.size(), ids.size())) {
             throw exception(CRM_PERMISSION_NOT_EXISTS);
@@ -224,7 +233,8 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
      *
      * @param createReqBOs 创建信息
      */
-    private void validatePermissionNotExists(Collection<CrmPermissionCreateReqBO> createReqBOs) {
+    @VisibleForTesting
+    void validatePermissionNotExists(Collection<CrmPermissionCreateReqBO> createReqBOs) {
         Set<Integer> bizTypes = convertSet(createReqBOs, CrmPermissionCreateReqBO::getBizType);
         Set<Long> bizIds = convertSet(createReqBOs, CrmPermissionCreateReqBO::getBizId);
         Set<Long> userIds = convertSet(createReqBOs, CrmPermissionCreateReqBO::getUserId);
@@ -289,14 +299,14 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deletePermissionByBizAndLevel(Integer bizType, Long bizId, Integer level) {
-        // 校验存在
+        // 1. 校验存在
         List<CrmPermissionDO> permissions = permissionMapper.selectListByBizTypeAndBizIdAndLevel(
                 bizType, bizId, level);
         if (CollUtil.isEmpty(permissions)) {
             throw exception(CRM_PERMISSION_NOT_EXISTS);
         }
 
-        // 删除数据权限
+        // 2. 删除数据权限
         permissionMapper.deleteByIds(convertSet(permissions, CrmPermissionDO::getId));
     }
 
@@ -310,15 +320,16 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
 
     @Override
     public void deletePermissionList(Collection<Long> ids, Long userId) {
+        // 1.1 校验存在
         List<CrmPermissionDO> permissions = permissionMapper.selectByIds(ids);
         if (CollUtil.isEmpty(permissions)) {
             throw exception(CRM_PERMISSION_NOT_EXISTS);
         }
-        // 校验：数据权限的模块数据编号是一致的不可能存在两个
+        // 1.2 校验：数据权限的模块数据编号是一致的不可能存在两个
         if (convertSet(permissions, CrmPermissionDO::getBizId).size() > 1) {
             throw exception(CRM_PERMISSION_DELETE_FAIL);
         }
-        // 校验操作人是否为负责人
+        // 1.3 校验操作人是否为负责人
         CrmPermissionDO permission = permissionMapper.selectByBizTypeAndBizIdAndUserId(
                 permissions.get(0).getBizType(), permissions.get(0).getBizId(), userId);
         if (permission == null) {
@@ -328,24 +339,36 @@ public class CrmPermissionServiceImpl implements CrmPermissionService {
             throw exception(CRM_PERMISSION_DELETE_DENIED);
         }
 
-        // 删除数据权限
+        // 2. 删除数据权限
         permissionMapper.deleteByIds(ids);
     }
 
     @Override
     public void deleteSelfPermission(Long id, Long userId) {
-        // 校验数据存在且是自己
+        // 1. 校验可以退出团队
+        validateSelfPermissionCanDelete(id, userId);
+
+        // 2. 删除
+        permissionMapper.deleteById(id);
+    }
+
+    /**
+     * 校验数据权限属于本人，且本人不是负责人
+     *
+     * @param id 数据权限编号
+     * @param userId 用户编号
+     */
+    @VisibleForTesting
+    void validateSelfPermissionCanDelete(Long id, Long userId) {
+        // 1. 校验数据存在且是自己
         CrmPermissionDO permission = permissionMapper.selectByIdAndUserId(id, userId);
         if (permission == null) {
             throw exception(CRM_PERMISSION_NOT_EXISTS);
         }
-        // 校验是否是负责人
+        // 2. 校验是否是负责人
         if (CrmPermissionLevelEnum.isOwner(permission.getLevel())) {
             throw exception(CRM_PERMISSION_DELETE_SELF_PERMISSION_FAIL_EXIST_OWNER);
         }
-
-        // 删除
-        permissionMapper.deleteById(id);
     }
 
     @Override

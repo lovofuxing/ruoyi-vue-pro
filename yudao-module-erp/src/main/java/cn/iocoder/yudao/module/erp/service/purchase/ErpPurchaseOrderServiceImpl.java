@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.erp.enums.ErpAuditStatus;
 import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -158,7 +159,8 @@ public class ErpPurchaseOrderServiceImpl implements ErpPurchaseOrderService {
      *
      * 产品单位取产品当前的单位，产品金额、税额由后端按单价、数量、税率计算
      */
-    private List<ErpPurchaseOrderItemDO> validatePurchaseOrderItems(List<ErpPurchaseOrderSaveReqVO.Item> list) {
+    @VisibleForTesting
+    List<ErpPurchaseOrderItemDO> validatePurchaseOrderItems(List<ErpPurchaseOrderSaveReqVO.Item> list) {
         // 1. 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpPurchaseOrderSaveReqVO.Item::getProductId));
@@ -191,7 +193,8 @@ public class ErpPurchaseOrderServiceImpl implements ErpPurchaseOrderService {
             purchaseOrderItemMapper.insertBatch(diffList.get(0));
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
-            purchaseOrderItemMapper.updateBatch(diffList.get(1));
+            // 税率、备注可不填，清空后要把税率、税额、备注一起写成 null，避免明细保留旧值
+            diffList.get(1).forEach(purchaseOrderItemMapper::updateForSave);
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             purchaseOrderItemMapper.deleteByIds(convertList(diffList.get(2), ErpPurchaseOrderItemDO::getId));
@@ -252,16 +255,23 @@ public class ErpPurchaseOrderServiceImpl implements ErpPurchaseOrderService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         purchaseOrders.forEach(purchaseOrder -> {
             // 2.1 删除订单
             purchaseOrderMapper.deleteById(purchaseOrder.getId());
             // 2.2 删除订单项
-            purchaseOrderItemMapper.deleteByOrderId(purchaseOrder.getId());
+            purchaseOrderItemMapper.deleteListByOrderId(purchaseOrder.getId());
         });
     }
 
-    private ErpPurchaseOrderDO validatePurchaseOrderExists(Long id) {
+    /**
+     * 校验采购订单存在
+     *
+     * @param id 编号
+     * @return 采购订单
+     */
+    @VisibleForTesting
+    ErpPurchaseOrderDO validatePurchaseOrderExists(Long id) {
         ErpPurchaseOrderDO purchaseOrder = purchaseOrderMapper.selectById(id);
         if (purchaseOrder == null) {
             throw exception(PURCHASE_ORDER_NOT_EXISTS);
@@ -284,11 +294,29 @@ public class ErpPurchaseOrderServiceImpl implements ErpPurchaseOrderService {
     }
 
     @Override
+    public void validatePurchaseOrderItemList(Long orderId, List<ErpPurchaseOrderItemDO> items) {
+        // 1. 查询订单的全部订单项
+        Map<Long, ErpPurchaseOrderItemDO> orderItemMap = convertMap(
+                purchaseOrderItemMapper.selectListByOrderId(orderId), ErpPurchaseOrderItemDO::getId);
+        // 2. 逐条校验归属和产品
+        items.forEach(item -> {
+            if (item.getId() == null) {
+                throw exception(PURCHASE_ORDER_ITEM_ID_EMPTY);
+            }
+            ErpPurchaseOrderItemDO orderItem = orderItemMap.get(item.getId());
+            if (orderItem == null) {
+                throw exception(PURCHASE_ORDER_ITEM_NOT_BELONG, item.getId());
+            }
+            if (ObjUtil.notEqual(orderItem.getProductId(), item.getProductId())) {
+                throw exception(PURCHASE_ORDER_ITEM_PRODUCT_NOT_MATCH, item.getId());
+            }
+        });
+    }
+
+    @Override
     public PageResult<ErpPurchaseOrderDO> getPurchaseOrderPage(ErpPurchaseOrderPageReqVO pageReqVO) {
         return purchaseOrderMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 订单项 ====================
 
     @Override
     public List<ErpPurchaseOrderItemDO> getPurchaseOrderItemListByOrderId(Long orderId) {

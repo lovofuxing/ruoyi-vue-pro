@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.mes.controller.admin.wm.salesnotice.vo;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.wm.MesWmSalesNoticeStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -20,7 +22,8 @@ public class MesWmSalesNoticePageReqVO extends PageParam {
     @Schema(description = "客户编号", example = "1")
     private Long clientId;
 
-    @Schema(description = "状态", example = "3")
+    @Schema(description = "状态，参见 MesWmSalesNoticeStatusEnum 枚举", example = "3")
+    @InEnum(MesWmSalesNoticeStatusEnum.class)
     private Integer status;
 
 }

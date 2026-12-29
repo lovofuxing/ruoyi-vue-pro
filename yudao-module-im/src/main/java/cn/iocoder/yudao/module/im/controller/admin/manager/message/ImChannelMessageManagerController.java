@@ -21,7 +21,13 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -60,7 +66,7 @@ public class ImChannelMessageManagerController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得频道消息分页；回填频道名 / 素材标题")
+    @Operation(summary = "查询频道消息分页")
     @PreAuthorize("@ss.hasPermission('im:manager:channel-message:query')")
     public CommonResult<PageResult<ImChannelMessageRespVO>> getMessagePage(@Valid ImChannelMessagePageReqVO pageReqVO) {
         PageResult<ImChannelMessageDO> pageResult = channelMessageService.getMessagePage(pageReqVO);
@@ -68,7 +74,7 @@ public class ImChannelMessageManagerController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得频道消息详情")
+    @Operation(summary = "查询频道消息")
     @Parameter(name = "id", description = "消息编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('im:manager:channel-message:query')")
     public CommonResult<ImChannelMessageRespVO> getMessage(@RequestParam("id") Long id) {
@@ -76,7 +82,7 @@ public class ImChannelMessageManagerController {
         return success(buildMessageRespVO(message));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private ImChannelMessageRespVO buildMessageRespVO(ImChannelMessageDO message) {
         if (message == null) {

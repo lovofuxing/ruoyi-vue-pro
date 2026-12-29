@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.promotion.controller.app.kefu.vo.message;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.promotion.enums.kefu.KeFuMessageContentTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -9,10 +11,11 @@ import lombok.Data;
 @Data
 public class AppKeFuMessageSendReqVO {
 
-    @Schema(description = "消息类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "消息类型，参见 KeFuMessageContentTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "消息类型不能为空")
+    @InEnum(KeFuMessageContentTypeEnum.class)
     private Integer contentType;
-    @Schema(description = "消息", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "消息", requiredMode = Schema.RequiredMode.REQUIRED, example = "你好")
     @NotEmpty(message = "消息不能为空")
     private String content;
 
@@ -20,7 +23,7 @@ public class AppKeFuMessageSendReqVO {
 
     @Schema(description = "发送人编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "24571", hidden = true)
     private Long senderId;
-    @Schema(description = "发送人类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1", hidden = true)
+    @Schema(description = "发送人类型，参见 UserTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1", hidden = true)
     private Integer senderType;
 
 }

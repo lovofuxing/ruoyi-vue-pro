@@ -19,7 +19,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -40,7 +47,7 @@ public class MesDvCheckRecordLineController {
     private MesDvSubjectService subjectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建设备点检记录明细")
+    @Operation(summary = "新增设备点检记录明细")
     @PreAuthorize("@ss.hasPermission('mes:dv-check-record:create')")
     public CommonResult<Long> createCheckRecordLine(@Valid @RequestBody MesDvCheckRecordLineSaveReqVO createReqVO) {
         return success(checkRecordLineService.createCheckRecordLine(createReqVO));
@@ -64,7 +71,7 @@ public class MesDvCheckRecordLineController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得设备点检记录明细")
+    @Operation(summary = "查询设备点检记录明细")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:dv-check-record:query')")
     public CommonResult<MesDvCheckRecordLineRespVO> getCheckRecordLine(@RequestParam("id") Long id) {
@@ -76,7 +83,7 @@ public class MesDvCheckRecordLineController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得设备点检记录明细分页")
+    @Operation(summary = "查询设备点检记录明细分页")
     @PreAuthorize("@ss.hasPermission('mes:dv-check-record:query')")
     public CommonResult<PageResult<MesDvCheckRecordLineRespVO>> getCheckRecordLinePage(@Valid MesDvCheckRecordLinePageReqVO pageReqVO) {
         PageResult<MesDvCheckRecordLineDO> pageResult = checkRecordLineService.getCheckRecordLinePage(pageReqVO);
@@ -84,7 +91,7 @@ public class MesDvCheckRecordLineController {
     }
 
     @GetMapping("/list-by-record-id")
-    @Operation(summary = "获得指定点检记录的明细列表")
+    @Operation(summary = "查询指定点检记录的明细列表")
     @Parameter(name = "recordId", description = "点检记录编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:dv-check-record:query')")
     public CommonResult<List<MesDvCheckRecordLineRespVO>> getCheckRecordLineListByRecordId(
@@ -93,7 +100,7 @@ public class MesDvCheckRecordLineController {
         return success(buildCheckRecordLineRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesDvCheckRecordLineRespVO> buildCheckRecordLineRespVOList(List<MesDvCheckRecordLineDO> list) {
         if (CollUtil.isEmpty(list)) {

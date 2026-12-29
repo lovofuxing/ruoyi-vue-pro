@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.mp.dal.dataobject.user.MpUserDO;
 import cn.iocoder.yudao.module.mp.dal.mysql.user.MpUserMapper;
 import cn.iocoder.yudao.module.mp.framework.mp.core.MpServiceFactory;
 import cn.iocoder.yudao.module.mp.service.account.MpAccountService;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
@@ -132,7 +133,7 @@ public class MpUserServiceImpl implements MpUserService {
         // 第二步，分批加载粉丝信息
         List<List<String>> openidsList = CollUtil.split(wxUserList.getOpenids(), 100);
         for (List<String> openids : openidsList) {
-            log.info("[syncUser][批量加载粉丝信息，openids({})]", openids);
+            log.info("[syncUser0][批量加载粉丝信息，openids({})]", openids);
             List<WxMpUser> wxUsers = mpService.getUserService().userInfoList(openids);
             saveUserList(account, wxUsers);
         }
@@ -204,7 +205,8 @@ public class MpUserServiceImpl implements MpUserService {
      * @param id 编号
      * @return 公众号粉丝
      */
-    private MpUserDO validateUserExists(Long id) {
+    @VisibleForTesting
+    MpUserDO validateUserExists(Long id) {
         MpUserDO user = mpUserMapper.selectById(id);
         if (user == null) {
             throw exception(USER_NOT_EXISTS);
@@ -231,7 +233,7 @@ public class MpUserServiceImpl implements MpUserService {
             if (CollUtil.isEmpty(tagIds)) {
                 return;
             }
-            for (Long tagId: tagIds) {
+            for (Long tagId : tagIds) {
                 mpService.getUserTagService().batchTagging(tagId, new String[]{openid});
             }
         } catch (WxErrorException e) {

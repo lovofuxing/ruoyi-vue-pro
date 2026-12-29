@@ -20,7 +20,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 
@@ -37,14 +44,14 @@ public class MesWmStockTakingPlanController {
     private MesWmStockTakingPlanService stockTakingPlanService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建盘点方案")
+    @Operation(summary = "新增盘点方案")
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-plan:create')")
     public CommonResult<Long> createStockTakingPlan(@Valid @RequestBody MesWmStockTakingPlanSaveReqVO createReqVO) {
         return success(stockTakingPlanService.createStockTakingPlan(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改盘点方案")
+    @Operation(summary = "更新盘点方案")
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-plan:update')")
     public CommonResult<Boolean> updateStockTakingPlan(@Valid @RequestBody MesWmStockTakingPlanSaveReqVO updateReqVO) {
         stockTakingPlanService.updateStockTakingPlan(updateReqVO);
@@ -74,7 +81,7 @@ public class MesWmStockTakingPlanController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得盘点方案")
+    @Operation(summary = "查询盘点方案")
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-plan:query')")
     public CommonResult<MesWmStockTakingPlanRespVO> getStockTakingPlan(@RequestParam("id") Long id) {
@@ -83,7 +90,7 @@ public class MesWmStockTakingPlanController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得盘点方案分页")
+    @Operation(summary = "查询盘点方案分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-stock-taking-plan:query')")
     public CommonResult<PageResult<MesWmStockTakingPlanRespVO>> getStockTakingPlanPage(@Valid MesWmStockTakingPlanPageReqVO pageReqVO) {
         PageResult<MesWmStockTakingPlanDO> pageResult = stockTakingPlanService.getStockTakingPlanPage(pageReqVO);

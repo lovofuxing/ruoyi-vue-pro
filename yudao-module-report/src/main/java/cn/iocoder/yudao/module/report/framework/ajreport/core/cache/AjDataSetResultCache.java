@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.report.framework.ajreport.core.cache;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.report.framework.ajreport.config.AjReportProperties;
 import com.alibaba.fastjson2.JSONArray;
@@ -10,7 +11,12 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -105,7 +111,7 @@ public class AjDataSetResultCache {
         // 2. 行数超过单条上限时不缓存，避免一条大结果挤掉其它缓存
         List<JSONObject> rows = result.getList() == null ? Collections.emptyList() : result.getList();
         if (rows.size() > properties.getMaxEntryRows()) {
-            log.debug("[put][数据集({}) 结果 {} 行，超过 max-entry-rows，不缓存]", dataSetId, rows.size());
+            log.debug("[put][数据集({}) 结果行数({}) 超过 max-entry-rows，不缓存]", dataSetId, rows.size());
             return;
         }
         // 3. 存入副本：过期时刻按本条的时长计算；调用方之后改动结果不影响缓存
@@ -118,14 +124,14 @@ public class AjDataSetResultCache {
      * 数据集修改、删除后释放它的缓存
      */
     public void invalidateDataSet(Long dataSetId) {
-        cache.asMap().values().removeIf(entry -> Objects.equals(entry.dataSetId, dataSetId));
+        cache.asMap().values().removeIf(entry -> ObjUtil.equals(entry.dataSetId, dataSetId));
     }
 
     /**
      * 数据源修改、删除后释放引用它的数据集的缓存
      */
     public void invalidateDataSource(Long dataSourceId) {
-        cache.asMap().values().removeIf(entry -> Objects.equals(entry.dataSourceId, dataSourceId));
+        cache.asMap().values().removeIf(entry -> ObjUtil.equals(entry.dataSourceId, dataSourceId));
     }
 
     /**

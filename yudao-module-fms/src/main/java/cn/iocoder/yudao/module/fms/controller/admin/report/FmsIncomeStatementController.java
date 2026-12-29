@@ -38,17 +38,17 @@ public class FmsIncomeStatementController {
     private FmsIncomeStatementService incomeStatementService;
 
     @GetMapping("/get")
-    @Operation(summary = "获得利润表")
+    @Operation(summary = "查询利润表")
     @PreAuthorize("@ss.hasPermission('fms:report:income-statement:query')")
     public CommonResult<List<FmsReportItemRespVO>> getIncomeStatement(@Valid FmsReportListReqVO listReqVO) {
         return success(incomeStatementService.getIncomeStatement(listReqVO, getLoginUserId()));
     }
 
     @GetMapping("/export-excel")
-    @Operation(summary = "导出利润表")
+    @Operation(summary = "导出利润表 Excel")
     @PreAuthorize("@ss.hasPermission('fms:report:income-statement:export')")
     @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
-    public void exportIncomeStatement(@Valid FmsReportListReqVO listReqVO, HttpServletResponse response) throws IOException {
+    public void exportIncomeStatementExcel(@Valid FmsReportListReqVO listReqVO, HttpServletResponse response) throws IOException {
         List<FmsReportItemRespVO> list = incomeStatementService.getIncomeStatement(listReqVO, getLoginUserId());
         ExcelUtils.write(response, "利润表.xls", "利润表", FmsReportItemRespVO.class, list);
     }

@@ -2,10 +2,10 @@ package cn.iocoder.yudao.module.pay.service.wallet;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.pay.controller.admin.wallet.vo.transaction.PayWalletTransactionPageReqVO;
 import cn.iocoder.yudao.module.pay.controller.app.wallet.vo.transaction.AppPayWalletTransactionPageReqVO;
 import cn.iocoder.yudao.module.pay.controller.app.wallet.vo.transaction.AppPayWalletTransactionSummaryRespVO;
-import cn.iocoder.yudao.module.pay.convert.wallet.PayWalletTransactionConvert;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletDO;
 import cn.iocoder.yudao.module.pay.dal.dataobject.wallet.PayWalletTransactionDO;
 import cn.iocoder.yudao.module.pay.dal.mysql.wallet.PayWalletTransactionMapper;
@@ -13,7 +13,6 @@ import cn.iocoder.yudao.module.pay.dal.redis.no.PayNoRedisDAO;
 import cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum;
 import cn.iocoder.yudao.module.pay.service.wallet.bo.WalletTransactionCreateReqBO;
 import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -28,7 +27,6 @@ import static cn.iocoder.yudao.module.pay.controller.app.wallet.vo.transaction.A
  * @author jason
  */
 @Service
-@Slf4j
 @Validated
 public class PayWalletTransactionServiceImpl implements PayWalletTransactionService {
 
@@ -48,29 +46,29 @@ public class PayWalletTransactionServiceImpl implements PayWalletTransactionServ
 
     @Override
     public PageResult<PayWalletTransactionDO> getWalletTransactionPage(Long userId, Integer userType,
-                                                                       AppPayWalletTransactionPageReqVO pageVO) {
+                                                                       AppPayWalletTransactionPageReqVO pageReqVO) {
         PayWalletDO wallet = payWalletService.getOrCreateWallet(userId, userType);
-        return payWalletTransactionMapper.selectPage(wallet.getId(), pageVO.getType(), pageVO, pageVO.getCreateTime());
+        return payWalletTransactionMapper.selectPage(wallet.getId(), pageReqVO.getType(), pageReqVO, pageReqVO.getCreateTime());
     }
 
     @Override
-    public PageResult<PayWalletTransactionDO> getWalletTransactionPage(PayWalletTransactionPageReqVO pageVO) {
+    public PageResult<PayWalletTransactionDO> getWalletTransactionPage(PayWalletTransactionPageReqVO pageReqVO) {
         // 基于 userId + userType 查询钱包
-        if (pageVO.getWalletId() == null
-            && ObjectUtil.isAllNotEmpty(pageVO.getUserId(), pageVO.getUserType())) {
-            PayWalletDO wallet = payWalletService.getOrCreateWallet(pageVO.getUserId(), pageVO.getUserType());
+        if (pageReqVO.getWalletId() == null
+            && ObjectUtil.isAllNotEmpty(pageReqVO.getUserId(), pageReqVO.getUserType())) {
+            PayWalletDO wallet = payWalletService.getOrCreateWallet(pageReqVO.getUserId(), pageReqVO.getUserType());
             if (wallet != null) {
-                pageVO.setWalletId(wallet.getId());
+                pageReqVO.setWalletId(wallet.getId());
             }
         }
 
         // 查询分页
-        return payWalletTransactionMapper.selectPage(pageVO.getWalletId(), null, pageVO, null);
+        return payWalletTransactionMapper.selectPage(pageReqVO.getWalletId(), null, pageReqVO, null);
     }
 
     @Override
     public PayWalletTransactionDO createWalletTransaction(WalletTransactionCreateReqBO bo) {
-        PayWalletTransactionDO transaction = PayWalletTransactionConvert.INSTANCE.convert(bo)
+        PayWalletTransactionDO transaction = BeanUtils.toBean(bo, PayWalletTransactionDO.class)
                 .setNo(noRedisDAO.generate(WALLET_NO_PREFIX));
         payWalletTransactionMapper.insert(transaction);
         return transaction;

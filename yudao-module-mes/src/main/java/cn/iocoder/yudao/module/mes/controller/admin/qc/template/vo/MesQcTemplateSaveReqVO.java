@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.mes.controller.admin.qc.template.vo;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -23,13 +25,14 @@ public class MesQcTemplateSaveReqVO {
     @NotEmpty(message = "方案名称不能为空")
     private String name;
 
-    @Schema(description = "检测种类（1-IQC 2-IPQC 3-OQC 4-RQC，字典 mes_qc_type）", requiredMode = Schema.RequiredMode.REQUIRED, example = "[1, 3]")
+    @Schema(description = "检测种类，参见 MesQcTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "[1, 3]")
     @NotNull(message = "检测种类不能为空")
     @Size(min = 1, message = "检测种类至少选择一项")
     private List<Integer> types;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @NotNull(message = "状态不能为空")
+    @InEnum(CommonStatusEnum.class)
     private Integer status;
 
     @Schema(description = "备注", example = "备注")

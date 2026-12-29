@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.iot.controller.admin.product;
 
-import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -16,7 +15,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -33,7 +39,7 @@ public class IotProductCategoryController {
     private IotProductCategoryService productCategoryService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建产品分类")
+    @Operation(summary = "新增产品分类")
     @PreAuthorize("@ss.hasPermission('iot:product-category:create')")
     public CommonResult<Long> createProductCategory(@Valid @RequestBody IotProductCategorySaveReqVO createReqVO) {
         return success(productCategoryService.createProductCategory(createReqVO));
@@ -57,7 +63,7 @@ public class IotProductCategoryController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得产品分类")
+    @Operation(summary = "查询产品分类")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:product-category:query')")
     public CommonResult<IotProductCategoryRespVO> getProductCategory(@RequestParam("id") Long id) {
@@ -66,7 +72,7 @@ public class IotProductCategoryController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得产品分类分页")
+    @Operation(summary = "查询产品分类分页")
     @PreAuthorize("@ss.hasPermission('iot:product-category:query')")
     public CommonResult<PageResult<IotProductCategoryRespVO>> getProductCategoryPage(@Valid IotProductCategoryPageReqVO pageReqVO) {
         PageResult<IotProductCategoryDO> pageResult = productCategoryService.getProductCategoryPage(pageReqVO);
@@ -74,13 +80,13 @@ public class IotProductCategoryController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得所有产品分类列表")
+    @Operation(summary = "查询产品分类精简列表", description = "包含启用和停用的分类，主要用于前端的下拉选项")
     @PreAuthorize("@ss.hasPermission('iot:product-category:query')")
     public CommonResult<List<IotProductCategoryRespVO>> getSimpleProductCategoryList() {
-        List<IotProductCategoryDO> list = productCategoryService.getProductCategoryListByStatus(
-                CommonStatusEnum.ENABLE.getStatus());
+        List<IotProductCategoryDO> list = productCategoryService.getProductCategoryListByStatus(null);
         return success(convertList(list, category ->
-                new IotProductCategoryRespVO().setId(category.getId()).setName(category.getName())));
+                new IotProductCategoryRespVO().setId(category.getId()).setName(category.getName())
+                        .setStatus(category.getStatus())));
     }
 
 }

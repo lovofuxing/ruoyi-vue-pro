@@ -24,7 +24,14 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -45,14 +52,14 @@ public class AjDashboardController {
     private AjReportService reportService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建 AJ 大屏报表")
+    @Operation(summary = "新增 AJ 大屏报表")
     @PreAuthorize("@ss.hasPermission('report:aj:dashboard:create')")
     public CommonResult<Long> createDashboardReport(@Valid @RequestBody AjReportSaveReqVO createReqVO) {
         return success(reportService.createReport(createReqVO, AjReportTypeEnum.SCREEN_TYPES));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改 AJ 大屏报表", description = "基本信息、可见范围；必须带版本号")
+    @Operation(summary = "更新 AJ 大屏报表", description = "基本信息、可见范围；必须带版本号")
     @PreAuthorize("@ss.hasPermission('report:aj:dashboard:update')")
     public CommonResult<Boolean> updateDashboardReport(@Valid @RequestBody AjReportSaveReqVO updateReqVO) {
         reportService.updateReport(updateReqVO, AjReportTypeEnum.SCREEN_TYPES);
@@ -85,7 +92,7 @@ public class AjDashboardController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得 AJ 大屏报表的基本信息", description = "基本信息、可见范围；不含设计内容")
+    @Operation(summary = "查询 AJ 大屏报表", description = "基本信息、可见范围；不含设计内容")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasAnyPermissions('report:aj:dashboard:query', 'report:aj:dashboard:update', 'report:aj:dashboard:design')")
     public CommonResult<AjReportRespVO> getDashboardReport(@RequestParam("id") Long id) {
@@ -98,14 +105,15 @@ public class AjDashboardController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得 AJ 大屏报表分页", description = "不按可见范围过滤；只含列表展示的字段")
+    @Operation(summary = "查询 AJ 大屏报表分页", description = "不按可见范围过滤；只含列表展示的字段")
     @PreAuthorize("@ss.hasAnyPermissions('report:aj:dashboard:query', 'report:aj:dashboard:design')")
-    public CommonResult<PageResult<AjReportRespVO>> getDashboardReportPage(@Valid AjReportPageReqVO pageReqVO) {
-        return success(BeanUtils.toBean(reportService.getReportPage(pageReqVO, AjReportTypeEnum.SCREEN_TYPES), AjReportRespVO.class));
+    public CommonResult<PageResult<AjReportRespVO>> getDashboardReportPage(@Validated AjReportPageReqVO pageReqVO) {
+        PageResult<AjReportDO> pageResult = reportService.getReportPage(pageReqVO, AjReportTypeEnum.SCREEN_TYPES);
+        return success(BeanUtils.toBean(pageResult, AjReportRespVO.class));
     }
 
     @GetMapping("/get-design")
-    @Operation(summary = "获得 AJ 大屏的设计内容", description = "报表目录里没有该编码时，返回所有属性为空的对象；大屏尚未保存时 content 为空")
+    @Operation(summary = "查询 AJ 大屏的设计内容", description = "报表目录里没有该编码时，返回所有属性为空的对象；大屏尚未保存时 content 为空")
     @Parameter(name = "reportCode", description = "报表编码", required = true, example = "sales_screen")
     @PreAuthorize("@ss.hasAnyPermissions('report:aj:dashboard:query', 'report:aj:dashboard:design')")
     public CommonResult<AjDashboardDesignRespVO> getDashboardDesign(@RequestParam("reportCode") String reportCode) {
@@ -120,17 +128,17 @@ public class AjDashboardController {
     }
 
     @PostMapping("/get-data")
-    @Operation(summary = "获取 AJ 大屏单个图层的数据", description = "返回数据行数组（同源）")
+    @Operation(summary = "查询 AJ 大屏单个图层的数据", description = "返回数据行数组（同源）")
     @PreAuthorize("@ss.hasAnyPermissions('report:aj:dashboard:query', 'report:aj:dashboard:design')")
-    public CommonResult<List<Map<String, Object>>> getChartData(@RequestBody AjDashboardGetDataReqVO reqVO) {
+    public CommonResult<List<Map<String, Object>>> getChartData(@Valid @RequestBody AjDashboardGetDataReqVO reqVO) {
         return success(dashboardService.getChartDataList(reqVO));
     }
 
     @PostMapping("/get-data-page")
-    @Operation(summary = "分页获取 AJ 大屏表格组件的数据",
+    @Operation(summary = "查询 AJ 大屏表格组件的数据分页",
             description = "只支持表格组件；contextData 带 pageNo、pageSize，返回当页数据行和真实总数，不补全时间轴")
     @PreAuthorize("@ss.hasAnyPermissions('report:aj:dashboard:query', 'report:aj:dashboard:design')")
-    public CommonResult<PageResult<Map<String, Object>>> getChartDataPage(@RequestBody AjDashboardGetDataReqVO reqVO) {
+    public CommonResult<PageResult<Map<String, Object>>> getChartDataPage(@Valid @RequestBody AjDashboardGetDataReqVO reqVO) {
         return success(dashboardService.getChartDataPage(reqVO));
     }
 

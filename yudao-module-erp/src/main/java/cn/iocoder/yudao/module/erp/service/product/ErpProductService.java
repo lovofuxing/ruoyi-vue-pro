@@ -23,7 +23,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface ErpProductService {
 
     /**
-     * 创建产品
+     * 新增产品
      *
      * @param createReqVO 创建信息
      * @return 编号
@@ -53,7 +53,7 @@ public interface ErpProductService {
     List<ErpProductDO> validateProductList(Collection<Long> ids);
 
     /**
-     * 获得产品
+     * 查询产品
      *
      * @param id 编号
      * @return 产品
@@ -61,7 +61,7 @@ public interface ErpProductService {
     ErpProductDO getProduct(Long id);
 
     /**
-     * 获得指定状态的产品 VO 列表
+     * 查询指定状态的产品 VO 列表
      *
      * @param status 状态
      * @return 产品 VO 列表
@@ -69,7 +69,7 @@ public interface ErpProductService {
     List<ErpProductRespVO> getProductVOListByStatus(Integer status);
 
     /**
-     * 获得产品 VO 列表
+     * 按编号查询产品 VO 列表
      *
      * @param ids 编号数组
      * @return 产品 VO 列表
@@ -77,7 +77,9 @@ public interface ErpProductService {
     List<ErpProductRespVO> getProductVOList(Collection<Long> ids);
 
     /**
-     * 获得产品 VO 列表（按产品条码）
+     * 按条码查询产品 VO 列表
+     *
+     * 按条码原值匹配。存量数据可能重复，同一条码会返回多个产品
      *
      * @param barCodes 产品条码数组
      * @return 产品 VO 列表
@@ -85,7 +87,7 @@ public interface ErpProductService {
     List<ErpProductRespVO> getProductVOListByBarCodes(Collection<String> barCodes);
 
     /**
-     * 获得产品 VO Map
+     * 查询指定编号的产品 VO Map
      *
      * @param ids 编号数组
      * @return 产品 VO Map
@@ -95,17 +97,7 @@ public interface ErpProductService {
     }
 
     /**
-     * 获得产品 VO Map（按产品条码）
-     *
-     * @param barCodes 产品条码数组
-     * @return 产品 VO Map，key 为产品条码
-     */
-    default Map<String, ErpProductRespVO> getProductVOMapByBarCodes(Collection<String> barCodes) {
-        return convertMap(getProductVOListByBarCodes(barCodes), ErpProductRespVO::getBarCode);
-    }
-
-    /**
-     * 获得产品 VO 分页
+     * 查询产品 VO 分页
      *
      * @param pageReqVO 分页查询
      * @return 产品分页
@@ -113,7 +105,7 @@ public interface ErpProductService {
     PageResult<ErpProductRespVO> getProductVOPage(ErpProductPageReqVO pageReqVO);
 
     /**
-     * 基于产品分类编号，获得产品数量
+     * 查询指定产品分类的产品数量
      *
      * @param categoryId 产品分类编号
      * @return 产品数量
@@ -121,7 +113,7 @@ public interface ErpProductService {
     Long getProductCountByCategoryId(Long categoryId);
 
     /**
-     * 基于产品单位编号，获得产品数量
+     * 查询指定产品单位的产品数量
      *
      * @param unitId 产品单位编号
      * @return 产品数量
@@ -131,10 +123,10 @@ public interface ErpProductService {
     /**
      * 导入产品
      *
-     * @param list           Excel 数据
+     * @param importProducts Excel 数据
      * @param updateSupport 是否支持更新已存在的产品
      * @return 导入结果
      */
-    ErpImportRespVO importProductList(List<ErpProductImportExcelVO> list, boolean updateSupport);
+    ErpImportRespVO importProductList(List<ErpProductImportExcelVO> importProducts, boolean updateSupport);
 
 }

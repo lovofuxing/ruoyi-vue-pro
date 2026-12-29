@@ -4,8 +4,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.wms.controller.admin.inventory.vo.WmsInventoryListReqVO;
 import cn.iocoder.yudao.module.wms.controller.admin.inventory.vo.WmsInventoryPageReqVO;
 import cn.iocoder.yudao.module.wms.dal.dataobject.inventory.WmsInventoryDO;
-import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryChangeReqDTO;
-import cn.iocoder.yudao.module.wms.service.inventory.dto.WmsInventoryCheckReqDTO;
+import cn.iocoder.yudao.module.wms.service.inventory.bo.WmsInventoryChangeReqBO;
+import cn.iocoder.yudao.module.wms.service.inventory.bo.WmsInventoryCheckReqBO;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ import java.util.List;
 public interface WmsInventoryService {
 
     /**
-     * 获得库存统计分页
+     * 查询库存统计分页
      *
      * @param pageReqVO 分页查询
      * @return 库存统计分页
@@ -25,7 +25,7 @@ public interface WmsInventoryService {
     PageResult<WmsInventoryDO> getInventoryPage(WmsInventoryPageReqVO pageReqVO);
 
     /**
-     * 获得库存余额列表
+     * 查询符合条件的库存余额列表
      *
      * @param listReqVO 列表查询
      * @return 库存余额列表
@@ -33,33 +33,33 @@ public interface WmsInventoryService {
     List<WmsInventoryDO> getInventoryList(WmsInventoryListReqVO listReqVO);
 
     /**
-     * 获得指定 SKU 的库存数量
+     * 查询指定 SKU 的库存行数量，数量为 0 的库存行也计入
      *
      * @param skuId SKU 编号
-     * @return 库存数量
+     * @return 库存行数量
      */
     long getInventoryCountBySkuId(Long skuId);
 
     /**
-     * 获得指定仓库的库存数量
+     * 查询指定仓库的库存行数量，数量为 0 的库存行也计入
      *
      * @param warehouseId 仓库编号
-     * @return 库存数量
+     * @return 库存行数量
      */
     long getInventoryCountByWarehouseId(Long warehouseId);
 
     /**
      * 盘点库存
      *
-     * @param reqDTO 盘点库存请求
+     * @param reqBO 盘点库存请求
      */
-    void checkInventory(WmsInventoryCheckReqDTO reqDTO);
+    void checkInventory(WmsInventoryCheckReqBO reqBO);
 
     /**
      * 变更库存
      *
-     * @param reqDTO 库存变更请求
+     * @param reqBO 库存变更请求
      */
-    void changeInventory(WmsInventoryChangeReqDTO reqDTO);
+    void changeInventory(WmsInventoryChangeReqBO reqBO);
 
 }

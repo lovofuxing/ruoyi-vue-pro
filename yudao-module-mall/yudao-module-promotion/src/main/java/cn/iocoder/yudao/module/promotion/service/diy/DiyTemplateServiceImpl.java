@@ -4,15 +4,15 @@ import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateCreateReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplatePageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplatePropertyUpdateRequestVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateUpdateReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplatePropertyUpdateReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateSaveReqVO;
 import cn.iocoder.yudao.module.promotion.convert.diy.DiyPageConvert;
 import cn.iocoder.yudao.module.promotion.convert.diy.DiyTemplateConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.diy.DiyTemplateDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.diy.DiyTemplateMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
 
 /**
@@ -39,11 +40,11 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Long createDiyTemplate(DiyTemplateCreateReqVO createReqVO) {
+    public Long createDiyTemplate(DiyTemplateSaveReqVO createReqVO) {
         // 校验名称唯一
         validateNameUnique(null, createReqVO.getName());
         // 插入
-        DiyTemplateDO diyTemplate = DiyTemplateConvert.INSTANCE.convert(createReqVO);
+        DiyTemplateDO diyTemplate = DiyTemplateConvert.INSTANCE.convert(createReqVO).setId(null); // 创建时不接受指定编号
         diyTemplate.setProperty("{}");
         diyTemplateMapper.insert(diyTemplate);
         // 创建默认页面
@@ -65,8 +66,11 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
     }
 
     @Override
-    public void updateDiyTemplate(DiyTemplateUpdateReqVO updateReqVO) {
+    public void updateDiyTemplate(DiyTemplateSaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("装修模板编号不能为空");
+        }
         validateDiyTemplateExists(updateReqVO.getId());
         // 校验名称唯一
         validateNameUnique(updateReqVO.getId(), updateReqVO.getName());
@@ -75,6 +79,13 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
         diyTemplateMapper.updateById(updateObj);
     }
 
+    /**
+     * 校验装修模板的名称是否唯一
+     *
+     * @param id   装修模板编号，新增时为空
+     * @param name 模板名称
+     */
+    @VisibleForTesting
     void validateNameUnique(Long id, String name) {
         if (StrUtil.isBlank(name)) {
             return;
@@ -108,7 +119,14 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
                 .forEach(page -> diyPageService.deleteDiyPage(page.getId()));
     }
 
-    private DiyTemplateDO validateDiyTemplateExists(Long id) {
+    /**
+     * 校验装修模板是否存在
+     *
+     * @param id 装修模板编号
+     * @return 装修模板
+     */
+    @VisibleForTesting
+    DiyTemplateDO validateDiyTemplateExists(Long id) {
         DiyTemplateDO diyTemplateDO = diyTemplateMapper.selectById(id);
         if (diyTemplateDO == null) {
             throw exception(DIY_TEMPLATE_NOT_EXISTS);
@@ -139,10 +157,10 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
             if (used.getId().equals(id)) {
                 return;
             }
-            this.updateTemplateUsed(used.getId(), false, null);
+            updateTemplateUsed(used.getId(), false, null);
         }
         // 更新为已使用
-        this.updateTemplateUsed(id, true, LocalDateTime.now());
+        updateTemplateUsed(id, true, LocalDateTime.now());
     }
 
     /**
@@ -160,7 +178,7 @@ public class DiyTemplateServiceImpl implements DiyTemplateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateDiyTemplateProperty(DiyTemplatePropertyUpdateRequestVO updateReqVO) {
+    public void updateDiyTemplateProperty(DiyTemplatePropertyUpdateReqVO updateReqVO) {
         // 校验存在
         validateDiyTemplateExists(updateReqVO.getId());
         // 更新模板属性

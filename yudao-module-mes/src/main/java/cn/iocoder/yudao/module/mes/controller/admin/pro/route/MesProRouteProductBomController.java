@@ -21,7 +21,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -45,7 +52,7 @@ public class MesProRouteProductBomController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建工艺路线产品 BOM")
+    @Operation(summary = "新增工艺路线产品 BOM")
     @PreAuthorize("@ss.hasPermission('mes:pro-route:update')")
     public CommonResult<Long> createRouteProductBom(@Valid @RequestBody MesProRouteProductBomSaveReqVO createReqVO) {
         return success(routeProductBomService.createRouteProductBom(createReqVO));
@@ -69,7 +76,7 @@ public class MesProRouteProductBomController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得工艺路线产品 BOM")
+    @Operation(summary = "查询工艺路线产品 BOM")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:pro-route:query')")
     public CommonResult<MesProRouteProductBomRespVO> getRouteProductBom(@RequestParam("id") Long id) {
@@ -93,7 +100,7 @@ public class MesProRouteProductBomController {
         return success(buildRouteProductBomRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesProRouteProductBomRespVO> buildRouteProductBomRespVOList(List<MesProRouteProductBomDO> list) {
         if (CollUtil.isEmpty(list)) {

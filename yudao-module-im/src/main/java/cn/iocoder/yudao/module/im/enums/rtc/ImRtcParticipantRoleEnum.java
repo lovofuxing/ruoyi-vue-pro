@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.im.enums.rtc;
 
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 
@@ -11,13 +11,13 @@ import java.util.Arrays;
  *
  * @author 芋道源码
  */
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Getter
 public enum ImRtcParticipantRoleEnum implements ArrayValuable<Integer> {
 
     INVITER(1, "发起人"),
     INVITEE(2, "被邀请者"),
-    JOINER(3, "主动加入者"); // 仅群通话场景：旁观者点胶囊条加入已有通话
+    JOINER(3, "主动加入者"); // 仅群通话场景：未被邀请的群成员主动加入已有通话
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(ImRtcParticipantRoleEnum::getRole).toArray(Integer[]::new);
 

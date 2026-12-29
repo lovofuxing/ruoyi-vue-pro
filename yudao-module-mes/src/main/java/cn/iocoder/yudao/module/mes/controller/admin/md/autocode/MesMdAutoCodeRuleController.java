@@ -20,7 +20,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -39,7 +46,7 @@ public class MesMdAutoCodeRuleController {
     private MesMdAutoCodeRuleService ruleService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建编码规则")
+    @Operation(summary = "新增编码规则")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:create')")
     public CommonResult<Long> createAutoCodeRule(@Valid @RequestBody MesMdAutoCodeRuleSaveReqVO createReqVO) {
         return success(ruleService.createAutoCodeRule(createReqVO));
@@ -63,7 +70,7 @@ public class MesMdAutoCodeRuleController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得编码规则")
+    @Operation(summary = "查询编码规则")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:query')")
     public CommonResult<MesMdAutoCodeRuleRespVO> getAutoCodeRule(@RequestParam("id") Long id) {
@@ -72,7 +79,7 @@ public class MesMdAutoCodeRuleController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得编码规则分页")
+    @Operation(summary = "查询编码规则分页")
     @PreAuthorize("@ss.hasPermission('mes:auto-code-rule:query')")
     public CommonResult<PageResult<MesMdAutoCodeRuleRespVO>> getAutoCodeRulePage(@Valid MesMdAutoCodeRulePageReqVO pageReqVO) {
         PageResult<MesMdAutoCodeRuleDO> pageResult = ruleService.getAutoCodeRulePage(pageReqVO);
@@ -80,8 +87,8 @@ public class MesMdAutoCodeRuleController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得编码规则精简列表", description = "只包含被开启的编码规则，主要用于前端的下拉选项")
-    public CommonResult<List<MesMdAutoCodeRuleRespVO>> getAutoCodeRuleSimpleList() {
+    @Operation(summary = "查询编码规则精简列表", description = "只包含被开启的编码规则，主要用于前端的下拉选项")
+    public CommonResult<List<MesMdAutoCodeRuleRespVO>> getSimpleAutoCodeRuleList() {
         List<MesMdAutoCodeRuleDO> list = ruleService.getAutoCodeRuleListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(convertList(list, rule -> new MesMdAutoCodeRuleRespVO()
                 .setId(rule.getId()).setName(rule.getName()).setCode(rule.getCode())));

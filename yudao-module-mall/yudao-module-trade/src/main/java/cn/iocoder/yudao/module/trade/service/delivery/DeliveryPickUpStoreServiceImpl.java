@@ -4,13 +4,13 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.pickup.DeliveryPickUpBindReqVO;
-import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.pickup.DeliveryPickUpStoreCreateReqVO;
 import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.pickup.DeliveryPickUpStorePageReqVO;
-import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.pickup.DeliveryPickUpStoreUpdateReqVO;
+import cn.iocoder.yudao.module.trade.controller.admin.delivery.vo.pickup.DeliveryPickUpStoreSaveReqVO;
 import cn.iocoder.yudao.module.trade.convert.delivery.DeliveryPickUpStoreConvert;
 import cn.iocoder.yudao.module.trade.dal.dataobject.delivery.DeliveryPickUpStoreDO;
 import cn.iocoder.yudao.module.trade.dal.mysql.delivery.DeliveryPickUpStoreMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.trade.enums.ErrorCodeConstants.PICK_UP_STORE_NOT_EXISTS;
 
 /**
@@ -36,17 +37,20 @@ public class DeliveryPickUpStoreServiceImpl implements DeliveryPickUpStoreServic
     private AdminUserApi adminUserApi;
 
     @Override
-    public Long createDeliveryPickUpStore(DeliveryPickUpStoreCreateReqVO createReqVO) {
-        // 插入
-        DeliveryPickUpStoreDO deliveryPickUpStore = DeliveryPickUpStoreConvert.INSTANCE.convert(createReqVO);
+    public Long createDeliveryPickUpStore(DeliveryPickUpStoreSaveReqVO createReqVO) {
+        // 插入：新增不接受指定编号
+        DeliveryPickUpStoreDO deliveryPickUpStore = DeliveryPickUpStoreConvert.INSTANCE.convert(createReqVO).setId(null);
         deliveryPickUpStoreMapper.insert(deliveryPickUpStore);
         // 返回
         return deliveryPickUpStore.getId();
     }
 
     @Override
-    public void updateDeliveryPickUpStore(DeliveryPickUpStoreUpdateReqVO updateReqVO) {
+    public void updateDeliveryPickUpStore(DeliveryPickUpStoreSaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("编号不能为空");
+        }
         validateDeliveryPickUpStoreExists(updateReqVO.getId());
         // 更新
         DeliveryPickUpStoreDO updateObj = DeliveryPickUpStoreConvert.INSTANCE.convert(updateReqVO);
@@ -61,7 +65,13 @@ public class DeliveryPickUpStoreServiceImpl implements DeliveryPickUpStoreServic
         deliveryPickUpStoreMapper.deleteById(id);
     }
 
-    private void validateDeliveryPickUpStoreExists(Long id) {
+    /**
+     * 校验自提门店是否存在
+     *
+     * @param id 自提门店编号
+     */
+    @VisibleForTesting
+    void validateDeliveryPickUpStoreExists(Long id) {
         DeliveryPickUpStoreDO deliveryPickUpStore = deliveryPickUpStoreMapper.selectById(id);
         if (deliveryPickUpStore == null) {
             throw exception(PICK_UP_STORE_NOT_EXISTS);

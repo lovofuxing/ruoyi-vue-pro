@@ -5,7 +5,6 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.promotion.controller.app.article.vo.article.AppArticlePageReqVO;
 import cn.iocoder.yudao.module.promotion.controller.app.article.vo.article.AppArticleRespVO;
-import cn.iocoder.yudao.module.promotion.convert.article.ArticleConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.article.ArticleDO;
 import cn.iocoder.yudao.module.promotion.service.article.ArticleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -35,7 +35,7 @@ public class AppArticleController {
     private ArticleService articleService;
 
     @GetMapping("/list")
-    @Operation(summary = "获得文章详情列表")
+    @Operation(summary = "查询文章列表")
     @Parameters({
             @Parameter(name = "recommendHot", description = "是否热门", example = "false"), // 场景一：查看指定的文章
             @Parameter(name = "recommendBanner", description = "是否轮播图", example = "false") // 场景二：查看指定的文章
@@ -44,19 +44,20 @@ public class AppArticleController {
     public CommonResult<List<AppArticleRespVO>> getArticleList(
             @RequestParam(value = "recommendHot", required = false) Boolean recommendHot,
             @RequestParam(value = "recommendBanner", required = false) Boolean recommendBanner) {
-        return success(ArticleConvert.INSTANCE.convertList03(
-                articleService.getArticleListByRecommend(recommendHot, recommendBanner)));
+        List<ArticleDO> articles = articleService.getArticleListByRecommend(recommendHot, recommendBanner);
+        return success(BeanUtils.toBean(articles, AppArticleRespVO.class));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得文章详情分页")
+    @Operation(summary = "查询文章分页")
     @PermitAll
-    public CommonResult<PageResult<AppArticleRespVO>> getArticlePage(AppArticlePageReqVO pageReqVO) {
-        return success(ArticleConvert.INSTANCE.convertPage02(articleService.getArticlePage(pageReqVO)));
+    public CommonResult<PageResult<AppArticleRespVO>> getArticlePage(@Valid AppArticlePageReqVO pageReqVO) {
+        PageResult<ArticleDO> pageResult = articleService.getArticlePage(pageReqVO);
+        return success(BeanUtils.toBean(pageResult, AppArticleRespVO.class));
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得文章详情")
+    @Operation(summary = "查询文章")
     @Parameters({
             @Parameter(name = "id", description = "文章编号", example = "1024"),
             @Parameter(name = "title", description = "文章标题", example = "1024"),

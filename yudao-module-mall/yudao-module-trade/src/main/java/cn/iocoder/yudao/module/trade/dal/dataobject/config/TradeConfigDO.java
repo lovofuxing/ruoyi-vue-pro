@@ -10,7 +10,10 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.Jackson3TypeHandler;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
@@ -71,13 +74,13 @@ public class TradeConfigDO extends BaseDO {
     /**
      * 分佣模式
      * <p>
-     * 枚举 {@link BrokerageEnabledConditionEnum 对应的类}
+     * 枚举 {@link BrokerageEnabledConditionEnum}
      */
     private Integer brokerageEnabledCondition;
     /**
      * 分销关系绑定模式
      * <p>
-     * 枚举 {@link BrokerageBindModeEnum 对应的类}
+     * 枚举 {@link BrokerageBindModeEnum}
      */
     private Integer brokerageBindMode;
     /**
@@ -94,7 +97,7 @@ public class TradeConfigDO extends BaseDO {
      */
     private Integer brokerageSecondPercent;
     /**
-     * 用户提现最低金额
+     * 用户提现最低金额，单位：分
      */
     private Integer brokerageWithdrawMinPrice;
     /**
@@ -108,7 +111,7 @@ public class TradeConfigDO extends BaseDO {
     /**
      * 提现方式
      * <p>
-     * 枚举 {@link BrokerageWithdrawTypeEnum 对应的类}
+     * 枚举 {@link BrokerageWithdrawTypeEnum}
      */
     @TableField(typeHandler = IntegerListTypeHandler.class)
     private List<Integer> brokerageWithdrawTypes;

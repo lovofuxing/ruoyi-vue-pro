@@ -19,7 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -37,7 +44,7 @@ public class MesQcIndicatorController {
     private MesQcIndicatorService indicatorService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建质检指标")
+    @Operation(summary = "新增质检指标")
     @PreAuthorize("@ss.hasPermission('mes:qc-indicator:create')")
     public CommonResult<Long> createIndicator(@Valid @RequestBody MesQcIndicatorSaveReqVO createReqVO) {
         return success(indicatorService.createIndicator(createReqVO));
@@ -61,7 +68,7 @@ public class MesQcIndicatorController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得质检指标")
+    @Operation(summary = "查询质检指标")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:qc-indicator:query')")
     public CommonResult<MesQcIndicatorRespVO> getIndicator(@RequestParam("id") Long id) {
@@ -70,7 +77,7 @@ public class MesQcIndicatorController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得质检指标分页")
+    @Operation(summary = "查询质检指标分页")
     @PreAuthorize("@ss.hasPermission('mes:qc-indicator:query')")
     public CommonResult<PageResult<MesQcIndicatorRespVO>> getIndicatorPage(@Valid MesQcIndicatorPageReqVO pageReqVO) {
         PageResult<MesQcIndicatorDO> pageResult = indicatorService.getIndicatorPage(pageReqVO);

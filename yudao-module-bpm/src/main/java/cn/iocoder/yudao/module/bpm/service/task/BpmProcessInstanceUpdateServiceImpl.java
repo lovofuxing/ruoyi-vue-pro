@@ -12,7 +12,10 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.datapermission.core.annotation.DataPermission;
 import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelMetaInfoVO;
-import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.*;
+import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmApprovalDetailReqVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmApprovalDetailRespVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmProcessInstanceCancelReqVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmProcessInstanceCreateReqVO;
 import cn.iocoder.yudao.module.bpm.convert.task.BpmProcessInstanceConvert;
 import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmProcessDefinitionInfoDO;
 import cn.iocoder.yudao.module.bpm.dal.redis.BpmProcessIdRedisDAO;
@@ -30,6 +33,7 @@ import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.repository.ProcessDefinition;
@@ -43,7 +47,11 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance.BpmApprovalDetailRespVO.ActivityNode;
@@ -60,8 +68,10 @@ import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
 public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUpdateService {
 
     @Resource
-    private RuntimeService runtimeService;
+    private BpmProcessIdRedisDAO processIdRedisDAO;
 
+    @Resource
+    private RuntimeService runtimeService;
     @Resource
     private BpmProcessDefinitionService processDefinitionService;
     @Resource
@@ -77,9 +87,6 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
 
     @Resource
     private BpmProcessInstanceEventPublisher processInstanceEventPublisher;
-
-    @Resource
-    private BpmProcessIdRedisDAO processIdRedisDAO;
 
     // ========== Update 写入相关方法 ==========
 
@@ -102,7 +109,8 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
      *
      * @see <a href="https://github.com/YunaiV/ruoyi-vue-pro/pull/1245">相关 issue</a>
      */
-    private void validateDynamicFormRequiredFields(ProcessDefinition definition, Map<String, Object> variables) {
+    @VisibleForTesting
+    void validateDynamicFormRequiredFields(ProcessDefinition definition, Map<String, Object> variables) {
         // 流程定义不存在时，交给 createProcessInstance0 统一校验，避免空指针
         if (definition == null) {
             return;
@@ -154,6 +162,16 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
         });
     }
 
+    /**
+     * 发起流程实例
+     *
+     * @param userId                   发起人编号
+     * @param definition               流程定义
+     * @param variables                流程变量
+     * @param businessKey              业务标识
+     * @param startUserSelectAssignees 发起人自选审批人
+     * @return 流程实例编号
+     */
     private String createProcessInstance0(Long userId, ProcessDefinition definition,
                                           Map<String, Object> variables, String businessKey,
                                           Map<String, List<Long>> startUserSelectAssignees) {
@@ -176,7 +194,7 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
         // 1.3 校验发起人自选审批人
         validateStartUserSelectAssignees(userId, definition, startUserSelectAssignees, variables);
 
-        // 2. 创建流程实例
+        // 2. 设置流程变量
         if (variables == null) {
             variables = new HashMap<>();
         }
@@ -191,7 +209,7 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
                     startUserSelectAssignees);
         }
 
-        // 3. 创建流程
+        // 3. 构建流程实例
         ProcessInstanceBuilder processInstanceBuilder = runtimeService.createProcessInstanceBuilder()
                 .processDefinitionId(definition.getId())
                 .businessKey(businessKey)
@@ -208,7 +226,16 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
         return instance.getId();
     }
 
-    private void validateStartUserSelectAssignees(Long userId, ProcessDefinition definition,
+    /**
+     * 校验发起人自选审批人：预测会执行到的发起人自选节点，都需要选择存在的审批人
+     *
+     * @param userId                   发起人编号
+     * @param definition               流程定义
+     * @param startUserSelectAssignees 发起人自选审批人
+     * @param variables                流程变量，用于预测流程走向
+     */
+    @VisibleForTesting
+    void validateStartUserSelectAssignees(Long userId, ProcessDefinition definition,
                                                   Map<String, List<Long>> startUserSelectAssignees,
                                                   Map<String, Object> variables) {
         // 1. 获取预测的节点信息
@@ -238,6 +265,15 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
         });
     }
 
+    /**
+     * 生成流程实例的名字：开启标题设置时，按标题模板生成；否则，使用流程定义的名字
+     *
+     * @param userId         发起人编号
+     * @param definition     流程定义
+     * @param definitionInfo 流程定义信息
+     * @param variables      流程变量
+     * @return 流程实例的名字
+     */
     private String generateProcessInstanceName(Long userId,
                                                ProcessDefinition definition,
                                                BpmProcessDefinitionInfoDO definitionInfo,
@@ -302,6 +338,12 @@ public class BpmProcessInstanceUpdateServiceImpl implements BpmProcessInstanceUp
                 BpmReasonEnum.CANCEL_PROCESS_INSTANCE_BY_ADMIN.format(user.getNickname(), cancelReqVO.getReason()));
     }
 
+    /**
+     * 取消流程实例，包括它的子流程实例
+     *
+     * @param id     流程实例编号
+     * @param reason 取消原因
+     */
     private void updateProcessInstanceCancel(String id, String reason) {
         // 1. 更新流程实例 status
         runtimeService.setVariable(id, BpmnVariableConstants.PROCESS_INSTANCE_VARIABLE_STATUS,

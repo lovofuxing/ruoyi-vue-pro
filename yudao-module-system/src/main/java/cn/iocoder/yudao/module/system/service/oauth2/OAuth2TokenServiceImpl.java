@@ -24,7 +24,9 @@ import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2AccessTokenMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2CodeMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2RefreshTokenMapper;
 import cn.iocoder.yudao.module.system.dal.redis.oauth2.OAuth2AccessTokenRedisDAO;
+import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2ClientConstants;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
+import cn.iocoder.yudao.module.system.util.oauth2.OAuth2Utils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -33,6 +35,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,6 +57,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  * @author 芋道源码
  */
 @Service
+@Validated
 @Slf4j
 public class OAuth2TokenServiceImpl implements OAuth2TokenService {
 
@@ -86,9 +90,27 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
     }
 
     @Override
+    public OAuth2AccessTokenDO createClientAccessToken(String clientId, List<String> scopes) {
+        OAuth2ClientDO clientDO = oauth2ClientService.validateOAuth2ClientFromCache(clientId);
+        // 创建访问令牌
+        // 注意：refreshToken 只是满足数据库非空的占位值，没有对应的刷新令牌，不能用于刷新
+        OAuth2AccessTokenDO accessTokenDO = new OAuth2AccessTokenDO().setAccessToken(generateAccessToken())
+                .setUserId(OAuth2ClientConstants.CLIENT_TOKEN_USER_ID).setUserType(OAuth2ClientConstants.CLIENT_TOKEN_USER_TYPE)
+                .setUserInfo(Collections.emptyMap())
+                .setClientId(clientDO.getClientId()).setScopes(scopes)
+                .setRefreshToken(generateRefreshToken())
+                .setExpiresTime(LocalDateTime.now().plusSeconds(clientDO.getAccessTokenValiditySeconds()));
+        accessTokenDO.setTenantId(TenantContextHolder.getTenantId());
+        oauth2AccessTokenMapper.insert(accessTokenDO);
+        // 记录到 Redis 中
+        oauth2AccessTokenRedisDAO.set(accessTokenDO);
+        return accessTokenDO;
+    }
+
+    @Override
     @Transactional(noRollbackFor = ServiceException.class)
     public OAuth2AccessTokenDO refreshAccessToken(String refreshToken, String clientId) {
-        // 查询访问令牌
+        // 查询刷新令牌
         OAuth2RefreshTokenDO refreshTokenDO = oauth2RefreshTokenMapper.selectByRefreshToken(refreshToken);
         if (refreshTokenDO == null) {
             throw exception0(GlobalErrorCodeConstants.BAD_REQUEST.getCode(), "无效的刷新令牌");
@@ -105,6 +127,11 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
             removeAccessTokenListByRefreshToken(refreshToken, null);
             oauth2RefreshTokenMapper.deleteById(refreshTokenDO.getId());
             throw exception0(GlobalErrorCodeConstants.UNAUTHORIZED.getCode(), "刷新令牌已过期");
+        }
+
+        // 历史上为客户端模式签发的刷新令牌，不代表用户，不允许继续换取访问令牌
+        if (!OAuth2Utils.hasUser(refreshTokenDO.getUserId())) {
+            throw exception0(GlobalErrorCodeConstants.BAD_REQUEST.getCode(), "无效的刷新令牌");
         }
 
         // 创建访问令牌
@@ -129,7 +156,9 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
             // 例如说，积木报表只允许传递 token，不允许传递 refresh_token，导致无法刷新访问令牌
             // 再例如说，前端 WebSocket 的 token 直接跟在 url 上，无法传递 refresh_token
             OAuth2RefreshTokenDO refreshTokenDO = oauth2RefreshTokenMapper.selectByRefreshToken(accessToken);
-            if (refreshTokenDO != null && !DateUtils.isExpired(refreshTokenDO.getExpiresTime())) {
+            // 注意：只兼容用户的刷新令牌，历史上为客户端模式签发的刷新令牌除外
+            if (refreshTokenDO != null && OAuth2Utils.hasUser(refreshTokenDO.getUserId())
+                    && !DateUtils.isExpired(refreshTokenDO.getExpiresTime())) {
                 accessTokenDO = convertToAccessToken(refreshTokenDO);
             }
         }
@@ -227,12 +256,11 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
                 try {
                     oauth2AccessTokenRedisDAO.deleteList(tokens);
                 } catch (RuntimeException ex) {
-                    log.warn("[removeAdminUserTokens][清理 {} 个账号的令牌缓存失败，重试一次]", userIds.size(), ex);
+                    log.warn("[removeAdminUserTokens][userCount({}) 清理令牌缓存失败，重试一次]", userIds.size(), ex);
                     try {
                         oauth2AccessTokenRedisDAO.deleteList(tokens);
                     } catch (RuntimeException retryEx) {
-                        log.error("[removeAdminUserTokens][账号变更已提交，清理 {} 个账号的令牌缓存失败]", userIds.size(), retryEx);
-                        // DONE @AI：也没必要抛出吧？打好 error log 就好；额
+                        log.error("[removeAdminUserTokens][userCount({}) 账号变更已提交，清理令牌缓存失败]", userIds.size(), retryEx);
                     }
                 }
             }
@@ -349,10 +377,16 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         throw new IllegalArgumentException("未知用户类型：" + userType);
     }
 
+    /**
+     * 生成访问令牌的值
+     */
     private static String generateAccessToken() {
         return IdUtil.fastSimpleUUID();
     }
 
+    /**
+     * 生成刷新令牌的值
+     */
     private static String generateRefreshToken() {
         return IdUtil.fastSimpleUUID();
     }
@@ -363,7 +397,7 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         LocalDateTime expireDate = LocalDateTime.now().minusDays(exceedDay);
         // 循环删除，直到没有满足条件的数据
         for (int i = 0; i < Short.MAX_VALUE; i++) {
-            int deleteCount = oauth2RefreshTokenMapper.deleteByExpiresTimeLt(expireDate, deleteLimit);
+            int deleteCount = oauth2RefreshTokenMapper.deleteListByExpiresTimeLt(expireDate, deleteLimit);
             count += deleteCount;
             // 达到删除预期条数，说明到底了
             if (deleteCount < deleteLimit) {
@@ -379,7 +413,7 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         LocalDateTime expireDate = LocalDateTime.now().minusDays(exceedDay);
         // 循环删除，直到没有满足条件的数据
         for (int i = 0; i < Short.MAX_VALUE; i++) {
-            int deleteCount = oauth2AccessTokenMapper.deleteByExpiresTimeLt(expireDate, deleteLimit);
+            int deleteCount = oauth2AccessTokenMapper.deleteListByExpiresTimeLt(expireDate, deleteLimit);
             count += deleteCount;
             // 达到删除预期条数，说明到底了
             if (deleteCount < deleteLimit) {

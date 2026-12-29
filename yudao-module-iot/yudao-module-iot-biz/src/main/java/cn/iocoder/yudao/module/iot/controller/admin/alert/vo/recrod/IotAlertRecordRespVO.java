@@ -19,7 +19,7 @@ public class IotAlertRecordRespVO {
     @Schema(description = "告警名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")
     private String configName;
 
-    @Schema(description = "告警级别", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "告警级别，参见 iot_alert_level 字典", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer configLevel;
 
     @Schema(description = "产品编号", example = "2050")
@@ -31,7 +31,7 @@ public class IotAlertRecordRespVO {
     @Schema(description = "触发的设备消息")
     private IotDeviceMessage deviceMessage;
 
-    @Schema(description = "是否处理", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "是否处理", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean processStatus;
 
     @Schema(description = "处理结果（备注）", example = "你说的对")

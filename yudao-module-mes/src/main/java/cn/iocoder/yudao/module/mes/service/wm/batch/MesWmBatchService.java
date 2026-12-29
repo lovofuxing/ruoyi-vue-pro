@@ -1,21 +1,21 @@
 package cn.iocoder.yudao.module.mes.service.wm.batch;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.mes.controller.admin.wm.batch.vo.MesWmBatchGenerateReqVO;
 import cn.iocoder.yudao.module.mes.controller.admin.wm.batch.vo.MesWmBatchPageReqVO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.wm.batch.MesWmBatchDO;
+import cn.iocoder.yudao.module.mes.service.wm.batch.bo.MesWmBatchGenerateReqBO;
 
 import java.util.List;
 
 /**
- * 批次管理 Service 接口
+ * MES 批次管理 Service 接口
  *
  * @author 芋道源码
  */
 public interface MesWmBatchService {
 
     /**
-     * 获得批次分页
+     * 查询批次分页
      *
      * @param pageReqVO 分页查询
      * @return 批次分页
@@ -23,7 +23,7 @@ public interface MesWmBatchService {
     PageResult<MesWmBatchDO> getBatchPage(MesWmBatchPageReqVO pageReqVO);
 
     /**
-     * 获得批次
+     * 查询批次
      *
      * @param id 批次编号
      * @return 批次记录
@@ -31,7 +31,7 @@ public interface MesWmBatchService {
     MesWmBatchDO getBatch(Long id);
 
     /**
-     * 根据批次号获得批次
+     * 按批次号查询批次
      *
      * @param code 批次号
      * @return 批次记录
@@ -43,10 +43,10 @@ public interface MesWmBatchService {
      * <p>
      * 根据物料批次配置，查询或生成批次记录
      *
-     * @param reqVO 批次参数（包含 itemId 及其他可选属性）
+     * @param reqBO 批次参数（包含 itemId 及其他可选属性）
      * @return 批次记录（如果物料未启用批次管理则返回 null）
      */
-    MesWmBatchDO getOrGenerateBatchCode(MesWmBatchGenerateReqVO reqVO);
+    MesWmBatchDO getOrGenerateBatchCode(MesWmBatchGenerateReqBO reqBO);
 
     /**
      * 批次向前追溯（递归查询）
@@ -89,7 +89,7 @@ public interface MesWmBatchService {
     MesWmBatchDO validateBatchExists(Long batchId, Long itemId, Long clientId, Long vendorId);
 
     /**
-     * 获取指定工具的批次数量
+     * 查询指定工具的批次数量
      *
      * @param toolId 工具编号
      * @return 批次数量

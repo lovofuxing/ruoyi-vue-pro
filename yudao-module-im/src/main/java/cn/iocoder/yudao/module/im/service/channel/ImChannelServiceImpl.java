@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.im.controller.admin.manager.channel.vo.channel.Im
 import cn.iocoder.yudao.module.im.dal.dataobject.channel.ImChannelDO;
 import cn.iocoder.yudao.module.im.dal.mysql.channel.ImChannelMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -73,11 +74,16 @@ public class ImChannelServiceImpl implements ImChannelService {
     }
 
     @Override
+    public List<ImChannelDO> getChannelList() {
+        return channelMapper.selectListOrderBySort();
+    }
+
+    @Override
     public Long createChannel(ImChannelSaveReqVO reqVO) {
-        // 校验 code 唯一
+        // 1. 校验 code 唯一
         validateCodeUnique(null, reqVO.getCode());
 
-        // 插入
+        // 2. 插入
         ImChannelDO channel = BeanUtils.toBean(reqVO, ImChannelDO.class);
         channelMapper.insert(channel);
         return channel.getId();
@@ -111,12 +117,13 @@ public class ImChannelServiceImpl implements ImChannelService {
     /**
      * 校验频道编码唯一（修改时排除自身）
      */
-    private void validateCodeUnique(Long id, String code) {
+    @VisibleForTesting
+    void validateCodeUnique(Long id, String code) {
         ImChannelDO exist = channelMapper.selectByCode(code);
         if (exist == null) {
             return;
         }
-        if (id == null || ObjUtil.notEqual(exist.getId(), id)) {
+        if (ObjUtil.notEqual(exist.getId(), id)) {
             throw exception(IM_CHANNEL_CODE_DUPLICATED, code);
         }
     }

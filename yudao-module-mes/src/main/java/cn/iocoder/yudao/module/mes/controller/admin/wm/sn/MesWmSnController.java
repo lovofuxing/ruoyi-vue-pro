@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.mes.controller.admin.wm.sn.vo.MesWmSnPageReqVO;
 import cn.iocoder.yudao.module.mes.controller.admin.wm.sn.vo.MesWmSnRespVO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.md.item.MesMdItemDO;
 import cn.iocoder.yudao.module.mes.dal.dataobject.md.unitmeasure.MesMdUnitMeasureDO;
+import cn.iocoder.yudao.module.mes.dal.dataobject.wm.sn.MesWmSnDO;
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.md.unitmeasure.MesMdUnitMeasureService;
 import cn.iocoder.yudao.module.mes.service.wm.sn.MesWmSnService;
@@ -26,7 +27,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -58,7 +65,7 @@ public class MesWmSnController {
     }
 
     @GetMapping("/group-page")
-    @Operation(summary = "获得 SN 码分组分页")
+    @Operation(summary = "查询 SN 码分组分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-sn:query')")
     public CommonResult<PageResult<MesWmSnGroupRespVO>> getSnGroupPage(@Valid MesWmSnPageReqVO reqVO) {
         PageResult<MesWmSnGroupRespVO> pageResult = snService.getSnGroupPage(reqVO);
@@ -70,12 +77,13 @@ public class MesWmSnController {
     }
 
     @GetMapping("/list-by-uuid")
-    @Operation(summary = "获得批次 SN 码明细列表")
+    @Operation(summary = "查询批次 SN 码明细列表")
     @Parameter(name = "uuid", description = "批次 UUID", required = true)
     @PreAuthorize("@ss.hasPermission('mes:wm-sn:query')")
     public CommonResult<List<MesWmSnRespVO>> getSnListByUuid(
             @RequestParam("uuid") @NotBlank(message = "批次 UUID 不能为空") String uuid) {
-        List<MesWmSnRespVO> list = BeanUtils.toBean(snService.getSnListByUuid(uuid), MesWmSnRespVO.class);
+        List<MesWmSnDO> snList = snService.getSnListByUuid(uuid);
+        List<MesWmSnRespVO> list = BeanUtils.toBean(snList, MesWmSnRespVO.class);
         buildSnItemVO(list);
         return success(list);
     }
@@ -106,12 +114,13 @@ public class MesWmSnController {
     @PreAuthorize("@ss.hasPermission('mes:wm-sn:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportSnExcel(@RequestParam("uuid") String uuid, HttpServletResponse response) throws IOException {
-        List<MesWmSnRespVO> list = BeanUtils.toBean(snService.getSnListByUuid(uuid), MesWmSnRespVO.class);
+        List<MesWmSnDO> snList = snService.getSnListByUuid(uuid);
+        List<MesWmSnRespVO> list = BeanUtils.toBean(snList, MesWmSnRespVO.class);
         buildSnItemVO(list);
         ExcelUtils.write(response, "SN码明细.xls", "数据", MesWmSnRespVO.class, list);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private void buildSnGroupItemVO(List<MesWmSnGroupRespVO> list) {
         if (CollUtil.isEmpty(list)) {

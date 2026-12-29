@@ -20,6 +20,7 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,6 +38,7 @@ import static cn.iocoder.yudao.module.hrm.dal.redis.RedisKeyConstants.INSURANCE_
  * @author 芋道源码
  */
 @Service
+@Validated
 @Slf4j
 public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardService {
 
@@ -66,7 +68,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
                 .timeout(HTTP_TIMEOUT_MILLIS)
                 .execute()) {
             if (!response.isOk()) {
-                log.warn("[getStandardTypeList][areaId({}) cityName({}) 查询失败，响应状态码为 {}]",
+                log.warn("[getStandardTypeList][areaId({}) cityName({}) 查询失败，响应状态码({})]",
                         areaId, cityName, response.getStatus());
                 return Collections.emptyList();
             }
@@ -102,7 +104,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
                 .timeout(HTTP_TIMEOUT_MILLIS)
                 .execute()) {
             if (!response.isOk()) {
-                log.warn("[getStandardProjectList][areaId({}) cityName({}) typeCode({}) 查询失败，响应状态码为 {}]",
+                log.warn("[getStandardProjectList][areaId({}) cityName({}) typeCode({}) 查询失败，响应状态码({})]",
                         areaId, cityName, typeCode, response.getStatus());
                 return Collections.emptyList();
             }

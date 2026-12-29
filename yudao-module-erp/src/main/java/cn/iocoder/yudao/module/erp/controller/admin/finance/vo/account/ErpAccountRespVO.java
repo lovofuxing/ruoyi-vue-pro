@@ -30,7 +30,7 @@ public class ErpAccountRespVO {
     @ExcelProperty("备注")
     private String remark;
 
-    @Schema(description = "开启状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "开启状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @ExcelProperty("开启状态")
     @DictFormat(DictTypeConstants.COMMON_STATUS)
     private Integer status;
@@ -39,7 +39,7 @@ public class ErpAccountRespVO {
     @ExcelProperty("排序")
     private Integer sort;
 
-    @Schema(description = "是否默认", example = "1")
+    @Schema(description = "是否默认", example = "true")
     @ExcelProperty("是否默认")
     private Boolean defaultStatus;
 

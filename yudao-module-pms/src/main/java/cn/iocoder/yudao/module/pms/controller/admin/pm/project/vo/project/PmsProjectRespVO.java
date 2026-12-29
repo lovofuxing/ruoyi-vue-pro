@@ -16,13 +16,13 @@ public class PmsProjectRespVO {
     @Schema(description = "项目名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "官网重构")
     private String name;
 
-    @Schema(description = "项目状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "项目状态，参见 PmsProjectStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer status;
 
-    @Schema(description = "项目类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "项目类型，参见 PmsProjectTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer type;
 
-    @Schema(description = "项目优先级", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
+    @Schema(description = "项目优先级，参见 PmsProjectLevelEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     private Integer level;
 
     @Schema(description = "项目描述", example = "完成官网前后端重构")
@@ -82,13 +82,13 @@ public class PmsProjectRespVO {
     @Schema(description = "当前用户是否为项目成员", example = "true")
     private Boolean memberStatus;
 
-    @Schema(description = "当前用户是否可以主动退出项目", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "当前用户是否可以主动退出项目", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean exitStatus;
 
-    @Schema(description = "当前用户是否可以编辑项目业务数据", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "当前用户是否可以编辑项目业务数据", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean writeStatus;
 
-    @Schema(description = "当前用户是否已收藏", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "当前用户是否已收藏", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean favoriteStatus;
 
 }

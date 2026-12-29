@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.supplier.ErpSupplierImportExcelVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.supplier.ErpSupplierPageReqVO;
@@ -23,7 +24,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -44,7 +52,7 @@ public class ErpSupplierController {
     private ErpSupplierService supplierService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建供应商")
+    @Operation(summary = "新增供应商")
     @PreAuthorize("@ss.hasPermission('erp:supplier:create')")
     public CommonResult<Long> createSupplier(@Valid @RequestBody ErpSupplierSaveReqVO createReqVO) {
         return success(supplierService.createSupplier(createReqVO));
@@ -68,7 +76,7 @@ public class ErpSupplierController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得供应商")
+    @Operation(summary = "查询供应商")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('erp:supplier:query')")
     public CommonResult<ErpSupplierRespVO> getSupplier(@RequestParam("id") Long id) {
@@ -77,7 +85,7 @@ public class ErpSupplierController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得供应商分页")
+    @Operation(summary = "查询供应商分页")
     @PreAuthorize("@ss.hasPermission('erp:supplier:query')")
     public CommonResult<PageResult<ErpSupplierRespVO>> getSupplierPage(@Valid ErpSupplierPageReqVO pageReqVO) {
         PageResult<ErpSupplierDO> pageResult = supplierService.getSupplierPage(pageReqVO);
@@ -85,10 +93,13 @@ public class ErpSupplierController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得供应商精简列表", description = "只包含被开启的供应商，主要用于前端的下拉选项")
-    public CommonResult<List<ErpSupplierRespVO>> getSupplierSimpleList() {
-        List<ErpSupplierDO> list = supplierService.getSupplierListByStatus(CommonStatusEnum.ENABLE.getStatus());
-        return success(convertList(list, supplier -> new ErpSupplierRespVO().setId(supplier.getId()).setName(supplier.getName())));
+    @Operation(summary = "查询供应商精简列表", description = "默认包含启用和停用的供应商，可按状态筛选，主要用于前端的下拉选项")
+    @Parameter(name = "status", description = "状态，参见 CommonStatusEnum 枚举，不传时返回全部", example = "0")
+    public CommonResult<List<ErpSupplierRespVO>> getSimpleSupplierList(
+            @RequestParam(value = "status", required = false) @InEnum(CommonStatusEnum.class) Integer status) {
+        List<ErpSupplierDO> list = supplierService.getSupplierListByStatus(status);
+        return success(convertList(list, supplier -> new ErpSupplierRespVO().setId(supplier.getId())
+                .setName(supplier.getName()).setStatus(supplier.getStatus())));
     }
 
     @GetMapping("/export-excel")
@@ -105,7 +116,7 @@ public class ErpSupplierController {
     }
 
     @GetMapping("/get-import-template")
-    @Operation(summary = "获得供应商导入模板")
+    @Operation(summary = "下载供应商导入模板")
     public void importTemplate(HttpServletResponse response) throws IOException {
         // 手动创建导入 demo
         List<ErpSupplierImportExcelVO> list = Arrays.asList(

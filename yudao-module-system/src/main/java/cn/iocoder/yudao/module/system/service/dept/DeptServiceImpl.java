@@ -22,7 +22,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -149,6 +157,11 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验部门是否存在，编号为空时跳过
+     *
+     * @param id 部门编号
+     */
     @VisibleForTesting
     void validateDeptExists(Long id) {
         if (id == null) {
@@ -160,6 +173,12 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验父部门是否合法：不能是自己、必须存在、不能是自己的子部门
+     *
+     * @param id 部门编号，新增时为空
+     * @param parentId 父部门编号
+     */
     @VisibleForTesting
     void validateParentDept(Long id, Long parentId) {
         if (parentId == null || DeptDO.PARENT_ID_ROOT.equals(parentId)) {
@@ -195,16 +214,20 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验相同父部门下，部门名是否唯一
+     *
+     * @param id 部门编号，新增时为空
+     * @param parentId 父部门编号
+     * @param name 部门名称
+     */
     @VisibleForTesting
     void validateDeptNameUnique(Long id, Long parentId, String name) {
         DeptDO dept = deptMapper.selectByParentIdAndName(parentId, name);
         if (dept == null) {
             return;
         }
-        // 如果 id 为空，说明不用比较是否为相同 id 的部门
-        if (id == null) {
-            throw exception(DEPT_NAME_DUPLICATE);
-        }
+        // id 为空表示新增，查到同名部门即重复
         if (ObjUtil.notEqual(dept.getId(), id)) {
             throw exception(DEPT_NAME_DUPLICATE);
         }
@@ -237,7 +260,7 @@ public class DeptServiceImpl implements DeptService {
         Collection<Long> parentIds = ids;
         for (int i = 0; i < Short.MAX_VALUE; i++) { // 使用 Short.MAX_VALUE 避免 bug 场景下，存在死循环
             // 查询当前层，所有的子部门
-            List<DeptDO> depts = deptMapper.selectListByParentId(parentIds);
+            List<DeptDO> depts = deptMapper.selectListByParentIds(parentIds);
             // 1. 如果没有子部门，则结束遍历
             if (CollUtil.isEmpty(depts)) {
                 break;
@@ -289,7 +312,7 @@ public class DeptServiceImpl implements DeptService {
         if (CollUtil.isEmpty(ids)) {
             return;
         }
-        // 获得科室信息
+        // 获得部门信息
         Map<Long, DeptDO> deptMap = getDeptMap(ids);
         // 校验
         ids.forEach(id -> {

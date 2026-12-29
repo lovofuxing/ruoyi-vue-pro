@@ -5,10 +5,9 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.member.controller.admin.tag.vo.MemberTagCreateReqVO;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.member.controller.admin.tag.vo.MemberTagPageReqVO;
-import cn.iocoder.yudao.module.member.controller.admin.tag.vo.MemberTagUpdateReqVO;
-import cn.iocoder.yudao.module.member.convert.tag.MemberTagConvert;
+import cn.iocoder.yudao.module.member.controller.admin.tag.vo.MemberTagSaveReqVO;
 import cn.iocoder.yudao.module.member.dal.dataobject.tag.MemberTagDO;
 import cn.iocoder.yudao.module.member.dal.mysql.tag.MemberTagMapper;
 import cn.iocoder.yudao.module.member.service.user.MemberUserService;
@@ -21,6 +20,7 @@ import java.util.Collection;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.member.enums.ErrorCodeConstants.*;
 
 /**
@@ -39,24 +39,27 @@ public class MemberTagServiceImpl implements MemberTagService {
     private MemberUserService memberUserService;
 
     @Override
-    public Long createTag(MemberTagCreateReqVO createReqVO) {
+    public Long createTag(MemberTagSaveReqVO createReqVO) {
         // 校验名称唯一
         validateTagNameUnique(null, createReqVO.getName());
-        // 插入
-        MemberTagDO tag = MemberTagConvert.INSTANCE.convert(createReqVO);
+        // 插入（创建时不接受指定编号）
+        MemberTagDO tag = BeanUtils.toBean(createReqVO, MemberTagDO.class).setId(null);
         memberTagMapper.insert(tag);
         // 返回
         return tag.getId();
     }
 
     @Override
-    public void updateTag(MemberTagUpdateReqVO updateReqVO) {
+    public void updateTag(MemberTagSaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("编号不能为空");
+        }
         validateTagExists(updateReqVO.getId());
         // 校验名称唯一
         validateTagNameUnique(updateReqVO.getId(), updateReqVO.getName());
         // 更新
-        MemberTagDO updateObj = MemberTagConvert.INSTANCE.convert(updateReqVO);
+        MemberTagDO updateObj = BeanUtils.toBean(updateReqVO, MemberTagDO.class);
         memberTagMapper.updateById(updateObj);
     }
 
@@ -75,7 +78,8 @@ public class MemberTagServiceImpl implements MemberTagService {
      *
      * @param id 标签编号
      */
-    private void validateTagExists(Long id) {
+    @VisibleForTesting
+    void validateTagExists(Long id) {
         if (memberTagMapper.selectById(id) == null) {
             throw exception(TAG_NOT_EXISTS);
         }
@@ -89,7 +93,8 @@ public class MemberTagServiceImpl implements MemberTagService {
      * @param id   标签编号，新增时为空
      * @param name 标签名称
      */
-    private void validateTagNameUnique(Long id, String name) {
+    @VisibleForTesting
+    void validateTagNameUnique(Long id, String name) {
         if (StrUtil.isBlank(name)) {
             return;
         }

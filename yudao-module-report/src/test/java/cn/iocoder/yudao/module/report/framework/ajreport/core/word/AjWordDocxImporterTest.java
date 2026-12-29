@@ -3,7 +3,8 @@ package cn.iocoder.yudao.module.report.framework.ajreport.core.word;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
-import org.apache.poi.xwpf.usermodel.*;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.junit.jupiter.api.Test;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTcPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STMerge;
@@ -11,7 +12,12 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.STMerge;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
@@ -37,7 +43,6 @@ public class AjWordDocxImporterTest {
         AjWordDocxImporter.Result result = AjWordDocxImporter.read(docx, "导入样例");
         JSONObject snapshot = result.getSnapshot();
         writeSample("import-fixture.json", snapshot.toJSONString());
-
         // 断言：清单只有嵌套表格、页码域
         assertEquals(Arrays.asList("NESTED_TABLE_FLATTENED", "UNSUPPORTED_FIELD"),
                 result.getWarnings().stream().map(AjWordDocxImporter.Warning::getCode).sorted().collect(Collectors.toList()));
@@ -113,7 +118,6 @@ public class AjWordDocxImporterTest {
         JSONObject snapshot = AjWordDocxImporter.read(buildDocx(), null).getSnapshot();
         byte[] docx = AjWordDocxWriter.write(snapshot, null);
         writeSample("import-roundtrip.docx", docx);
-
         // 断言：用 POI 打开，合并、表头、底纹、图片、超链接、列表、页眉页脚、横向纸张都还在
         try (XWPFDocument document = new XWPFDocument(new ByteArrayInputStream(docx))) {
             XWPFTable table = document.getTables().get(0);
@@ -143,7 +147,6 @@ public class AjWordDocxImporterTest {
         AjWordDocxImporter.Result result = AjWordDocxImporter.read(univerReferenceDocx(), "采购合同");
         JSONObject snapshot = result.getSnapshot();
         writeSample("univer-reference-import.json", snapshot.toJSONString());
-
         // 断言：正文、内容控件、表格（重复表头、最后一行跨两列）、分页符、图片、页眉页脚、页边距
         assertEquals(Collections.emptyList(), result.getWarnings());
         JSONObject body = snapshot.getJSONObject("body");
@@ -193,7 +196,6 @@ public class AjWordDocxImporterTest {
         // 调用：两节、分栏符、不安全的超链接、软分页、空内容控件、块级内容控件、包在 w:sdt 里且含嵌套表格的行（没有 settings.xml）
         AjWordDocxImporter.Result result = AjWordDocxImporter.read(edgeDocx(), null);
         JSONObject snapshot = result.getSnapshot();
-
         // 断言：清单如实列出不保留的部分
         Map<String, Integer> warnings = new LinkedHashMap<>();
         result.getWarnings().forEach(warning -> warnings.put(warning.getCode(), warning.getCount()));
@@ -239,8 +241,6 @@ public class AjWordDocxImporterTest {
         assertServiceException(() -> AjWordDocxImporter.read("not a docx".getBytes(StandardCharsets.UTF_8), null),
                 AJ_WORD_IMPORT_FAILED, "文件不是 .docx 格式");
     }
-
-    // ========== 工具 ==========
 
     /**
      * 段落结束符在 index 的段落定义，没有时断言失败

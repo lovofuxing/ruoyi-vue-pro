@@ -13,7 +13,15 @@ import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Types;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -1216,7 +1224,6 @@ public class AjSqlTemplate {
         return i < text.length() && text.charAt(i) == ')';
     }
 
-    // TODO @AI：方法注释；DONE：已补充
     /**
      * 从 end 往前跳过空白（见 {@link #isSpace}）
      *

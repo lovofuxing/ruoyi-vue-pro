@@ -98,7 +98,7 @@ public class IotOpcUaClientSessionManager {
                 String reason = securityFactory.validateDevice(device);
                 if (reason != null) {
                     if (!Objects.equals(rejectedReasons.put(device.getDeviceId(), reason), reason)) {
-                        log.warn("[applyConfigs][设备 {} 的 OPC UA 配置不可用: {}]", device.getDeviceId(), reason);
+                        log.warn("[applyConfigs][设备({}) 的 OPC UA 配置不可用，原因({})]", device.getDeviceId(), reason);
                     }
                     removeDevice(device.getDeviceId(), device);
                     continue;
@@ -106,7 +106,7 @@ public class IotOpcUaClientSessionManager {
                 rejectedReasons.remove(device.getDeviceId());
                 bindDevice(device);
             } catch (Exception e) {
-                log.error("[applyConfigs][处理设备配置失败, deviceId={}]", device.getDeviceId(), e);
+                log.error("[applyConfigs][处理设备配置失败, deviceId({})]", device.getDeviceId(), e);
             }
         }
         // 2. 已删除的设备
@@ -122,13 +122,16 @@ public class IotOpcUaClientSessionManager {
         }
     }
 
+    /**
+     * 把校验通过的设备绑定到会话：点位变化时更新轮询和订阅，上下线与会话状态保持一致，并确保会话的客户端已创建
+     */
     private void bindDevice(IotOpcUaDeviceConfigRespDTO device) {
         Long deviceId = device.getDeviceId();
         String key = IotOpcUaClientSecurityFactory.buildSessionKey(device);
         // 1. 设备换了会话（端点、安全配置变化）：先从原会话移除
         String oldKey = deviceSessionKeys.get(deviceId);
         if (oldKey != null && !oldKey.equals(key)) {
-            log.info("[bindDevice][设备 {} 的会话变化: {} -> {}]", deviceId, oldKey, key);
+            log.info("[bindDevice][设备({}) 的会话变化，旧会话({}) 新会话({})]", deviceId, oldKey, key);
             unbindDevice(deviceId);
         }
 
@@ -182,6 +185,11 @@ public class IotOpcUaClientSessionManager {
         }
     }
 
+    /**
+     * 把设备从所在会话解绑并停止轮询（不发送离线消息）；会话没有设备时关闭会话
+     *
+     * @return 原来的设备绑定；设备未绑定时返回 null
+     */
     private DeviceBinding unbindDevice(Long deviceId) {
         String key = deviceSessionKeys.remove(deviceId);
         pollScheduler.removeDevice(deviceId);
@@ -200,6 +208,9 @@ public class IotOpcUaClientSessionManager {
 
     // ========== 客户端 ==========
 
+    /**
+     * 确保会话的客户端已创建：在 serviceQueue 上发现端点、创建客户端，失败时按 retryInterval 重试，成功后注册会话监听并连接
+     */
     private void ensureClient(IotOpcUaClientSession session) {
         if (session.isClosed() || session.getClient() != null || session.isCreating() || session.getRetryTimerId() != null) {
             return;
@@ -222,9 +233,9 @@ public class IotOpcUaClientSessionManager {
             // 2. 失败：按 retryInterval 重试
             if (ar.failed()) {
                 long retryInterval = ObjUtil.defaultIfNull(device.getRetryInterval(), 10000);
-                log.warn("[ensureClient][会话 {} 创建客户端失败，{} ms 后重试: {}]", session.getKey(), retryInterval,
+                log.warn("[ensureClient][会话({}) 创建客户端失败，重试间隔({}) ms，原因({})]", session.getKey(), retryInterval,
                         ar.cause().getMessage());
-                log.debug("[ensureClient][会话 {} 创建客户端失败]", session.getKey(), ar.cause());
+                log.debug("[ensureClient][会话({}) 创建客户端失败]", session.getKey(), ar.cause());
                 session.setRetryTimerId(vertx.setTimer(retryInterval, id -> {
                     session.setRetryTimerId(null);
                     ensureClient(session);
@@ -250,12 +261,15 @@ public class IotOpcUaClientSessionManager {
                 }
 
             });
-            log.info("[ensureClient][会话 {} 客户端已创建，端点: {}]", session.getKey(),
+            log.info("[ensureClient][会话({}) 客户端已创建，端点({})]", session.getKey(),
                     client.getConfig().getEndpoint().getEndpointUrl());
             connect(session);
         });
     }
 
+    /**
+     * 发起 connectAsync：失败只告警（同一代一次），之后由 Milo 继续重连
+     */
     private void connect(IotOpcUaClientSession session) {
         OpcUaClient client = session.getClient();
         session.setConnecting(true);
@@ -266,7 +280,7 @@ public class IotOpcUaClientSessionManager {
             session.setConnecting(false);
             if (ex != null && session.warnOnce("connect")) {
                 // 连接失败后 Milo 会继续重连；同一代只告警一次
-                log.warn("[connect][会话 {} 连接失败，等待重连: {}]", session.getKey(), ex.getMessage());
+                log.warn("[connect][会话({}) 连接失败，等待重连，原因({})]", session.getKey(), ex.getMessage());
             }
         }));
     }
@@ -300,10 +314,10 @@ public class IotOpcUaClientSessionManager {
             }
         }
         if (namespaceChanged) {
-            log.warn("[handleSessionActive][会话 {} 的命名空间表已变化，重新解析 NodeId 并重建订阅]", session.getKey());
+            log.warn("[handleSessionActive][会话({}) 的命名空间表已变化，重新解析 NodeId 并重建订阅]", session.getKey());
         }
         session.setActive(true);
-        log.info("[handleSessionActive][会话 {} 已激活（第 {} 代），设备 {} 个]", session.getKey(), generation,
+        log.info("[handleSessionActive][会话({}) 已激活，代数({}) 设备数量({})]", session.getKey(), generation,
                 session.getDevices().size());
 
         // 3. OperationLimits：读取完成前不轮询、不同步订阅、不上线；读取失败时使用本地配置
@@ -318,7 +332,7 @@ public class IotOpcUaClientSessionManager {
             if (ar.succeeded()) {
                 limits = ar.result();
             } else {
-                log.warn("[handleSessionActive][会话 {} 读取 OperationLimits 失败，使用本地配置]", session.getKey(), ar.cause());
+                log.warn("[handleSessionActive][会话({}) 读取 OperationLimits 失败，使用本地配置]", session.getKey(), ar.cause());
             }
             session.setMaxNodesPerRead(minLimit(config.getMaxNodesPerRead(),
                     limits != null ? limits.maxNodesPerRead() : Optional.empty()));
@@ -352,17 +366,20 @@ public class IotOpcUaClientSessionManager {
         session.setMaxNodesPerRead(null);
         session.setMaxMonitoredItemsPerCall(null);
         session.setMaxNodesPerWrite(null);
-        log.warn("[handleSessionInactive][会话 {} 已失效，等待 Milo 重连]", session.getKey());
+        log.warn("[handleSessionInactive][会话({}) 已失效，等待 Milo 重连]", session.getKey());
         session.getDevices().values().forEach(binding -> stateTracker.offline(binding.getConfig()));
     }
 
+    /**
+     * 按会话当前的命名空间表重新解析设备所有点位的 NodeId；无法解析的点位跳过，同一代只告警一次
+     */
     private void resolveNodeIds(IotOpcUaClientSession session, DeviceBinding binding) {
         binding.getResolvedNodeIds().clear();
         for (IotOpcUaPointRespDTO point : CollUtil.emptyIfNull(binding.getConfig().getPoints())) {
             NodeId nodeId = IotOpcUaNodeIdResolver.resolve(point.getNodeId(), session.getNamespaceTable());
             if (nodeId == null) {
                 if (session.warnOnce("resolve:" + point.getId())) {
-                    log.warn("[resolveNodeIds][设备 {} 属性 {} 的 NodeId {} 无法解析（格式不正确或命名空间不存在），跳过]",
+                    log.warn("[resolveNodeIds][设备({}) 属性({}) 的 NodeId({}) 无法解析（格式不正确或命名空间不存在），跳过]",
                             binding.getConfig().getDeviceId(), point.getIdentifier(), point.getNodeId());
                 }
                 continue;
@@ -371,6 +388,9 @@ public class IotOpcUaClientSessionManager {
         }
     }
 
+    /**
+     * 命名空间表变化后，提醒使用 ns= 索引写法的点位改为 nsu= 写法
+     */
     private static void warnNamespaceIndexBased(IotOpcUaClientSession session, DeviceBinding binding) {
         for (IotOpcUaPointRespDTO point : CollUtil.emptyIfNull(binding.getConfig().getPoints())) {
             if (IotOpcUaUtils.isNamespaceIndexNodeId(point.getNodeId())
@@ -384,6 +404,11 @@ public class IotOpcUaClientSessionManager {
 
     // ========== 关闭 ==========
 
+    /**
+     * 关闭会话：标记关闭、取消重试、关闭订阅，再关闭 Session 并断开连接
+     *
+     * @return 客户端断开连接的 Future
+     */
     private CompletableFuture<?> closeSession(IotOpcUaClientSession session) {
         session.setClosed(true);
         session.setActive(false);
@@ -396,7 +421,7 @@ public class IotOpcUaClientSessionManager {
         subscriptionManager.closeSession(session);
         OpcUaClient client = session.getClient();
         session.setClient(null);
-        log.info("[closeSession][会话 {} 已关闭]", session.getKey());
+        log.info("[closeSession][会话({}) 已关闭]", session.getKey());
         // 关闭 Session（同时删除服务端的 Subscription）并断开连接
         return client != null ? client.disconnectAsync() : CompletableFuture.completedFuture(null);
     }

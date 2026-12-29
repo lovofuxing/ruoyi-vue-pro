@@ -4,8 +4,9 @@ import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.util.date.DateUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.bpm.controller.admin.base.dept.DeptSimpleBaseVO;
-import cn.iocoder.yudao.module.bpm.controller.admin.base.user.UserSimpleBaseVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.base.vo.dept.DeptSimpleRespVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.base.vo.user.UserSimpleRespVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelExportRespVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelMetaInfoVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelRespVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.model.BpmModelSaveReqVO;
@@ -20,8 +21,6 @@ import org.flowable.common.engine.impl.db.SuspensionState;
 import org.flowable.engine.repository.Deployment;
 import org.flowable.engine.repository.Model;
 import org.flowable.engine.repository.ProcessDefinition;
-import org.mapstruct.Mapper;
-import org.mapstruct.factory.Mappers;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -35,10 +34,9 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  *
  * @author yunlongn
  */
-@Mapper
 public interface BpmModelConvert {
 
-    BpmModelConvert INSTANCE = Mappers.getMapper(BpmModelConvert.class);
+    BpmModelConvert INSTANCE = new BpmModelConvert() {};
 
     default List<BpmModelRespVO> buildModelList(List<Model> list,
                                                 Map<Long, BpmFormDO> formMap,
@@ -99,8 +97,8 @@ public interface BpmModelConvert {
             }
         }
         // User、Dept
-        modelRespVO.setStartUsers(BeanUtils.toBean(startUsers, UserSimpleBaseVO.class))
-                .setStartDepts(BeanUtils.toBean(startDepts, DeptSimpleBaseVO.class));
+        modelRespVO.setStartUsers(BeanUtils.toBean(startUsers, UserSimpleRespVO.class))
+                .setStartDepts(BeanUtils.toBean(startDepts, DeptSimpleRespVO.class));
         return modelRespVO;
     }
 
@@ -111,16 +109,14 @@ public interface BpmModelConvert {
         model.setMetaInfo(JsonUtils.toJsonString(BeanUtils.toBean(reqVO, BpmModelMetaInfoVO.class)));
     }
 
-    default BpmModelSaveReqVO convertToSaveReqVO(Model model) {
+    default BpmModelExportRespVO convertToExportRespVO(Model model) {
         BpmModelMetaInfoVO metaInfo = parseMetaInfo(model);
-        BpmModelSaveReqVO reqVO = new BpmModelSaveReqVO();
-        reqVO.setKey(model.getKey());
-        reqVO.setName(model.getName());
-        reqVO.setCategory(model.getCategory());
+        BpmModelExportRespVO respVO = new BpmModelExportRespVO().setKey(model.getKey()).setName(model.getName())
+                .setCategory(model.getCategory());
         if (metaInfo != null) {
-            BeanUtils.copyProperties(metaInfo, reqVO);
+            BeanUtils.copyProperties(metaInfo, respVO);
         }
-        return reqVO;
+        return respVO;
     }
 
     default BpmModelMetaInfoVO parseMetaInfo(Model model) {

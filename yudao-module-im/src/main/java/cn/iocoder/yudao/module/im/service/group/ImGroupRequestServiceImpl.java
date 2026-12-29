@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.im.service.websocket.notification.group.GroupRequ
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
@@ -33,7 +34,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -76,7 +82,7 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
         ImGroupDO group = groupService.validateGroupExists(groupId);
         // 1.2 校验未在群中
         ImGroupMemberDO member = groupMemberService.getGroupMember(groupId, userId);
-        if (member != null && !CommonStatusEnum.isDisable(member.getStatus())) {
+        if (member != null && CommonStatusEnum.isEnable(member.getStatus())) {
             throw exception(GROUP_REQUEST_ALREADY_MEMBER);
         }
 
@@ -99,7 +105,7 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
         // 4. 1503 定向推群主 + 全部管理员（多端同步）；payload 携带申请方昵称 / 头像
         AdminUserRespDTO applyUser = adminUserApi.getUser(userId);
         GroupRequestReceivedNotification payload = buildRequestNotification(group, request, applyUser);
-        for (Long receiverUserId : getGroupMemberListByOwnerAndAdminUserIds(group)) {
+        for (Long receiverUserId : getOwnerAndAdminUserIds(group)) {
             websocketService.sendNotificationAsync(receiverUserId, ImConversationTypeEnum.NONE.getType(),
                     ImContentTypeEnum.GROUP_REQUEST_RECEIVED.getType(), payload);
         }
@@ -195,7 +201,7 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
 
         // 2. 推 1503 给群主 + 全部管理员；多端同步；每条申请单独推一帧
         Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(invitedUserIds);
-        List<Long> ownerAndAdmins = getGroupMemberListByOwnerAndAdminUserIds(group);
+        List<Long> ownerAndAdmins = getOwnerAndAdminUserIds(group);
         for (ImGroupRequestDO request : requests) {
             AdminUserRespDTO applyUser = userMap.get(request.getUserId());
             GroupRequestReceivedNotification payload = buildRequestNotification(group, request, applyUser);
@@ -241,7 +247,7 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
         if (!ImGroupMemberRoleEnum.isOwnerOrAdmin(operator.getRole())) {
             throw exception(GROUP_REQUEST_NOT_TO_ME);
         }
-        // 2. 拉取该群下全部申请（含已处理）；按 id 倒序，前端首条卡片化展示
+        // 2. 查询该群下全部申请（含已处理），按更新时间倒序
         return groupRequestMapper.selectListByGroupId(groupId);
     }
 
@@ -361,7 +367,8 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
     /**
      * 校验申请可被「当前用户」处理：申请存在 + 未处理 + 操作人是群主 / 管理员
      */
-    private ImGroupRequestDO validateRequestForHandle(Long userId, Long requestId) {
+    @VisibleForTesting
+    ImGroupRequestDO validateRequestForHandle(Long userId, Long requestId) {
         ImGroupRequestDO request = groupRequestMapper.selectById(requestId);
         if (request == null) {
             throw exception(GROUP_REQUEST_NOT_EXISTS);
@@ -402,7 +409,7 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
         if (group == null) {
             return;
         }
-        Set<Long> receivers = new LinkedHashSet<>(getGroupMemberListByOwnerAndAdminUserIds(group));
+        Set<Long> receivers = new LinkedHashSet<>(getOwnerAndAdminUserIds(group));
         receivers.add(applicantUserId);
         for (Long receiverUserId : receivers) {
             websocketService.sendNotificationAsync(receiverUserId, ImConversationTypeEnum.NONE.getType(),
@@ -411,12 +418,12 @@ public class ImGroupRequestServiceImpl implements ImGroupRequestService {
     }
 
     /**
-     * 列出群主 + 全部管理员的用户编号
+     * 查询群主 + 全部管理员的用户编号
      *
      * @param group 群信息
      * @return 群主 + 全部管理员的用户编号列表
      */
-    private List<Long> getGroupMemberListByOwnerAndAdminUserIds(ImGroupDO group) {
+    private List<Long> getOwnerAndAdminUserIds(ImGroupDO group) {
         return convertList(groupMemberService.getGroupMemberListByOwnerAndAdmin(group.getId()),
                 ImGroupMemberDO::getUserId);
     }

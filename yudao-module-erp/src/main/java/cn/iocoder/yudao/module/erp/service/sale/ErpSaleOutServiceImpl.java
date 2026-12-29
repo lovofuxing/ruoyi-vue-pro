@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutPageRe
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOrderDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOrderItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemMapper;
@@ -19,9 +20,11 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +60,8 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     @Resource
     private ErpProductService productService;
     @Resource
+    private ErpWarehouseService warehouseService;
+    @Resource
     @Lazy // 延迟加载，避免循环依赖
     private ErpSaleOrderService saleOrderService;
     @Resource
@@ -72,8 +77,9 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     public Long createSaleOut(ErpSaleOutSaveReqVO createReqVO) {
         // 1.1 校验销售订单已审核
         ErpSaleOrderDO saleOrder = saleOrderService.validateSaleOrder(createReqVO.getOrderId());
-        // 1.2 校验出库项的有效性
+        // 1.2 校验出库项的有效性，且与订单项匹配
         List<ErpSaleOutItemDO> saleOutItems = validateSaleOutItems(createReqVO.getItems());
+        validateSaleOutOrderItems(createReqVO.getOrderId(), saleOutItems);
         // 1.3 校验结算账户
         accountService.validateAccount(createReqVO.getAccountId());
         // 1.4 校验销售人员
@@ -117,8 +123,9 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         if (updateReqVO.getSaleUserId() != null) {
             adminUserApi.validateUser(updateReqVO.getSaleUserId());
         }
-        // 1.5 校验出库项的有效性
+        // 1.5 校验出库项的有效性，且与订单项匹配
         List<ErpSaleOutItemDO> saleOutItems = validateSaleOutItems(updateReqVO.getItems());
+        validateSaleOutOrderItems(updateReqVO.getOrderId(), saleOutItems);
 
         // 2.1 更新出库
         ErpSaleOutDO updateObj = BeanUtils.toBean(updateReqVO, ErpSaleOutDO.class)
@@ -139,7 +146,7 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     /**
      * 计算销售出库的合计数量与金额
      *
-     * 总金额 = 产品金额合计 + 税额合计 - 优惠金额 + 其它费用；优惠金额按优惠率计算，优惠率为空时按 0 处理
+     * 总金额 = 产品金额合计 + 税额合计 - 优惠金额 + 其它费用；优惠金额按优惠率计算；优惠率、其它费用为空时按 0 处理
      */
     private void calculateTotalPrice(ErpSaleOutDO saleOut, List<ErpSaleOutItemDO> saleOutItems) {
         saleOut.setTotalCount(getSumValue(saleOutItems, ErpSaleOutItemDO::getCount, BigDecimal::add));
@@ -151,6 +158,10 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
             saleOut.setDiscountPercent(BigDecimal.ZERO);
         }
         saleOut.setDiscountPrice(MoneyUtils.priceMultiplyPercent(saleOut.getTotalPrice(), saleOut.getDiscountPercent()));
+        // 计算其它费用后的总金额
+        if (saleOut.getOtherPrice() == null) {
+            saleOut.setOtherPrice(BigDecimal.ZERO);
+        }
         saleOut.setTotalPrice(saleOut.getTotalPrice().subtract(saleOut.getDiscountPrice()).add(saleOut.getOtherPrice()));
     }
 
@@ -181,6 +192,12 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         if (!approve && saleOut.getReceiptPrice().compareTo(BigDecimal.ZERO) > 0) {
             throw exception(SALE_OUT_PROCESS_FAIL_EXISTS_RECEIPT);
         }
+        // 1.4 审核时，校验销售订单仍已审核，且出库项与订单项匹配
+        List<ErpSaleOutItemDO> saleOutItems = saleOutItemMapper.selectListByOutId(id);
+        if (approve) {
+            saleOrderService.validateSaleOrder(saleOut.getOrderId());
+            validateSaleOutOrderItems(saleOut.getOrderId(), saleOutItems);
+        }
 
         // 2. 更新状态
         int updateCount = saleOutMapper.updateByIdAndStatus(id, saleOut.getStatus(),
@@ -190,7 +207,6 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         }
 
         // 3. 变更库存
-        List<ErpSaleOutItemDO> saleOutItems = saleOutItemMapper.selectListByOutId(id);
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.SALE_OUT.getType()
                 : ErpStockRecordBizTypeEnum.SALE_OUT_CANCEL.getType();
         saleOutItems.forEach(saleOutItem -> {
@@ -214,15 +230,19 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     }
 
     /**
-     * 校验出库项的产品存在且已启用，并转换为出库项列表
+     * 校验出库项的产品、仓库存在且已启用，并转换为出库项列表
      *
      * 产品单位取产品当前的单位，产品金额、税额由后端按单价、数量、税率计算
      */
-    private List<ErpSaleOutItemDO> validateSaleOutItems(List<ErpSaleOutSaveReqVO.Item> list) {
-        // 1. 校验产品存在
+    @VisibleForTesting
+    List<ErpSaleOutItemDO> validateSaleOutItems(List<ErpSaleOutSaveReqVO.Item> list) {
+        // 1.1 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpSaleOutSaveReqVO.Item::getProductId));
         Map<Long, ErpProductDO> productMap = convertMap(productList, ErpProductDO::getId);
+        // 1.2 校验仓库存在
+        warehouseService.validateWarehouseList(convertSet(
+                list, ErpSaleOutSaveReqVO.Item::getWarehouseId));
         // 2. 转化为 ErpSaleOutItemDO 列表
         return convertList(list, o -> BeanUtils.toBean(o, ErpSaleOutItemDO.class, item -> {
             item.setProductUnitId(productMap.get(item.getProductId()).getUnitId());
@@ -234,6 +254,15 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
                 item.setTaxPrice(MoneyUtils.priceMultiplyPercent(item.getTotalPrice(), item.getTaxPercent()));
             }
         }));
+    }
+
+    /**
+     * 校验出库项引用的订单项属于指定销售订单，且产品一致
+     */
+    @VisibleForTesting
+    void validateSaleOutOrderItems(Long orderId, List<ErpSaleOutItemDO> saleOutItems) {
+        saleOrderService.validateSaleOrderItemList(orderId, convertList(saleOutItems, item ->
+                new ErpSaleOrderItemDO().setId(item.getOrderItemId()).setProductId(item.getProductId())));
     }
 
     /**
@@ -251,7 +280,8 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
             saleOutItemMapper.insertBatch(diffList.get(0));
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
-            saleOutItemMapper.updateBatch(diffList.get(1));
+            // 税率、备注可不填，清空后要把税率、税额、备注一起写成 null，避免明细保留旧值
+            diffList.get(1).forEach(saleOutItemMapper::updateForSave);
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             saleOutItemMapper.deleteByIds(convertList(diffList.get(2), ErpSaleOutItemDO::getId));
@@ -272,19 +302,26 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         saleOuts.forEach(saleOut -> {
-            // 2.1 删除订单
+            // 2.1 删除销售出库
             saleOutMapper.deleteById(saleOut.getId());
-            // 2.2 删除订单项
-            saleOutItemMapper.deleteByOutId(saleOut.getId());
+            // 2.2 删除销售出库项
+            saleOutItemMapper.deleteListByOutId(saleOut.getId());
 
             // 2.3 更新销售订单的出库数量
             updateSaleOrderOutCount(saleOut.getOrderId());
         });
     }
 
-    private ErpSaleOutDO validateSaleOutExists(Long id) {
+    /**
+     * 校验销售出库存在
+     *
+     * @param id 编号
+     * @return 销售出库
+     */
+    @VisibleForTesting
+    ErpSaleOutDO validateSaleOutExists(Long id) {
         ErpSaleOutDO saleOut = saleOutMapper.selectById(id);
         if (saleOut == null) {
             throw exception(SALE_OUT_NOT_EXISTS);
@@ -310,8 +347,6 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     public PageResult<ErpSaleOutDO> getSaleOutPage(ErpSaleOutPageReqVO pageReqVO) {
         return saleOutMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 销售出库项 ====================
 
     @Override
     public List<ErpSaleOutItemDO> getSaleOutItemListByOutId(Long outId) {

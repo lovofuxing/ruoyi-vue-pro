@@ -2,9 +2,8 @@ package cn.iocoder.yudao.module.promotion.service.diy;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
-import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateCreateReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplatePageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateUpdateReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.diy.vo.template.DiyTemplateSaveReqVO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.diy.DiyPageDO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.diy.DiyTemplateDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.diy.DiyPageMapper;
@@ -55,15 +54,16 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testCreateDiyTemplate_success() {
         // 准备参数
-        DiyTemplateCreateReqVO reqVO = randomPojo(DiyTemplateCreateReqVO.class);
+        DiyTemplateSaveReqVO reqVO = randomPojo(DiyTemplateSaveReqVO.class, o -> o.setId(Long.MAX_VALUE)); // 创建时传入的编号应被忽略
 
         // 调用
         Long diyTemplateId = diyTemplateService.createDiyTemplate(reqVO);
         // 断言
         assertNotNull(diyTemplateId);
+        assertNotEquals(reqVO.getId(), diyTemplateId);
         // 校验记录的属性是否正确
         DiyTemplateDO diyTemplate = diyTemplateMapper.selectById(diyTemplateId);
-        assertPojoEquals(reqVO, diyTemplate);
+        assertPojoEquals(reqVO, diyTemplate, "id");
         assertEquals("{}", diyTemplate.getProperty());
         // 校验默认页面：首页、我的
         List<DiyPageDO> pages = diyPageMapper.selectListByTemplateId(diyTemplateId);
@@ -81,13 +81,13 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
         DiyTemplateDO dbDiyTemplate = randomPojo(DiyTemplateDO.class);
         diyTemplateMapper.insert(dbDiyTemplate);// @Sql: 先插入出一条存在的数据
         // 准备参数
-        DiyTemplateUpdateReqVO reqVO = randomPojo(DiyTemplateUpdateReqVO.class, o -> {
+        DiyTemplateSaveReqVO reqVO = randomPojo(DiyTemplateSaveReqVO.class, o -> {
             o.setId(dbDiyTemplate.getId()); // 设置更新的 ID
         });
 
         // 调用
         diyTemplateService.updateDiyTemplate(reqVO);
-        // 校验是否更新正确
+        // 断言：校验是否更新正确
         DiyTemplateDO diyTemplate = diyTemplateMapper.selectById(reqVO.getId()); // 获取最新的
         assertPojoEquals(reqVO, diyTemplate);
     }
@@ -95,9 +95,9 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testUpdateDiyTemplate_notExists() {
         // 准备参数
-        DiyTemplateUpdateReqVO reqVO = randomPojo(DiyTemplateUpdateReqVO.class);
+        DiyTemplateSaveReqVO reqVO = randomPojo(DiyTemplateSaveReqVO.class);
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> diyTemplateService.updateDiyTemplate(reqVO), DIY_TEMPLATE_NOT_EXISTS);
     }
 
@@ -122,7 +122,7 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         diyTemplateService.deleteDiyTemplate(id);
-        // 校验数据不存在了
+        // 断言：校验数据不存在了
         assertNull(diyTemplateMapper.selectById(id));
         assertEquals(0, diyPageMapper.selectListByTemplateId(id).size());
         // 校验其它模板、其它模板下的页面、独立页面保留
@@ -136,7 +136,7 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long id = randomLongId();
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> diyTemplateService.deleteDiyTemplate(id), DIY_TEMPLATE_NOT_EXISTS);
     }
 
@@ -150,9 +150,9 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long id = dbDiyTemplate.getId();
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> diyTemplateService.deleteDiyTemplate(id), DIY_TEMPLATE_USED_CANNOT_DELETE);
-        // 校验模板、页面都未删除
+        // 断言：校验模板、页面都未删除
         assertNotNull(diyTemplateMapper.selectById(id));
         assertNotNull(diyPageMapper.selectById(dbDiyPage.getId()));
     }
@@ -170,9 +170,9 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
         doCallRealMethod().doThrow(new IllegalStateException("删除页面失败"))
                 .when(diyPageService).deleteDiyPage(anyLong());
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertThrows(IllegalStateException.class, () -> diyTemplateService.deleteDiyTemplate(id));
-        // 校验模板、页面都已回滚
+        // 断言：校验模板、页面都已回滚
         assertNotNull(diyTemplateMapper.selectById(id));
         assertEquals(2, diyPageMapper.selectListByTemplateId(id).size());
     }
@@ -225,8 +225,6 @@ public class DiyTemplateServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertPojoEquals(dbDiyTemplate, usedDiyTemplate);
     }
-
-    // ========== 随机对象 ==========
 
     @SafeVarargs
     private static DiyPageDO randomDiyPageDO(Consumer<DiyPageDO>... consumers) {

@@ -4,7 +4,11 @@ import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.*;
+import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelListReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelPageReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelRespVO;
+import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelSaveReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelTSLRespVO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
@@ -17,7 +21,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -37,7 +48,7 @@ public class IotThingModelController {
     private IotProductService productService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建产品物模型")
+    @Operation(summary = "新增产品物模型")
     @PreAuthorize("@ss.hasPermission('iot:thing-model:create')")
     public CommonResult<Long> createThingModel(@Valid @RequestBody IotThingModelSaveReqVO createReqVO) {
         return success(thingModelService.createThingModel(createReqVO));
@@ -61,7 +72,7 @@ public class IotThingModelController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得产品物模型")
+    @Operation(summary = "查询产品物模型")
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('iot:thing-model:query')")
     public CommonResult<IotThingModelRespVO> getThingModel(@RequestParam("id") Long id) {
@@ -70,18 +81,18 @@ public class IotThingModelController {
     }
 
     @GetMapping("/get-tsl")
-    @Operation(summary = "获得产品物模型 TSL")
+    @Operation(summary = "查询产品物模型 TSL")
     @Parameter(name = "productId", description = "产品 ID", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:thing-model:query')")
     public CommonResult<IotThingModelTSLRespVO> getThingModelTsl(@RequestParam("productId") Long productId) {
-        // 1. 获得产品
+        // 1. 查询产品
         IotProductDO product = productService.getProduct(productId);
         if (product == null) {
             return success(null);
         }
         IotThingModelTSLRespVO tslRespVO = new IotThingModelTSLRespVO()
                 .setProductId(product.getId()).setProductKey(product.getProductKey());
-        // 2. 获得物模型定义
+        // 2. 查询物模型定义
         List<IotThingModelDO> thingModels = thingModelService.getThingModelListByProductId(productId);
         tslRespVO.setProperties(convertList(filterList(thingModels, item ->
                         ObjUtil.equals(IotThingModelTypeEnum.PROPERTY.getType(), item.getType())), IotThingModelDO::getProperty))
@@ -93,15 +104,15 @@ public class IotThingModelController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得产品物模型列表")
+    @Operation(summary = "查询产品物模型列表")
     @PreAuthorize("@ss.hasPermission('iot:thing-model:query')")
-    public CommonResult<List<IotThingModelRespVO>> getThingModelListByProductId(@Valid IotThingModelListReqVO reqVO) {
+    public CommonResult<List<IotThingModelRespVO>> getThingModelList(@Valid IotThingModelListReqVO reqVO) {
         List<IotThingModelDO> list = thingModelService.getThingModelList(reqVO);
         return success(BeanUtils.toBean(list, IotThingModelRespVO.class));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得产品物模型分页")
+    @Operation(summary = "查询产品物模型分页")
     @PreAuthorize("@ss.hasPermission('iot:thing-model:query')")
     public CommonResult<PageResult<IotThingModelRespVO>> getThingModelPage(@Valid IotThingModelPageReqVO pageReqVO) {
         PageResult<IotThingModelDO> pageResult = thingModelService.getThingModelPage(pageReqVO);

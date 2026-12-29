@@ -10,10 +10,9 @@ import cn.iocoder.yudao.module.product.api.sku.dto.ProductSkuRespDTO;
 import cn.iocoder.yudao.module.product.api.spu.ProductSpuApi;
 import cn.iocoder.yudao.module.product.api.spu.dto.ProductSpuRespDTO;
 import cn.iocoder.yudao.module.promotion.api.seckill.dto.SeckillValidateJoinRespDTO;
-import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.activity.SeckillActivityCreateReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.activity.SeckillActivityPageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.activity.SeckillActivityUpdateReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.product.SeckillProductBaseVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.activity.SeckillActivitySaveReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.seckill.vo.product.SeckillProductSaveReqVO;
 import cn.iocoder.yudao.module.promotion.controller.app.seckill.vo.activity.AppSeckillActivityPageReqVO;
 import cn.iocoder.yudao.module.promotion.convert.seckill.SeckillActivityConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillActivityDO;
@@ -22,6 +21,7 @@ import cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillProductDO
 import cn.iocoder.yudao.module.promotion.dal.mysql.seckill.seckillactivity.SeckillActivityMapper;
 import cn.iocoder.yudao.module.promotion.dal.mysql.seckill.seckillactivity.SeckillProductMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,16 +66,16 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long createSeckillActivity(SeckillActivityCreateReqVO createReqVO) {
+    public Long createSeckillActivity(SeckillActivitySaveReqVO createReqVO) {
         // 1.1 校验商品秒杀时段是否冲突
         validateProductConflict(createReqVO.getConfigIds(), createReqVO.getSpuId(), null);
         // 1.2 校验商品是否存在
         validateProductExists(createReqVO.getSpuId(), createReqVO.getProducts());
 
         // 2.1 插入秒杀活动
-        SeckillActivityDO activity = SeckillActivityConvert.INSTANCE.convert(createReqVO)
+        SeckillActivityDO activity = SeckillActivityConvert.INSTANCE.convert(createReqVO).setId(null)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus())
-                .setStock(getSumValue(createReqVO.getProducts(), SeckillProductBaseVO::getStock, Integer::sum));
+                .setStock(getSumValue(createReqVO.getProducts(), SeckillProductSaveReqVO::getStock, Integer::sum));
         activity.setTotalStock(activity.getStock());
         seckillActivityMapper.insert(activity);
         // 2.2 插入商品
@@ -94,7 +94,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
      * @param spuId      商品 SPU 编号
      * @param activityId 秒杀活动编号
      */
-    private void validateProductConflict(List<Long> configIds, Long spuId, Long activityId) {
+    @VisibleForTesting
+    void validateProductConflict(List<Long> configIds, Long spuId, Long activityId) {
         // 1. 校验秒杀时段是否存在
         seckillConfigService.validateSeckillConfigExists(configIds);
 
@@ -116,7 +117,8 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
      * @param spuId    商品 SPU 编号
      * @param products 秒杀商品
      */
-    private void validateProductExists(Long spuId, List<SeckillProductBaseVO> products) {
+    @VisibleForTesting
+    void validateProductExists(Long spuId, List<SeckillProductSaveReqVO> products) {
         // 1. 校验商品 spu 是否存在
         ProductSpuRespDTO spu = productSpuApi.getSpu(spuId);
         if (spu == null) {
@@ -135,7 +137,7 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateSeckillActivity(SeckillActivityUpdateReqVO updateReqVO) {
+    public void updateSeckillActivity(SeckillActivitySaveReqVO updateReqVO) {
         // 1.1 校验存在
         SeckillActivityDO activity = validateSeckillActivityExists(updateReqVO.getId());
         if (CommonStatusEnum.isDisable(activity.getStatus())) {
@@ -148,12 +150,13 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
 
         // 2.1 更新活动
         SeckillActivityDO updateObj = SeckillActivityConvert.INSTANCE.convert(updateReqVO)
-                .setStock(getSumValue(updateReqVO.getProducts(), SeckillProductBaseVO::getStock, Integer::sum));
+                .setStock(getSumValue(updateReqVO.getProducts(), SeckillProductSaveReqVO::getStock, Integer::sum));
         if (updateObj.getStock() > activity.getTotalStock()) { // 如果更新的库存大于原来的库存，则更新总库存
             updateObj.setTotalStock(updateObj.getStock());
         }
         seckillActivityMapper.updateById(updateObj);
-        // 2.2 更新商品
+        // 2.2 更新商品（商品明细沿用活动的原状态）
+        updateObj.setStatus(activity.getStatus());
         updateSeckillProductList(updateObj, updateReqVO.getProducts());
     }
 
@@ -204,7 +207,7 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
      * @param activity 秒杀活动
      * @param products 该活动的最新商品配置
      */
-    private void updateSeckillProductList(SeckillActivityDO activity, List<SeckillProductBaseVO> products) {
+    private void updateSeckillProductList(SeckillActivityDO activity, List<SeckillProductSaveReqVO> products) {
         // 第一步，对比新老数据，获得添加、修改、删除的列表
         List<SeckillProductDO> newList = SeckillActivityConvert.INSTANCE.convertList(products, activity);
         List<SeckillProductDO> oldList = seckillProductMapper.selectListByActivityId(activity.getId());
@@ -245,7 +248,7 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteSeckillActivity(Long id) {
         // 校验存在
-        SeckillActivityDO seckillActivity = this.validateSeckillActivityExists(id);
+        SeckillActivityDO seckillActivity = validateSeckillActivityExists(id);
         if (CommonStatusEnum.isEnable(seckillActivity.getStatus())) {
             throw exception(SECKILL_ACTIVITY_DELETE_FAIL_STATUS_NOT_CLOSED_OR_END);
         }
@@ -257,7 +260,14 @@ public class SeckillActivityServiceImpl implements SeckillActivityService {
         seckillProductMapper.deleteByIds(convertSet(products, SeckillProductDO::getId));
     }
 
-    private SeckillActivityDO validateSeckillActivityExists(Long id) {
+    /**
+     * 校验秒杀活动是否存在
+     *
+     * @param id 秒杀活动编号
+     * @return 秒杀活动
+     */
+    @VisibleForTesting
+    SeckillActivityDO validateSeckillActivityExists(Long id) {
         SeckillActivityDO seckillActivity = seckillActivityMapper.selectById(id);
         if (seckillActivity == null) {
             throw exception(SECKILL_ACTIVITY_NOT_EXISTS);

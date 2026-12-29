@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.iot.core.biz.dto.IotModbusDeviceConfigRespDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotOpcUaDeviceConfigListReqDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotOpcUaDeviceConfigRespDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotOpcUaServerConfigRespDTO;
+import cn.iocoder.yudao.module.iot.core.biz.dto.IotProductGetReqDTO;
+import cn.iocoder.yudao.module.iot.core.biz.dto.IotProductRespDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotSubDeviceRegisterFullReqDTO;
 import cn.iocoder.yudao.module.iot.core.topic.auth.IotDeviceRegisterReqDTO;
 import cn.iocoder.yudao.module.iot.core.topic.auth.IotDeviceRegisterRespDTO;
@@ -91,6 +93,11 @@ public class IotDeviceApiImpl implements IotDeviceCommonApi {
     }
 
     @Override
+    public CommonResult<IotProductRespDTO> getProduct(IotProductGetReqDTO getReqDTO) {
+        return doPost("/rpc-api/iot/product/get", getReqDTO, new ParameterizedTypeReference<CommonResult<IotProductRespDTO>>() { });
+    }
+
+    @Override
     public CommonResult<List<IotModbusDeviceConfigRespDTO>> getModbusDeviceConfigList(IotModbusDeviceConfigListReqDTO listReqDTO) {
         return doPost("/rpc-api/iot/modbus/config-list", listReqDTO, new ParameterizedTypeReference<CommonResult<List<IotModbusDeviceConfigRespDTO>>>() { });
     }
@@ -122,11 +129,17 @@ public class IotDeviceApiImpl implements IotDeviceCommonApi {
                 new ParameterizedTypeReference<CommonResult<Boolean>>() { });
     }
 
+    /**
+     * 使用默认的 RestTemplate 发起 POST 请求
+     */
     private <T, R> CommonResult<R> doPost(String url, T body,
                                           ParameterizedTypeReference<CommonResult<R>> responseType) {
         return doPost(restTemplate, url, body, responseType);
     }
 
+    /**
+     * 发起 POST 请求：请求异常或响应体为空时记日志，返回 INTERNAL_SERVER_ERROR，不抛出
+     */
     private <T, R> CommonResult<R> doPost(RestTemplate template, String url, T body,
                                           ParameterizedTypeReference<CommonResult<R>> responseType) {
         try {

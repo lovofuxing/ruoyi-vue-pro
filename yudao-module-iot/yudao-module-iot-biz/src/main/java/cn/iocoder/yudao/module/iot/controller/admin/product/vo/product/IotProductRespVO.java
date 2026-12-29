@@ -23,11 +23,11 @@ public class IotProductRespVO {
     @ExcelProperty("产品名称")
     private String name;
 
-    @Schema(description = "产品标识", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "产品标识", requiredMode = Schema.RequiredMode.REQUIRED, example = "12345abc")
     @ExcelProperty("产品标识")
     private String productKey;
 
-    @Schema(description = "产品密钥", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "产品密钥", requiredMode = Schema.RequiredMode.REQUIRED, example = "1a2b3c4d5e6f7890abcdef1234567890")
     private String productSecret;
 
     @Schema(description = "是否开启动态注册", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
@@ -52,32 +52,32 @@ public class IotProductRespVO {
     @ExcelProperty("产品描述")
     private String description;
 
-    @Schema(description = "产品状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "产品状态，参见 IotProductStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @ExcelProperty(value = "产品状态", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.PRODUCT_STATUS)
     private Integer status;
 
-    @Schema(description = "设备类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
+    @Schema(description = "设备类型，参见 IotProductDeviceTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
     @ExcelProperty(value = "设备类型", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.PRODUCT_DEVICE_TYPE)
     private Integer deviceType;
 
-    @Schema(description = "联网方式", example = "2")
+    @Schema(description = "联网方式，参见 IotNetTypeEnum 枚举", example = "2")
     @ExcelProperty(value = "联网方式", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.NET_TYPE)
     private Integer netType;
 
-    @Schema(description = "协议类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "mqtt")
+    @Schema(description = "协议类型，参见 IotProtocolTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "mqtt")
     @ExcelProperty(value = "协议类型", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.PROTOCOL_TYPE)
     private String protocolType;
 
-    @Schema(description = "序列化类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "json")
+    @Schema(description = "序列化类型，参见 IotSerializeTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "json")
     @ExcelProperty(value = "序列化类型", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.SERIALIZE_TYPE)
     private String serializeType;
 
-    @Schema(description = "数据解析脚本（JS ES5）")
+    @Schema(description = "数据解析脚本（JS ES5）", example = "function decode(ctx) { return {method: 'thing.property.post', params: {sum: ctx.bytes[0] + ctx.bytes[1] + ctx.bytes[2], hex: ctx.hex}}; }")
     private String scriptContent;
 
     @Schema(description = "是否启用数据解析脚本", example = "false")

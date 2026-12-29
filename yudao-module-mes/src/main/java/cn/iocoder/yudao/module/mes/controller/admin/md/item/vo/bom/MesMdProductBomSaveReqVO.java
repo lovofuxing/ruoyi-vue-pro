@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.mes.controller.admin.md.item.vo.bom;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -25,7 +27,8 @@ public class MesMdProductBomSaveReqVO {
     @NotNull(message = "物料使用比例不能为空")
     private BigDecimal quantity;
 
-    @Schema(description = "是否启用", example = "0")
+    @Schema(description = "是否启用，参见 CommonStatusEnum 枚举", example = "0")
+    @InEnum(CommonStatusEnum.class)
     private Integer status;
 
     @Schema(description = "备注", example = "备注")

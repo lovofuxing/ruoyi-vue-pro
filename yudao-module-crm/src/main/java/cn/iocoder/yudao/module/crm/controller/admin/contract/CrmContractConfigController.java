@@ -12,7 +12,11 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -26,9 +30,9 @@ public class CrmContractConfigController {
     private CrmContractConfigService contractConfigService;
 
     @GetMapping("/get")
-    @Operation(summary = "获取合同配置")
+    @Operation(summary = "查询合同配置")
     @PreAuthorize("@ss.hasPermission('crm:contract-config:query')")
-    public CommonResult<CrmContractConfigRespVO> getCustomerPoolConfig() {
+    public CommonResult<CrmContractConfigRespVO> getContractConfig() {
         CrmContractConfigDO config = contractConfigService.getContractConfig();
         return success(BeanUtils.toBean(config, CrmContractConfigRespVO.class));
     }

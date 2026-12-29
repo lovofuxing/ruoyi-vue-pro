@@ -21,7 +21,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -46,7 +52,7 @@ public class ImFriendController {
     private AdminUserApi adminUserApi;
 
     @GetMapping("/list")
-    @Operation(summary = "获得当前登录用户的好友列表")
+    @Operation(summary = "查询当前用户的好友列表（含已删除）")
     public CommonResult<List<ImFriendRespVO>> getMyFriendList() {
         List<ImFriendDO> friends = friendService.getFriendList(getLoginUserId());
         return success(buildFriendRespVOList(friends));
@@ -68,7 +74,7 @@ public class ImFriendController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得好友详情")
+    @Operation(summary = "查询好友")
     @Parameter(name = "friendUserId", description = "好友的用户编号", required = true, example = "2048")
     public CommonResult<ImFriendRespVO> getFriend(@RequestParam("friendUserId") Long friendUserId) {
         ImFriendDO friend = friendService.getFriend(getLoginUserId(), friendUserId);
@@ -89,7 +95,7 @@ public class ImFriendController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "更新好友单边属性（备注 / 免打扰 / 联系人置顶）")
+    @Operation(summary = "更新好友（单边设置：备注 / 免打扰 / 联系人置顶）")
     public CommonResult<Boolean> updateFriend(@Valid @RequestBody ImFriendUpdateReqVO reqVO) {
         friendService.updateFriend(getLoginUserId(), reqVO);
         return success(true);
@@ -113,7 +119,7 @@ public class ImFriendController {
         return success(true);
     }
 
-    // ========== 私有方法：VO 组装 ==========
+    // ========== VO 拼装 ==========
 
     private List<ImFriendRespVO> buildFriendRespVOList(Collection<ImFriendDO> friends) {
         if (CollUtil.isEmpty(friends)) {

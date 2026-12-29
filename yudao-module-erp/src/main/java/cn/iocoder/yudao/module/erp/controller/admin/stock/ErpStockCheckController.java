@@ -30,7 +30,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -62,7 +69,7 @@ public class ErpStockCheckController {
     private ErpProductItemImportService itemImportService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建库存盘点单")
+    @Operation(summary = "新增库存盘点单")
     @PreAuthorize("@ss.hasPermission('erp:stock-check:create')")
     public CommonResult<Long> createStockCheck(@Valid @RequestBody ErpStockCheckSaveReqVO createReqVO) {
         return success(stockCheckService.createStockCheck(createReqVO));
@@ -86,7 +93,7 @@ public class ErpStockCheckController {
     }
 
     @DeleteMapping("/delete")
-    @Operation(summary = "删除库存盘点单")
+    @Operation(summary = "批量删除库存盘点单")
     @Parameter(name = "ids", description = "编号数组", required = true)
     @PreAuthorize("@ss.hasPermission('erp:stock-check:delete')")
     public CommonResult<Boolean> deleteStockCheck(@RequestParam("ids") List<Long> ids) {
@@ -95,7 +102,7 @@ public class ErpStockCheckController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得库存盘点单")
+    @Operation(summary = "查询库存盘点单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('erp:stock-check:query')")
     public CommonResult<ErpStockCheckRespVO> getStockCheck(@RequestParam("id") Long id) {
@@ -113,7 +120,7 @@ public class ErpStockCheckController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得库存盘点单分页")
+    @Operation(summary = "查询库存盘点单分页")
     @PreAuthorize("@ss.hasPermission('erp:stock-check:query')")
     public CommonResult<PageResult<ErpStockCheckRespVO>> getStockCheckPage(@Valid ErpStockCheckPageReqVO pageReqVO) {
         PageResult<ErpStockCheckDO> pageResult = stockCheckService.getStockCheckPage(pageReqVO);
@@ -133,9 +140,9 @@ public class ErpStockCheckController {
     }
 
     @GetMapping("/get-import-template")
-    @Operation(summary = "获得库存盘点单明细导入模板")
+    @Operation(summary = "下载库存盘点单明细导入模板")
     public void importTemplate(HttpServletResponse response) throws IOException {
-        // 手动创建导出 demo
+        // 手动创建导入 demo
         List<ErpStockCheckItemImportExcelVO> list = Collections.singletonList(
                 ErpStockCheckItemImportExcelVO.builder()
                         .productBarCode("示例产品条码").warehouseName("示例仓库")

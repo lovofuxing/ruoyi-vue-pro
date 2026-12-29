@@ -5,7 +5,16 @@ import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.im.controller.admin.group.vo.*;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupAdminAddReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupAdminRemoveReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupCancelMuteMemberReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupCreateReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupMessagePinReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupMuteAllReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupMuteMemberReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupRespVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupTransferOwnerReqVO;
+import cn.iocoder.yudao.module.im.controller.admin.group.vo.ImGroupUpdateReqVO;
 import cn.iocoder.yudao.module.im.controller.admin.group.vo.member.ImGroupMemberInviteReqVO;
 import cn.iocoder.yudao.module.im.controller.admin.group.vo.member.ImGroupMemberRemoveReqVO;
 import cn.iocoder.yudao.module.im.controller.admin.message.vo.group.ImGroupMessageRespVO;
@@ -21,9 +30,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -71,7 +90,7 @@ public class ImGroupController {
     // ==================== 群的读操作 ====================
 
     @GetMapping("/get")
-    @Operation(summary = "获得群")
+    @Operation(summary = "查询群")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     public CommonResult<ImGroupRespVO> getGroup(@RequestParam("id") Long id) {
         ImGroupDO group = groupService.getGroup(id);
@@ -79,7 +98,7 @@ public class ImGroupController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得当前登录用户的群列表")
+    @Operation(summary = "查询当前登录用户的群列表（含已退出、已解散、已封禁的群）")
     public CommonResult<List<ImGroupRespVO>> getMyGroupList() {
         Long loginUserId = getLoginUserId();
         List<ImGroupDO> groups = groupService.getMyGroupList(loginUserId);
@@ -111,21 +130,21 @@ public class ImGroupController {
     }
 
     @PutMapping("/add-admin")
-    @Operation(summary = "添加群管理员")
+    @Operation(summary = "添加群管理员（仅群主）")
     public CommonResult<Boolean> addGroupAdmin(@Valid @RequestBody ImGroupAdminAddReqVO reqVO) {
         groupService.addGroupAdmin(getLoginUserId(), reqVO);
         return success(true);
     }
 
     @PutMapping("/remove-admin")
-    @Operation(summary = "撤销群管理员")
+    @Operation(summary = "撤销群管理员（仅群主）")
     public CommonResult<Boolean> removeGroupAdmin(@Valid @RequestBody ImGroupAdminRemoveReqVO reqVO) {
         groupService.removeGroupAdmin(getLoginUserId(), reqVO);
         return success(true);
     }
 
     @PutMapping("/transfer-owner")
-    @Operation(summary = "转让群主")
+    @Operation(summary = "转让群主（仅群主）")
     public CommonResult<Boolean> transferGroupOwner(@Valid @RequestBody ImGroupTransferOwnerReqVO transferReqVO) {
         groupService.transferGroupOwner(getLoginUserId(), transferReqVO);
         return success(true);
@@ -134,14 +153,14 @@ public class ImGroupController {
     // ==================== 群消息置顶 ====================
 
     @PutMapping("/pin-message")
-    @Operation(summary = "置顶群消息（群主 / 管理员）")
+    @Operation(summary = "置顶群消息（仅群主 / 管理员）")
     public CommonResult<Boolean> pinGroupMessage(@Valid @RequestBody ImGroupMessagePinReqVO reqVO) {
         groupService.pinGroupMessage(getLoginUserId(), reqVO.getId(), reqVO.getMessageId());
         return success(true);
     }
 
     @PutMapping("/unpin-message")
-    @Operation(summary = "取消置顶群消息（群主 / 管理员）")
+    @Operation(summary = "取消置顶群消息（仅群主 / 管理员）")
     public CommonResult<Boolean> unpinGroupMessage(@Valid @RequestBody ImGroupMessagePinReqVO reqVO) {
         groupService.unpinGroupMessage(getLoginUserId(), reqVO.getId(), reqVO.getMessageId());
         return success(true);
@@ -150,25 +169,27 @@ public class ImGroupController {
     // ==================== 群禁言 ====================
 
     @PutMapping("/mute-all")
-    @Operation(summary = "全群禁言 / 取消（群主 / 管理员）")
+    @Operation(summary = "全群禁言 / 取消（仅群主 / 管理员）")
     public CommonResult<Boolean> muteAll(@Valid @RequestBody ImGroupMuteAllReqVO reqVO) {
         groupService.muteAll(getLoginUserId(), reqVO);
         return success(true);
     }
 
     @PutMapping("/mute-member")
-    @Operation(summary = "禁言成员")
+    @Operation(summary = "禁言成员（仅群主 / 管理员）")
     public CommonResult<Boolean> muteMember(@Valid @RequestBody ImGroupMuteMemberReqVO reqVO) {
         groupService.muteMember(getLoginUserId(), reqVO);
         return success(true);
     }
 
     @PutMapping("/cancel-mute-member")
-    @Operation(summary = "取消成员禁言")
+    @Operation(summary = "取消成员禁言（仅群主 / 管理员）")
     public CommonResult<Boolean> cancelMuteMember(@Valid @RequestBody ImGroupCancelMuteMemberReqVO reqVO) {
         groupService.cancelMuteMember(getLoginUserId(), reqVO);
         return success(true);
     }
+
+    // ========== VO 拼装 ==========
 
     /** 单群转 VO + 关联回填 pinnedMessages（仅当登录用户是该群有效成员） */
     private ImGroupRespVO buildGroupRespVO(ImGroupDO group, Long loginUserId) {

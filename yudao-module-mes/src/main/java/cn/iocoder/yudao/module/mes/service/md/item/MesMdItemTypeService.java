@@ -19,7 +19,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface MesMdItemTypeService {
 
     /**
-     * 创建物料产品分类
+     * 新增物料产品分类
      *
      * @param createReqVO 创建信息
      * @return 编号
@@ -41,7 +41,21 @@ public interface MesMdItemTypeService {
     void deleteItemType(Long id);
 
     /**
-     * 获得物料产品分类
+     * 校验物料产品分类存在
+     *
+     * @param id 编号
+     */
+    void validateItemTypeExists(Long id);
+
+    /**
+     * 校验物料产品分类存在且启用
+     *
+     * @param id 编号
+     */
+    void validateItemTypeExistsAndEnable(Long id);
+
+    /**
+     * 查询物料产品分类
      *
      * @param id 编号
      * @return 物料产品分类
@@ -49,7 +63,7 @@ public interface MesMdItemTypeService {
     MesMdItemTypeDO getItemType(Long id);
 
     /**
-     * 获得物料产品分类列表
+     * 查询符合条件的物料产品分类列表
      *
      * @param listReqVO 查询条件
      * @return 物料产品分类列表
@@ -57,7 +71,7 @@ public interface MesMdItemTypeService {
     List<MesMdItemTypeDO> getItemTypeList(MesMdItemTypeListReqVO listReqVO);
 
     /**
-     * 获得物料产品分类列表
+     * 按编号查询物料产品分类列表
      *
      * @param ids 编号数组
      * @return 物料产品分类列表
@@ -65,7 +79,7 @@ public interface MesMdItemTypeService {
     List<MesMdItemTypeDO> getItemTypeList(Collection<Long> ids);
 
     /**
-     * 获得物料产品分类 Map
+     * 查询指定编号的物料产品分类 Map
      *
      * @param ids 编号数组
      * @return 物料产品分类 Map
@@ -75,7 +89,7 @@ public interface MesMdItemTypeService {
     }
 
     /**
-     * 获得指定分类的所有子分类列表（递归）
+     * 查询指定分类的所有子分类列表（递归）
      *
      * @param parentId 父分类编号
      * @return 子分类列表

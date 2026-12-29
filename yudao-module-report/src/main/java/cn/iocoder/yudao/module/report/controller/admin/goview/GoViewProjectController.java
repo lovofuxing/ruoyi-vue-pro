@@ -14,7 +14,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -32,14 +39,14 @@ public class GoViewProjectController {
     private GoViewProjectService goViewProjectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建项目")
+    @Operation(summary = "新增 GoView 项目")
     @PreAuthorize("@ss.hasPermission('report:go-view-project:create')")
     public CommonResult<Long> createProject(@Valid @RequestBody GoViewProjectCreateReqVO createReqVO) {
         return success(goViewProjectService.createProject(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "更新项目")
+    @Operation(summary = "更新 GoView 项目")
     @PreAuthorize("@ss.hasPermission('report:go-view-project:update')")
     public CommonResult<Boolean> updateProject(@Valid @RequestBody GoViewProjectUpdateReqVO updateReqVO) {
         goViewProjectService.updateProject(updateReqVO);
@@ -56,7 +63,7 @@ public class GoViewProjectController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得项目")
+    @Operation(summary = "查询 GoView 项目")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('report:go-view-project:query')")
     public CommonResult<GoViewProjectRespVO> getProject(@RequestParam("id") Long id) {
@@ -65,11 +72,11 @@ public class GoViewProjectController {
     }
 
     @GetMapping("/my-page")
-    @Operation(summary = "获得我的项目分页")
+    @Operation(summary = "查询我的 GoView 项目分页")
     @PreAuthorize("@ss.hasPermission('report:go-view-project:query')")
-    public CommonResult<PageResult<GoViewProjectRespVO>> getMyProjectPage(@Valid PageParam pageVO) {
+    public CommonResult<PageResult<GoViewProjectRespVO>> getMyProjectPage(@Validated PageParam pageReqVO) {
         PageResult<GoViewProjectDO> pageResult = goViewProjectService.getMyProjectPage(
-                pageVO, getLoginUserId());
+                pageReqVO, getLoginUserId());
         return success(BeanUtils.toBean(pageResult, GoViewProjectRespVO.class));
     }
 

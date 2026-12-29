@@ -25,7 +25,10 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.AJ_EXCEL_PDF_FONT_NOT_FOUND;
@@ -50,7 +53,6 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-filled.pdf", pdf);
-
         // 断言：A4 一页；中文是可提取的文本，字体子集嵌入
         try (PDDocument document = Loader.loadPDF(pdf)) {
             assertEquals(1, document.getNumberOfPages());
@@ -81,7 +83,6 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-200-rows.pdf", pdf);
-
         // 断言：分成多页；每页都有页眉，有明细的页都先有表头；所有明细行、合计都在，且只出现一次
         try (PDDocument document = Loader.loadPDF(pdf)) {
             int pages = document.getNumberOfPages();
@@ -144,9 +145,8 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-edge.pdf", pdf);
-
+        // 断言：软分页不分页，硬分页另起一页；横向纸张
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            // 断言：软分页不分页，硬分页另起一页；横向纸张
             assertEquals(2, document.getNumberOfPages());
             PDPage first = document.getPage(0);
             assertEquals(841.89, first.getMediaBox().getWidth(), 0.01);
@@ -197,7 +197,6 @@ public class AjWordPdfWriterTest {
 
         // 调用：按行宽一次拆开，不随长度平方变慢
         byte[] pdf = assertTimeout(Duration.ofSeconds(30), () -> AjWordPdfWriter.write(snapshot, null, null, fontFinder));
-
         // 断言：字母一个不少；每页的字都在左右页边距之内
         try (PDDocument document = Loader.loadPDF(pdf)) {
             int letters = 0;
@@ -243,9 +242,8 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-tall-rows.pdf", pdf);
-
+        // 断言：正文的字都在正文区域内：页脚第一行之上（至少隔开 7 磅，约一行的上升高度），不超出页面
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            // 断言：正文的字都在正文区域内：页脚第一行之上（至少隔开 7 磅，约一行的上升高度），不超出页面
             StringBuilder all = new StringBuilder();
             for (int p = 1; p <= document.getNumberOfPages(); p++) {
                 String text = text(document, p);
@@ -297,9 +295,8 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-images-fit.pdf", pdf);
-
+        // 断言：两张图都画了；宽图在缩进之间；每张图都在页眉最后一行之下、页脚第一行之上（按距页面顶边比较）
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            // 断言：两张图都画了；宽图在缩进之间；每张图都在页眉最后一行之下、页脚第一行之上（按距页面顶边比较）
             List<float[]> images = new ArrayList<>();
             for (int p = 1; p <= document.getNumberOfPages(); p++) {
                 List<Float> headers = baselines(document, p, "页眉");
@@ -344,7 +341,6 @@ public class AjWordPdfWriterTest {
 
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
-
         // 断言：合并单元格的内容都在表格之内（表后的段落之上），没有被固定行高裁掉
         try (PDDocument document = Loader.loadPDF(pdf)) {
             float mergedBottom = 0;
@@ -390,10 +386,9 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-borders.pdf", pdf);
-
+        // 断言：t1 两行之间第一格的横线只画一次，为虚线；中间的竖线各段不重叠（每段只画一次）
         try (PDDocument document = Loader.loadPDF(pdf)) {
             List<float[]> strokes = strokes(document, 1);
-            // 断言：t1 两行之间第一格的横线只画一次，为虚线；中间的竖线各段不重叠（每段只画一次）
             List<float[]> t1Dashed = new ArrayList<>();
             for (float[] stroke : strokes) {
                 if (stroke[4] == 1 && near(stroke[1], stroke[3]) && near(Math.min(stroke[0], stroke[2]), 64)
@@ -490,7 +485,6 @@ public class AjWordPdfWriterTest {
 
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
-
         // 断言：多页；续页只重复跨界合并之前的第一行表头，跨表头的合并单元格、第二行只出现一次
         try (PDDocument document = Loader.loadPDF(pdf)) {
             int pages = document.getNumberOfPages();
@@ -520,7 +514,6 @@ public class AjWordPdfWriterTest {
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
         writeSample("print-long-cell-paragraph.pdf", pdf);
-
         // 断言：跨多页；每页只写本页的行：全文的字数不多不少，且都在正文区域内
         try (PDDocument document = Loader.loadPDF(pdf)) {
             assertTrue(document.getNumberOfPages() >= 2, "页数：" + document.getNumberOfPages());
@@ -548,7 +541,6 @@ public class AjWordPdfWriterTest {
 
         // 调用
         byte[] pdf = AjWordPdfWriter.write(snapshot, null, null, fontFinder);
-
         // 断言：图片等比缩到行高之内，顶边不高过上一行的基线（不盖住上一行）
         try (PDDocument document = Loader.loadPDF(pdf)) {
             List<float[]> images = imageBounds(document, 1);
@@ -566,8 +558,6 @@ public class AjWordPdfWriterTest {
         // 调用，并断言异常：没有配置字体、系统也找不到时，同 Excel 导出 PDF 提示安装或配置字体
         assertServiceException(() -> AjWordPdfWriter.write(template(), null, null, Collections::emptyList), AJ_EXCEL_PDF_FONT_NOT_FOUND);
     }
-
-    // ========== 工具 ==========
 
     /**
      * 第 page 页（从 1 开始）抽出的文字，验证文字是真实文本

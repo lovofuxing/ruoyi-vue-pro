@@ -47,6 +47,7 @@ import cn.iocoder.yudao.module.iot.service.rule.data.IotDataRuleService;
 import cn.iocoder.yudao.module.iot.service.rule.scene.IotSceneRuleService;
 import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
@@ -117,10 +118,14 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Resource
     private IotDeviceMessageDAO deviceMessageDAO;
-
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
 
+    /**
+     * 异步记录设备消息日志到时序库：写入失败只记录日志，不影响消息的处理
+     *
+     * @param message 设备消息
+     */
     @Async
     void createDeviceLogAsync(IotDeviceMessage message) {
         IotDeviceMessageDO messageDO = BeanUtils.toBean(message, IotDeviceMessageDO.class)
@@ -216,7 +221,8 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
      * @param device  设备信息
      * @return raw.push 请求的载荷；其它消息返回 null
      */
-    private byte[] validateRawMessage(IotDeviceMessage message, IotDeviceDO device) {
+    @VisibleForTesting
+    byte[] validateRawMessage(IotDeviceMessage message, IotDeviceDO device) {
         // 1.1 raw.post 只能由网关创建
         if (IotDeviceMessageMethodEnum.RAW_POST.getMethod().equals(message.getMethod())) {
             throw exception(DEVICE_MESSAGE_RAW_METHOD_RESERVED);
@@ -260,7 +266,8 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
      * @param message 消息（下行）
      * @param device  设备信息
      */
-    private void validateDownstreamMessage(IotDeviceMessage message, IotDeviceDO device) {
+    @VisibleForTesting
+    void validateDownstreamMessage(IotDeviceMessage message, IotDeviceDO device) {
         if (IotDeviceMessageUtils.isReplyMessage(message)) {
             return;
         }
@@ -300,7 +307,8 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
      * @param device  设备信息
      * @return 请求的属性：属性标识符 → 物模型
      */
-    private Map<String, IotThingModelDO> validatePropertySetWritable(IotDeviceMessage message, IotDeviceDO device) {
+    @VisibleForTesting
+    Map<String, IotThingModelDO> validatePropertySetWritable(IotDeviceMessage message, IotDeviceDO device) {
         // 1. 校验参数：属性标识符 → 属性值，不能为空
         if (!(message.getParams() instanceof Map) || MapUtil.isEmpty((Map<?, ?>) message.getParams())) {
             throw exception(DEVICE_MESSAGE_PROPERTY_SET_PARAMS_INVALID);
@@ -379,6 +387,13 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         }
     }
 
+    /**
+     * 按消息的 method 分发处理上行消息
+     *
+     * @param message 消息
+     * @param device  设备
+     * @return 回复消息的 data；不需要回复数据时返回 null
+     */
     private Object handleUpstreamDeviceMessage0(IotDeviceMessage message, IotDeviceDO device) {
         // 设备上下线
         if (ObjUtil.equals(message.getMethod(), IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod())) {
@@ -584,7 +599,7 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
             try {
                 IotDeviceDO subDevice = deviceService.getDeviceFromCache(identity.getProductKey(), identity.getDeviceName());
                 if (subDevice == null) {
-                    log.warn("[handlePackMessage][子设备({}/{}) 不存在]", identity.getProductKey(), identity.getDeviceName());
+                    log.warn("[handlePackMessage][子设备 productKey({}) deviceName({}) 不存在]", identity.getProductKey(), identity.getDeviceName());
                     continue;
                 }
                 // 特殊：子设备不需要指定 serverId，因为子设备实际可能连接在不同的 gateway-server 上，导致 serverId 不同
@@ -595,7 +610,7 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
                 if (IotDeviceMessageUtils.isSpooled(packMessage)) {
                     throw ex;
                 }
-                log.error("[handlePackMessage][子设备({}/{}) 数据处理失败]", identity.getProductKey(),
+                log.error("[handlePackMessage][子设备 productKey({}) deviceName({}) 数据处理失败]", identity.getProductKey(),
                         identity.getDeviceName(), ex);
             }
         }
@@ -663,7 +678,7 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
             try {
                 deviceMessageProducer.sendDeviceMessageConfirmed(message);
             } catch (IotMessageRejectedException ex) {
-                log.error("[sendPackSubMessage][补传的 pack({}) 拆出的消息({}) 被消息总线拒绝，重投也不会成功，跳过：{}]",
+                log.error("[sendPackSubMessage][补传的 pack({}) 拆出的消息({}) 被消息总线拒绝，重投也不会成功，跳过，原因({})]",
                         packMessage.getId(), message.getId(), ex.getMessage());
             }
             return;
@@ -690,7 +705,7 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
                 .setSpoolTime(packMessage.getSpoolTime());
     }
 
-    // ========= 设备消息查询 ==========
+    // ========== 设备消息查询 ==========
 
     @Override
     public PageResult<IotDeviceMessageDO> getDeviceMessagePage(IotDeviceMessagePageReqVO pageReqVO) {
@@ -737,6 +752,11 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         });
     }
 
+    /**
+     * 获得自身的代理对象，让 {@link Async}、{@link Transactional} 注解生效
+     *
+     * @return 自身的代理对象
+     */
     private IotDeviceMessageServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
     }

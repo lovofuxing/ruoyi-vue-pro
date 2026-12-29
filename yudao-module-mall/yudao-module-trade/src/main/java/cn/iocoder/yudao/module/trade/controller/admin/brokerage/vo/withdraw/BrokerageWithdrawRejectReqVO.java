@@ -7,7 +7,7 @@ import lombok.ToString;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-@Schema(description = "管理后台 - 驳回申请 Request VO")
+@Schema(description = "管理后台 - 佣金提现驳回 Request VO")
 @Data
 @ToString(callSuper = true)
 public class BrokerageWithdrawRejectReqVO {
@@ -16,7 +16,7 @@ public class BrokerageWithdrawRejectReqVO {
     @NotNull(message = "编号不能为空")
     private Long id;
 
-    @Schema(description = "审核驳回原因", example = "不对")
+    @Schema(description = "审核驳回原因", requiredMode = Schema.RequiredMode.REQUIRED, example = "不对")
     @NotEmpty(message = "审核驳回原因不能为空")
     private String auditReason;
 

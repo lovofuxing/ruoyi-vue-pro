@@ -24,7 +24,7 @@ public class MesProFeedbackRespVO {
     @ExcelProperty("报工单编号")
     private String code;
 
-    @Schema(description = "报工类型", example = "1")
+    @Schema(description = "报工类型，参见 MesProFeedbackTypeEnum 枚举", example = "1")
     @ExcelProperty(value = "报工类型", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.MES_PRO_FEEDBACK_TYPE)
     private Integer type;
@@ -65,7 +65,7 @@ public class MesProFeedbackRespVO {
     @ExcelProperty("工序名称")
     private String processName;
 
-    @Schema(description = "是否需要检验")
+    @Schema(description = "是否需要检验", example = "true")
     private Boolean checkFlag;
 
     @Schema(description = "生产工单编号", example = "1")
@@ -156,7 +156,7 @@ public class MesProFeedbackRespVO {
     @ExcelProperty("审核人")
     private String approveUserNickname;
 
-    @Schema(description = "状态", example = "0")
+    @Schema(description = "状态，参见 MesProFeedbackStatusEnum 枚举", example = "0")
     @ExcelProperty(value = "状态", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.MES_PRO_FEEDBACK_STATUS)
     private Integer status;

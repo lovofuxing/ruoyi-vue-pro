@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.iot.enums.rule;
 
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 
@@ -11,7 +11,7 @@ import java.util.Arrays;
  *
  * @author HUIHUI
  */
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Getter
 public enum IotRedisDataStructureEnum implements ArrayValuable<Integer> {
 
@@ -22,8 +22,14 @@ public enum IotRedisDataStructureEnum implements ArrayValuable<Integer> {
     ZSET(5, "ZSet"),
     STRING(6, "String");
 
+    /**
+     * 类型
+     */
     private final Integer type;
 
+    /**
+     * 名字
+     */
     private final String name;
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(IotRedisDataStructureEnum::getType).toArray(Integer[]::new);

@@ -19,7 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -37,7 +44,7 @@ public class MesTmToolTypeController {
     private MesTmToolTypeService toolTypeService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建工具类型")
+    @Operation(summary = "新增工具类型")
     @PreAuthorize("@ss.hasPermission('mes:tm-tool-type:create')")
     public CommonResult<Long> createToolType(@Valid @RequestBody MesTmToolTypeSaveReqVO createReqVO) {
         return success(toolTypeService.createToolType(createReqVO));
@@ -61,7 +68,7 @@ public class MesTmToolTypeController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得工具类型")
+    @Operation(summary = "查询工具类型")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:tm-tool-type:query')")
     public CommonResult<MesTmToolTypeRespVO> getToolType(@RequestParam("id") Long id) {
@@ -70,7 +77,7 @@ public class MesTmToolTypeController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得工具类型分页")
+    @Operation(summary = "查询工具类型分页")
     @PreAuthorize("@ss.hasPermission('mes:tm-tool-type:query')")
     public CommonResult<PageResult<MesTmToolTypeRespVO>> getToolTypePage(@Valid MesTmToolTypePageReqVO pageReqVO) {
         PageResult<MesTmToolTypeDO> pageResult = toolTypeService.getToolTypePage(pageReqVO);
@@ -78,8 +85,8 @@ public class MesTmToolTypeController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得工具类型精简列表", description = "主要用于前端的下拉选项")
-    public CommonResult<List<MesTmToolTypeRespVO>> getToolTypeSimpleList() {
+    @Operation(summary = "查询工具类型精简列表", description = "主要用于前端的下拉选项")
+    public CommonResult<List<MesTmToolTypeRespVO>> getSimpleToolTypeList() {
         List<MesTmToolTypeDO> list = toolTypeService.getToolTypeList();
         return success(BeanUtils.toBean(list, MesTmToolTypeRespVO.class));
     }

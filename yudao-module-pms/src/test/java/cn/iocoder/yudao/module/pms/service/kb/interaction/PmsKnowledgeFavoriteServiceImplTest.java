@@ -62,8 +62,11 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         // 调用创建，并断言重复关注异常
         favoriteService.createFavorite(saveReqVO, userId);
         assertTrue(favoriteService.isFavorite(saveReqVO.getType(), libraryId, userId));
+
+        // 调用，并断言异常
         assertServiceException(() -> favoriteService.createFavorite(saveReqVO, userId),
                 KNOWLEDGE_FAVORITE_DUPLICATE);
+        // 断言
         assertNotNull(favoriteMapper.selectByUserIdAndTypeAndEntityId(userId, saveReqVO.getType(), libraryId));
 
         // 调用取消关注，并断言
@@ -105,7 +108,6 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         // 调用
         PageResult<PmsKnowledgeInteractionItemRespVO> favoritePage = favoriteService.getFavoritePage(pageReqVO,
                 userId);
-
         // 断言
         assertEquals(2, favoritePage.getTotal());
         assertEquals(1, favoritePage.getList().size());
@@ -130,7 +132,6 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         // 调用
         List<PmsKnowledgeInteractionItemRespVO> favoriteList = favoriteService
                 .getFavoriteListByLibraryId(libraryId, userId);
-
         // 断言
         assertEquals(1, favoriteList.size());
         assertEquals(libraryId, CollUtil.getFirst(favoriteList).getLibraryId());
@@ -151,7 +152,6 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         // 调用
         favoriteService.deleteFavoriteListByEntityIds(Collections.singleton(folderId),
                 Collections.singleton(documentId));
-
         // 断言
         assertTrue(CollUtil.isEmpty(favoriteMapper.selectListByUserId(userId)));
     }
@@ -173,7 +173,6 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         // 调用
         favoriteService.updateFavoriteListLibraryIdByEntityIds(Collections.singleton(entityId),
                 Collections.singleton(entityId), targetLibraryId);
-
         // 断言
         assertEquals(targetLibraryId, favoriteMapper.selectByUserIdAndTypeAndEntityId(userId,
                 PmsKnowledgeObjectTypeEnum.FOLDER.getType(), entityId).getLibraryId());
@@ -182,8 +181,6 @@ public class PmsKnowledgeFavoriteServiceImplTest extends BaseDbUnitTest {
         assertEquals(sourceLibraryId, favoriteMapper.selectByUserIdAndTypeAndEntityId(userId,
                 PmsKnowledgeObjectTypeEnum.LIBRARY.getType(), entityId).getLibraryId());
     }
-
-    // ========== 随机对象 ==========
 
     private PmsKnowledgeFavoriteDO randomFavoriteDO(Long userId, Long libraryId, Integer type, Long entityId) {
         return randomPojo(PmsKnowledgeFavoriteDO.class, favorite -> favorite.setId(null).setLibraryId(libraryId)

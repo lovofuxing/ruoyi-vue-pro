@@ -74,16 +74,20 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
         when(contentPermissionService.validateContentPermissionWritable(
                 document.getPermissionId(), document.getLibraryId(), userId)).thenReturn(2);
 
-        // 调用开启分享，并断言重复开启异常
+        // 调用：开启分享
         PmsKnowledgeDocumentShareDO firstShare = documentShareService.openShare(document.getId(),
                 Arrays.asList(userId, userId), userId);
+        // 断言
         assertEquals(Collections.singletonList(userId), firstShare.getShareUserIds());
+
+        // 调用，并断言异常：重复开启
         assertServiceException(() -> documentShareService.openShare(document.getId(), null, userId),
                 KNOWLEDGE_DOCUMENT_SHARE_ALREADY_OPEN);
 
-        // 调用关闭和重新开启，并断言令牌已更新
+        // 调用：关闭后重新开启
         documentShareService.closeShare(document.getId(), userId);
         PmsKnowledgeDocumentShareDO reopenedShare = documentShareService.openShare(document.getId(), null, userId);
+        // 断言：令牌已更新
         assertEquals(firstShare.getId(), reopenedShare.getId());
         assertNotEquals(firstShare.getToken(), reopenedShare.getToken());
         assertNull(reopenedShare.getCloseTime());
@@ -106,7 +110,6 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         documentShareService.updateShareMemberList(document.getId(), Collections.singletonList(memberUserId), userId);
-
         // 断言
         assertEquals(Collections.singletonList(memberUserId),
                 documentShareMapper.selectByDocumentId(document.getId()).getShareUserIds());
@@ -139,7 +142,6 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
         // 调用
         documentShareService.updateShareMemberList(document.getId(),
                 Arrays.asList(memberUserId, memberUserId), userId);
-
         // 断言：持久化和用户校验均使用去重后的名单
         List<Long> expectedUserIds = Collections.singletonList(memberUserId);
         assertEquals(expectedUserIds,
@@ -162,7 +164,7 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
         PmsKnowledgeDocumentShareDO share = documentShareService.openShare(document.getId(), null, userId);
         documentMapper.updateById(new PmsKnowledgeDocumentDO().setId(document.getId()).setStatus(-1));
 
-        // 调用并断言
+        // 调用，并断言异常
         assertServiceException(() -> documentShareService.getDocumentByShareToken(share.getToken()),
                 KNOWLEDGE_DOCUMENT_SHARE_INVALID);
     }
@@ -184,7 +186,6 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PmsKnowledgeDocumentShareDO result = documentShareService.getActiveDocumentShare(document.getId(), userId);
-
         // 断言
         assertEquals(share.getId(), result.getId());
         verify(contentPermissionService).validateContentPermissionReadable(
@@ -269,8 +270,6 @@ public class PmsKnowledgeDocumentShareServiceImplTest extends BaseDbUnitTest {
         // 断言：分享仍然开启
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), documentShareMapper.selectById(share.getId()).getStatus());
     }
-
-    // ========== 随机对象 ==========
 
     private PmsKnowledgeLibraryDO randomLibraryDO() {
         return randomPojo(PmsKnowledgeLibraryDO.class, library -> library.setId(null).setName("测试知识库")

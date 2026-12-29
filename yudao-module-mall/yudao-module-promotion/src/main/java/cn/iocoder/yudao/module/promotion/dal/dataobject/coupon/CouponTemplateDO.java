@@ -17,9 +17,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 优惠劵模板 DO
+ * 优惠券模板 DO
  *
- * 当用户领取时，会生成 {@link CouponDO} 优惠劵
+ * 当用户领取时，会生成 {@link CouponDO} 优惠券
  *
  * @author 芋道源码
  */
@@ -44,19 +44,19 @@ public class CouponTemplateDO extends BaseDO {
     @TableId
     private Long id;
     /**
-     * 优惠劵名
+     * 优惠券名
      */
     private String name;
     /**
      * 优惠券说明
      */
     private String description;
+    // TODO 芋艿：要不要改成 3 个状态？？
     /**
      * 状态
      *
      * 枚举 {@link CommonStatusEnum}
      */
-    // TODO 芋艿：要不要改成 3 个状态？？
     private Integer status;
 
     // ========== 基本信息 END ==========

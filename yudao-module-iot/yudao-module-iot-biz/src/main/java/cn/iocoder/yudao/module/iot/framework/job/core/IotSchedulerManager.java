@@ -1,7 +1,17 @@
 package cn.iocoder.yudao.module.iot.framework.job.core;
 
 import lombok.extern.slf4j.Slf4j;
-import org.quartz.*;
+import org.quartz.CronScheduleBuilder;
+import org.quartz.Job;
+import org.quartz.JobBuilder;
+import org.quartz.JobDataMap;
+import org.quartz.JobDetail;
+import org.quartz.JobKey;
+import org.quartz.Scheduler;
+import org.quartz.SchedulerException;
+import org.quartz.Trigger;
+import org.quartz.TriggerBuilder;
+import org.quartz.TriggerKey;
 import org.springframework.context.ApplicationContext;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
@@ -176,6 +186,13 @@ public class IotSchedulerManager {
         scheduler.triggerJob(new JobKey(jobName));
     }
 
+    /**
+     * 构建 CRON 触发器，标识与任务名相同
+     *
+     * @param jobName 任务名
+     * @param cronExpression CRON 表达式
+     * @return 触发器
+     */
     private Trigger buildTrigger(String jobName, String cronExpression) {
         return TriggerBuilder.newTrigger()
                 .withIdentity(jobName)

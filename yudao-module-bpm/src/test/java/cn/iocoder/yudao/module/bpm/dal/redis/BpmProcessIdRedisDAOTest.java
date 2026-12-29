@@ -15,6 +15,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -75,6 +76,7 @@ public class BpmProcessIdRedisDAOTest extends BaseMockitoUnitTest {
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.increment(anyString())).thenReturn(1L);
 
+        // 调用
         infixLengths.forEach((infix, length) -> {
             BpmModelMetaInfoVO.ProcessIdRule rule = new BpmModelMetaInfoVO.ProcessIdRule()
                     .setPrefix("OA").setInfix(infix).setPostfix("X").setLength(3);
@@ -85,7 +87,7 @@ public class BpmProcessIdRedisDAOTest extends BaseMockitoUnitTest {
         });
         // 断言：序号按【前缀 + 日期 + 后缀】分别自增
         ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
-        verify(valueOperations, org.mockito.Mockito.times(4)).increment(keyCaptor.capture());
+        verify(valueOperations, times(4)).increment(keyCaptor.capture());
         keyCaptor.getAllValues().forEach(key -> assertTrue(key.matches("bpm:process_id:OA\\d{8,14}X"), key));
     }
 

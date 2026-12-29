@@ -12,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import cn.iocoder.yudao.module.mes.service.md.item.MesMdItemService;
 import cn.iocoder.yudao.module.mes.service.wm.batch.MesWmBatchService;
+import cn.iocoder.yudao.module.mes.service.wm.salesnotice.MesWmSalesNoticeLineService;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
@@ -42,13 +43,14 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
     private MesMdItemService itemService;
     @MockitoBean
     private MesWmBatchService batchService;
+    @MockitoBean
+    private MesWmSalesNoticeLineService salesNoticeLineService;
 
     @Test
     public void testUpdateProductSalesLineWhenOqcFinish_pass() {
         // 准备参数
         Long oqcId = randomLongId();
         Integer checkResult = MesQcCheckResultEnum.PASS.getType();
-
         // mock 数据
         MesWmProductSalesLineDO lineDO = randomPojo(MesWmProductSalesLineDO.class, o -> {
             o.setOqcCheckFlag(true);         // 需要 OQC 检验
@@ -58,7 +60,6 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         productSalesLineService.updateProductSalesLineWhenOqcFinish(lineDO.getId(), oqcId, checkResult);
-
         // 断言：验证行字段更新
         MesWmProductSalesLineDO updateLine = productSalesLineMapper.selectById(lineDO.getId());
         assertEquals(oqcId, updateLine.getOqcId());
@@ -70,7 +71,6 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long oqcId = randomLongId();
         Integer checkResult = MesQcCheckResultEnum.FAIL.getType();
-
         // mock 数据
         MesWmProductSalesLineDO lineDO = randomPojo(MesWmProductSalesLineDO.class, o -> {
             o.setOqcCheckFlag(true);
@@ -80,7 +80,6 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         productSalesLineService.updateProductSalesLineWhenOqcFinish(lineDO.getId(), oqcId, checkResult);
-
         // 断言：验证行字段更新
         MesWmProductSalesLineDO updateLine = productSalesLineMapper.selectById(lineDO.getId());
         assertEquals(oqcId, updateLine.getOqcId());
@@ -89,7 +88,7 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testUpdateProductSalesLineWhenOqcFinish_cancelWhenNg() {
-        // 准备数据：同一出库单下 2 行，第 1 行已合格，第 2 行即将变更为不合格
+        // mock 数据：同一出库单下 2 行，第 1 行已合格，第 2 行即将变更为不合格
         Long salesId = randomLongId();
         MesWmProductSalesLineDO line1 = randomPojo(MesWmProductSalesLineDO.class, o -> {
             o.setSalesId(salesId);
@@ -108,14 +107,13 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
         // 调用：第 2 行质检不合格
         productSalesLineService.updateProductSalesLineWhenOqcFinish(
                 line2.getId(), randomLongId(), MesQcCheckResultEnum.FAIL.getType());
-
         // 断言：应该调用 cancelProductSales
         verify(productSalesService).cancelProductSales(eq(salesId));
     }
 
     @Test
     public void testUpdateProductSalesLineWhenOqcFinish_noCancelWhenAllPass() {
-        // 准备数据：同一出库单下 2 行，第 1 行已合格，第 2 行即将变更为合格
+        // mock 数据：同一出库单下 2 行，第 1 行已合格，第 2 行即将变更为合格
         Long salesId = randomLongId();
         MesWmProductSalesLineDO line1 = randomPojo(MesWmProductSalesLineDO.class, o -> {
             o.setSalesId(salesId);
@@ -134,14 +132,13 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
         // 调用：第 2 行质检合格
         productSalesLineService.updateProductSalesLineWhenOqcFinish(
                 line2.getId(), randomLongId(), MesQcCheckResultEnum.PASS.getType());
-
         // 断言：不应该调用 cancelProductSales
         verify(productSalesService, never()).cancelProductSales(anyLong());
     }
 
     @Test
     public void testUpdateProductSalesLineWhenOqcFinish_skipNonOqcCheckLines() {
-        // 准备数据：同一出库单下 2 行，第 1 行不需要 OQC 检验（oqcCheckFlag=false），第 2 行需要检验且不合格
+        // mock 数据：同一出库单下 2 行，第 1 行不需要 OQC 检验（oqcCheckFlag=false），第 2 行需要检验且不合格
         Long salesId = randomLongId();
         MesWmProductSalesLineDO line1 = randomPojo(MesWmProductSalesLineDO.class, o -> {
             o.setSalesId(salesId);
@@ -160,7 +157,6 @@ public class MesWmProductSalesLineServiceImplTest extends BaseDbUnitTest {
         // 调用：第 2 行质检不合格
         productSalesLineService.updateProductSalesLineWhenOqcFinish(
                 line2.getId(), randomLongId(), MesQcCheckResultEnum.FAIL.getType());
-
         // 断言：第 2 行不合格 → 应该取消出库单
         verify(productSalesService).cancelProductSales(eq(salesId));
     }

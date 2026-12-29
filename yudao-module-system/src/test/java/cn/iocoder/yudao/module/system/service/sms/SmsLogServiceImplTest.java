@@ -95,7 +95,6 @@ public class SmsLogServiceImplTest extends BaseDbUnitTest {
                 o -> o.setType(randomEle(SmsTemplateTypeEnum.values()).getType()));
         String templateContent = randomString();
         Map<String, Object> templateParams = randomTemplateParams();
-        // mock 方法
 
         // 调用
         Long logId = smsLogService.createSmsLog(mobile, userId, userType, isSend,
@@ -169,8 +168,6 @@ public class SmsLogServiceImplTest extends BaseDbUnitTest {
         assertEquals(apiReceiveCode, dbSmsLog.getApiReceiveCode());
         assertEquals(apiReceiveMsg, dbSmsLog.getApiReceiveMsg());
     }
-
-    // ========== 随机对象 ==========
 
     @SafeVarargs
     private static SmsLogDO randomSmsLogDO(Consumer<SmsLogDO>... consumers) {

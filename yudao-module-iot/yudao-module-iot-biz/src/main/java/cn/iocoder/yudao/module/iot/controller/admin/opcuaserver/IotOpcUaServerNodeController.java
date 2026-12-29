@@ -20,7 +20,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -41,7 +48,7 @@ public class IotOpcUaServerNodeController {
     private IotDeviceService deviceService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建 OPC UA Server 节点")
+    @Operation(summary = "新增 OPC UA Server 节点")
     @PreAuthorize("@ss.hasPermission('iot:opc-ua-server:update')")
     public CommonResult<Long> createOpcUaServerNode(@Valid @RequestBody IotOpcUaServerNodeSaveReqVO createReqVO) {
         return success(opcUaServerNodeService.createOpcUaServerNode(createReqVO));
@@ -65,7 +72,7 @@ public class IotOpcUaServerNodeController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得 OPC UA Server 节点")
+    @Operation(summary = "查询 OPC UA Server 节点")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:opc-ua-server:query')")
     public CommonResult<IotOpcUaServerNodeRespVO> getOpcUaServerNode(@RequestParam("id") Long id) {
@@ -77,7 +84,7 @@ public class IotOpcUaServerNodeController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得 OPC UA Server 节点分页")
+    @Operation(summary = "查询 OPC UA Server 节点分页")
     @PreAuthorize("@ss.hasPermission('iot:opc-ua-server:query')")
     public CommonResult<PageResult<IotOpcUaServerNodeRespVO>> getOpcUaServerNodePage(
             @Valid IotOpcUaServerNodePageReqVO pageReqVO) {

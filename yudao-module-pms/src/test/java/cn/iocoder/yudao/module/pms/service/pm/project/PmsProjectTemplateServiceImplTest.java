@@ -42,7 +42,6 @@ public class PmsProjectTemplateServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long templateId = projectTemplateService.createProjectTemplate(reqVO);
-
         // 断言
         PmsProjectTemplateDO template = projectTemplateMapper.selectById(templateId);
         assertNotNull(template);
@@ -67,7 +66,6 @@ public class PmsProjectTemplateServiceImplTest extends BaseDbUnitTest {
     public void testCreateProjectTemplate_nameDuplicate() {
         // mock 数据
         projectTemplateService.createProjectTemplate(buildProjectTemplateSaveReqVO("通用项目模板-重名"));
-
         // 准备参数
         PmsProjectTemplateSaveReqVO reqVO = buildProjectTemplateSaveReqVO("通用项目模板-重名");
 
@@ -81,14 +79,12 @@ public class PmsProjectTemplateServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long templateId = projectTemplateService.createProjectTemplate(
                 buildProjectTemplateSaveReqVO("通用项目模板-修改前"));
-
         // 准备参数
         PmsProjectTemplateSaveReqVO reqVO = buildProjectTemplateSaveReqVO("通用项目模板-修改后")
                 .setId(templateId).setDescription("更新后的通用协作模板");
 
         // 调用
         projectTemplateService.updateProjectTemplate(reqVO);
-
         // 断言
         PmsProjectTemplateDO template = projectTemplateMapper.selectById(templateId);
         assertNotNull(template);
@@ -104,7 +100,6 @@ public class PmsProjectTemplateServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         projectTemplateService.deleteProjectTemplate(templateId);
-
         // 断言
         assertNull(projectTemplateMapper.selectById(templateId));
     }

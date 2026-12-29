@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -170,7 +171,8 @@ public class ErpSaleOrderServiceImpl implements ErpSaleOrderService {
      *
      * 产品单位取产品当前的单位，产品金额、税额由后端按单价、数量、税率计算
      */
-    private List<ErpSaleOrderItemDO> validateSaleOrderItems(List<ErpSaleOrderSaveReqVO.Item> list) {
+    @VisibleForTesting
+    List<ErpSaleOrderItemDO> validateSaleOrderItems(List<ErpSaleOrderSaveReqVO.Item> list) {
         // 1. 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpSaleOrderSaveReqVO.Item::getProductId));
@@ -203,7 +205,8 @@ public class ErpSaleOrderServiceImpl implements ErpSaleOrderService {
             saleOrderItemMapper.insertBatch(diffList.get(0));
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
-            saleOrderItemMapper.updateBatch(diffList.get(1));
+            // 单价、税率可不填，清空后要把单价、金额、税额一起写成 null，避免明细保留旧值
+            diffList.get(1).forEach(saleOrderItemMapper::updateForSave);
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             saleOrderItemMapper.deleteByIds(convertList(diffList.get(2), ErpSaleOrderItemDO::getId));
@@ -264,16 +267,23 @@ public class ErpSaleOrderServiceImpl implements ErpSaleOrderService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         saleOrders.forEach(saleOrder -> {
             // 2.1 删除订单
             saleOrderMapper.deleteById(saleOrder.getId());
             // 2.2 删除订单项
-            saleOrderItemMapper.deleteByOrderId(saleOrder.getId());
+            saleOrderItemMapper.deleteListByOrderId(saleOrder.getId());
         });
     }
 
-    private ErpSaleOrderDO validateSaleOrderExists(Long id) {
+    /**
+     * 校验销售订单存在
+     *
+     * @param id 编号
+     * @return 销售订单
+     */
+    @VisibleForTesting
+    ErpSaleOrderDO validateSaleOrderExists(Long id) {
         ErpSaleOrderDO saleOrder = saleOrderMapper.selectById(id);
         if (saleOrder == null) {
             throw exception(SALE_ORDER_NOT_EXISTS);
@@ -296,11 +306,29 @@ public class ErpSaleOrderServiceImpl implements ErpSaleOrderService {
     }
 
     @Override
+    public void validateSaleOrderItemList(Long orderId, List<ErpSaleOrderItemDO> items) {
+        // 1. 查询订单的全部订单项
+        Map<Long, ErpSaleOrderItemDO> orderItemMap = convertMap(
+                saleOrderItemMapper.selectListByOrderId(orderId), ErpSaleOrderItemDO::getId);
+        // 2. 逐条校验归属和产品
+        items.forEach(item -> {
+            if (item.getId() == null) {
+                throw exception(SALE_ORDER_ITEM_ID_EMPTY);
+            }
+            ErpSaleOrderItemDO orderItem = orderItemMap.get(item.getId());
+            if (orderItem == null) {
+                throw exception(SALE_ORDER_ITEM_NOT_BELONG, item.getId());
+            }
+            if (ObjUtil.notEqual(orderItem.getProductId(), item.getProductId())) {
+                throw exception(SALE_ORDER_ITEM_PRODUCT_NOT_MATCH, item.getId());
+            }
+        });
+    }
+
+    @Override
     public PageResult<ErpSaleOrderDO> getSaleOrderPage(ErpSaleOrderPageReqVO pageReqVO) {
         return saleOrderMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 订单项 ====================
 
     @Override
     public List<ErpSaleOrderItemDO> getSaleOrderItemListByOrderId(Long orderId) {

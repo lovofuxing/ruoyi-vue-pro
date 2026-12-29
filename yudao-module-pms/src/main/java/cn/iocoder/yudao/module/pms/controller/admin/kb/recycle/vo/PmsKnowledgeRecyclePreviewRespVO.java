@@ -10,13 +10,13 @@ public class PmsKnowledgeRecyclePreviewRespVO {
     @Schema(description = "内容编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long id;
 
-    @Schema(description = "内容类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
+    @Schema(description = "内容类型，参见 PmsKnowledgeDocumentTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     private Integer type;
 
     @Schema(description = "内容名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "产品说明")
     private String name;
 
-    @Schema(description = "文档正文或文件地址")
+    @Schema(description = "文档正文或文件地址", example = "## 需求说明\n支持手机号登录")
     private String content;
 
     @Schema(description = "文件类型", example = "pdf")

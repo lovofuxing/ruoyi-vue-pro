@@ -16,7 +16,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -39,7 +46,7 @@ public class ImFacePackManagerController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改表情包")
+    @Operation(summary = "更新表情包")
     @PreAuthorize("@ss.hasPermission('im:manager:face-pack:update')")
     public CommonResult<Boolean> updateFacePack(@Valid @RequestBody ImFacePackSaveReqVO reqVO) {
         facePackService.updateFacePack(reqVO);
@@ -66,7 +73,7 @@ public class ImFacePackManagerController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得表情包分页")
+    @Operation(summary = "查询表情包分页")
     @PreAuthorize("@ss.hasPermission('im:manager:face-pack:query')")
     public CommonResult<PageResult<ImFacePackRespVO>> getFacePackPage(@Valid ImFacePackPageReqVO pageReqVO) {
         PageResult<ImFacePackDO> pageResult = facePackService.getFacePackPage(pageReqVO);
@@ -74,7 +81,7 @@ public class ImFacePackManagerController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得表情包详情")
+    @Operation(summary = "查询表情包")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('im:manager:face-pack:query')")
     public CommonResult<ImFacePackRespVO> getFacePack(@RequestParam("id") Long id) {

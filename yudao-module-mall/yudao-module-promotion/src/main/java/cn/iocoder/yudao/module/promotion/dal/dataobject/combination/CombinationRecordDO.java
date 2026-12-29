@@ -5,7 +5,10 @@ import cn.iocoder.yudao.module.promotion.enums.combination.CombinationRecordStat
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -95,7 +98,7 @@ public class CombinationRecordDO extends BaseDO {
     /**
      * 开团状态
      *
-     * 关联 {@link CombinationRecordStatusEnum}
+     * 枚举 {@link CombinationRecordStatusEnum}
      */
     private Integer status;
     /**

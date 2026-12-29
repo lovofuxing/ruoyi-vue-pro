@@ -76,6 +76,10 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
     RAW_POST("thing.raw.post", "透传上报", true), // 只能由网关的 raw 入口创建
     RAW_PUSH("thing.raw.push", "透传下发", false),
 
+    // ========== 消息转发 ==========
+
+    MESSAGE_FORWARD("thing.message.forward", "消息转发", false), // 数据流转「转发到设备」「转发到 Topic」使用
+
     ;
 
     public static final String[] ARRAYS = Arrays.stream(values()).map(IotDeviceMessageMethodEnum::getMethod)
@@ -91,10 +95,17 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
             RAW_POST.getMethod() // 透传原始消息（未解析为业务消息）只记日志
     );
 
+    /**
+     * 方法
+     */
     private final String method;
-
+    /**
+     * 名称
+     */
     private final String name;
-
+    /**
+     * 是否上行：true 为设备上报给平台，false 为平台下发给设备
+     */
     private final Boolean upstream;
 
     @Override

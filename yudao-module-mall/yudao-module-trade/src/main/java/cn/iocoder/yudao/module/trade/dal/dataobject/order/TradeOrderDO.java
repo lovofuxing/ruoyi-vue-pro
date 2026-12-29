@@ -16,7 +16,10 @@ import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.Jackson3TypeHandler;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -66,7 +69,7 @@ public class TradeOrderDO extends BaseDO {
     /**
      * 用户编号
      *
-     * 关联 MemberUserDO 的 id 编号
+     * 关联 {@link cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO#getId()}
      */
     private Long userId;
     /**
@@ -146,7 +149,7 @@ public class TradeOrderDO extends BaseDO {
     /**
      * 支付渠道
      *
-     * 对应 PayChannelEnum 枚举
+     * 枚举 {@link cn.iocoder.yudao.module.pay.enums.PayChannelEnum}
      */
     private String payChannelCode;
 
@@ -247,7 +250,7 @@ public class TradeOrderDO extends BaseDO {
 
     // ========== 售后基本信息 ==========
     /**
-     * 售后状态
+     * 退款状态
      *
      * 枚举 {@link TradeOrderRefundStatusEnum}
      */
@@ -262,11 +265,11 @@ public class TradeOrderDO extends BaseDO {
 
     // ========== 营销基本信息 ==========
     /**
-     * 优惠劵编号
+     * 优惠券编号
      */
     private Long couponId;
     /**
-     * 优惠劵减免金额，单位：分
+     * 优惠券减免金额，单位：分
      *
      * 对应 taobao 的 trade.coupon_fee 字段
      */
@@ -295,9 +298,9 @@ public class TradeOrderDO extends BaseDO {
     private Integer vipPrice;
 
     /**
-     * 赠送的优惠劵
+     * 赠送的优惠券
      *
-     * key: 优惠劵模版编号
+     * key: 优惠券模板编号
      * value：对应的优惠券数量
      *
      * 目的：用于订单支付后赠送优惠券
@@ -305,7 +308,7 @@ public class TradeOrderDO extends BaseDO {
     @TableField(typeHandler = Jackson3TypeHandler.class)
     private Map<Long, Integer> giveCouponTemplateCounts;
     /**
-     * 赠送的优惠劵编号
+     * 赠送的优惠券编号
      *
      * 目的：用于后续取消或者售后订单时，需要扣减赠送
      */
@@ -315,46 +318,46 @@ public class TradeOrderDO extends BaseDO {
     /**
      * 秒杀活动编号
      *
-     * 关联 SeckillActivityDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.seckill.SeckillActivityDO#getId()}
      */
     private Long seckillActivityId;
 
     /**
      * 砍价活动编号
      *
-     * 关联 BargainActivityDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.bargain.BargainActivityDO#getId()}
      */
     private Long bargainActivityId;
     /**
      * 砍价记录编号
      *
-     * 关联 BargainRecordDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.bargain.BargainRecordDO#getId()}
      */
     private Long bargainRecordId;
 
     /**
      * 拼团活动编号
      *
-     * 关联 CombinationActivityDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.combination.CombinationActivityDO#getId()}
      */
     private Long combinationActivityId;
     /**
      * 拼团团长编号
      *
-     * 关联 CombinationRecordDO 的 headId 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.combination.CombinationRecordDO#getHeadId()}
      */
     private Long combinationHeadId;
     /**
      * 拼团记录编号
      *
-     * 关联 CombinationRecordDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.combination.CombinationRecordDO#getId()}
      */
     private Long combinationRecordId;
 
     /**
      * 积分商城活动的编号
      *
-     * 关联 PointActivityDO 的 id 字段
+     * 关联 {@link cn.iocoder.yudao.module.promotion.dal.dataobject.point.PointActivityDO#getId()}
      */
     private Long pointActivityId;
 

@@ -57,7 +57,6 @@ public class PmsKnowledgeDocumentCommentServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long replyId = commentService.createDocumentComment(reqVO, randomLongId());
-
         // 断言
         PmsKnowledgeDocumentCommentDO reply = commentMapper.selectById(replyId);
         assertEquals(mainId, reply.getMainId());
@@ -78,7 +77,7 @@ public class PmsKnowledgeDocumentCommentServiceImplTest extends BaseDbUnitTest {
         PmsKnowledgeDocumentCommentSaveReqVO reqVO = new PmsKnowledgeDocumentCommentSaveReqVO()
                 .setDocumentId(targetDocumentId).setMainId(mainId).setContent("非法回复");
 
-        // 调用并断言
+        // 调用，并断言异常
         assertServiceException(() -> commentService.createDocumentComment(reqVO, randomLongId()),
                 KNOWLEDGE_DOCUMENT_COMMENT_REPLY_INVALID);
     }
@@ -96,7 +95,6 @@ public class PmsKnowledgeDocumentCommentServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         commentService.deleteDocumentComment(mainId, userId);
-
         // 断言
         assertTrue(CollUtil.isEmpty(commentMapper.selectListByDocumentId(documentId)));
     }
@@ -113,7 +111,6 @@ public class PmsKnowledgeDocumentCommentServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<PmsKnowledgeDocumentCommentDO> comments = commentService.getDocumentCommentList(documentId, randomLongId());
-
         // 断言
         assertEquals(2, comments.size());
     }
@@ -126,17 +123,14 @@ public class PmsKnowledgeDocumentCommentServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         when(documentService.getDocument(documentId, userId)).thenReturn(new PmsKnowledgeDocumentDO()
                 .setId(documentId).setType(PmsKnowledgeDocumentTypeEnum.FILE.getType()));
-
         // 准备参数
         PmsKnowledgeDocumentCommentSaveReqVO reqVO = new PmsKnowledgeDocumentCommentSaveReqVO()
                 .setDocumentId(documentId).setContent("文件评论");
 
-        // 调用并断言
+        // 调用，并断言异常
         assertServiceException(() -> commentService.createDocumentComment(reqVO, userId),
                 KNOWLEDGE_DOCUMENT_COMMENT_TYPE_INVALID);
     }
-
-    // ========== Mock 方法 ==========
 
     private void mockRichTextDocument(Long documentId) {
         when(documentService.getDocument(eq(documentId), anyLong())).thenReturn(new PmsKnowledgeDocumentDO()

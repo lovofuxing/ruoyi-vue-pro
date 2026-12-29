@@ -23,7 +23,7 @@ public class ErpPurchaseReturnRespVO {
     @ExcelProperty("退货单编号")
     private String no;
 
-    @Schema(description = "退货状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
+    @Schema(description = "退货状态，参见 ErpAuditStatus 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     @ExcelProperty("退货状态")
     private Integer status;
 
@@ -33,7 +33,7 @@ public class ErpPurchaseReturnRespVO {
     @ExcelProperty("供应商名称")
     private String supplierName;
 
-    @Schema(description = "结算账户编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "311.89")
+    @Schema(description = "结算账户编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @ExcelProperty("结算账户编号")
     private Long accountId;
 
@@ -90,7 +90,7 @@ public class ErpPurchaseReturnRespVO {
     @Schema(description = "退货项列表", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<Item> items;
 
-    @Schema(description = "产品信息", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "产品信息", requiredMode = Schema.RequiredMode.REQUIRED, example = "笔记本，鼠标")
     @ExcelProperty("产品信息")
     private String productNames;
 

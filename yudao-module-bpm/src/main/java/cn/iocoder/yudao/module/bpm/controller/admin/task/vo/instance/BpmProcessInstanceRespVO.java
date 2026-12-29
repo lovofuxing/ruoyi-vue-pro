@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.bpm.controller.admin.task.vo.instance;
 
 import cn.iocoder.yudao.framework.common.core.KeyValue;
-import cn.iocoder.yudao.module.bpm.controller.admin.base.user.UserSimpleBaseVO;
+import cn.iocoder.yudao.module.bpm.controller.admin.base.vo.user.UserSimpleRespVO;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.process.BpmProcessDefinitionRespVO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,8 +29,8 @@ public class BpmProcessInstanceRespVO {
     @Schema(description = "流程分类名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "请假")
     private String categoryName;
 
-    @Schema(description = "流程实例的状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
-    private Integer status; // 参见 BpmProcessInstanceStatusEnum 枚举
+    @Schema(description = "流程实例的状态，参见 BpmProcessInstanceStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    private Integer status;
 
     @Schema(description = "发起时间", requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime startTime;
@@ -50,18 +50,21 @@ public class BpmProcessInstanceRespVO {
     /**
      * 发起流程的用户
      */
-    private UserSimpleBaseVO startUser;
+    @Schema(description = "发起流程的用户")
+    private UserSimpleRespVO startUser;
 
     @Schema(description = "流程定义的编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "2048")
     private String processDefinitionId;
     /**
      * 流程定义
      */
+    @Schema(description = "流程定义")
     private BpmProcessDefinitionRespVO processDefinition;
 
     /**
      * 当前审批中的任务
      */
+    @Schema(description = "当前审批中的任务")
     private List<Task> tasks; // 仅在流程实例分页才返回
 
     @Schema(description = "流程任务")
@@ -79,7 +82,7 @@ public class BpmProcessInstanceRespVO {
         private Long assignee;
 
         @Schema(description = "任务分配人", requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "2048")
-        private UserSimpleBaseVO assigneeUser;
+        private UserSimpleRespVO assigneeUser;
 
     }
 

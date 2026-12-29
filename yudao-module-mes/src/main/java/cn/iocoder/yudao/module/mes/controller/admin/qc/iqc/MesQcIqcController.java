@@ -28,7 +28,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -60,7 +67,7 @@ public class MesQcIqcController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建来料检验单")
+    @Operation(summary = "新增来料检验单")
     @PreAuthorize("@ss.hasPermission('mes:qc-iqc:create')")
     public CommonResult<Long> createIqc(@Valid @RequestBody MesQcIqcSaveReqVO createReqVO) {
         return success(iqcService.createIqc(createReqVO));
@@ -93,16 +100,19 @@ public class MesQcIqcController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得来料检验单")
+    @Operation(summary = "查询来料检验单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:qc-iqc:query')")
     public CommonResult<MesQcIqcRespVO> getIqc(@RequestParam("id") Long id) {
         MesQcIqcDO iqc = iqcService.getIqc(id);
+        if (iqc == null) {
+            return success(null);
+        }
         return success(buildIqcRespVOList(Collections.singletonList(iqc)).get(0));
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得来料检验单分页")
+    @Operation(summary = "查询来料检验单分页")
     @PreAuthorize("@ss.hasPermission('mes:qc-iqc:query')")
     public CommonResult<PageResult<MesQcIqcRespVO>> getIqcPage(@Valid MesQcIqcPageReqVO pageReqVO) {
         PageResult<MesQcIqcDO> pageResult = iqcService.getIqcPage(pageReqVO);
@@ -121,7 +131,7 @@ public class MesQcIqcController {
         ExcelUtils.write(response, "来料检验单.xls", "数据", MesQcIqcRespVO.class, voList);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesQcIqcRespVO> buildIqcRespVOList(List<MesQcIqcDO> list) {
         if (CollUtil.isEmpty(list)) {

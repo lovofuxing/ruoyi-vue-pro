@@ -7,7 +7,10 @@ import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,7 +20,7 @@ import java.util.List;
  *
  * @author HUIHUI
  */
-@TableName("promotion_seckill_product")
+@TableName(value = "promotion_seckill_product", autoResultMap = true)
 @KeySequence("promotion_seckill_product_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 @Data
 @Builder
@@ -31,13 +34,13 @@ public class SeckillProductDO extends BaseDO {
     @TableId
     private Long id;
     /**
-     * 秒杀活动 id
+     * 秒杀活动编号
      *
      * 关联 {@link SeckillActivityDO#getId()}
      */
     private Long activityId;
     /**
-     * 秒杀时段 id
+     * 秒杀时段编号数组
      *
      * 关联 {@link SeckillConfigDO#getId()}
      */
@@ -63,7 +66,7 @@ public class SeckillProductDO extends BaseDO {
     /**
      * 秒杀商品状态
      *
-     * 枚举 {@link CommonStatusEnum 对应的类}
+     * 枚举 {@link CommonStatusEnum}
      */
     private Integer activityStatus;
     /**

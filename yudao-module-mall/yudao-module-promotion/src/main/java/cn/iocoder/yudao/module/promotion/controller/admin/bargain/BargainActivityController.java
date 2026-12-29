@@ -5,7 +5,10 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.product.api.spu.ProductSpuApi;
 import cn.iocoder.yudao.module.product.api.spu.dto.ProductSpuRespDTO;
-import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.*;
+import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityPageItemRespVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityPageReqVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivityRespVO;
+import cn.iocoder.yudao.module.promotion.controller.admin.bargain.vo.activity.BargainActivitySaveReqVO;
 import cn.iocoder.yudao.module.promotion.convert.bargain.BargainActivityConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.bargain.BargainActivityDO;
 import cn.iocoder.yudao.module.promotion.enums.bargain.BargainRecordStatusEnum;
@@ -17,7 +20,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -45,16 +55,16 @@ public class BargainActivityController {
     private ProductSpuApi spuApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建砍价活动")
+    @Operation(summary = "新增砍价活动")
     @PreAuthorize("@ss.hasPermission('promotion:bargain-activity:create')")
-    public CommonResult<Long> createBargainActivity(@Valid @RequestBody BargainActivityCreateReqVO createReqVO) {
+    public CommonResult<Long> createBargainActivity(@Valid @RequestBody BargainActivitySaveReqVO createReqVO) {
         return success(bargainActivityService.createBargainActivity(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新砍价活动")
     @PreAuthorize("@ss.hasPermission('promotion:bargain-activity:update')")
-    public CommonResult<Boolean> updateBargainActivity(@Valid @RequestBody BargainActivityUpdateReqVO updateReqVO) {
+    public CommonResult<Boolean> updateBargainActivity(@Valid @RequestBody BargainActivitySaveReqVO updateReqVO) {
         bargainActivityService.updateBargainActivity(updateReqVO);
         return success(true);
     }
@@ -78,7 +88,7 @@ public class BargainActivityController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得砍价活动")
+    @Operation(summary = "查询砍价活动")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('promotion:bargain-activity:query')")
     public CommonResult<BargainActivityRespVO> getBargainActivity(@RequestParam("id") Long id) {
@@ -86,12 +96,12 @@ public class BargainActivityController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得砍价活动分页")
+    @Operation(summary = "查询砍价活动分页")
     @PreAuthorize("@ss.hasPermission('promotion:bargain-activity:query')")
     public CommonResult<PageResult<BargainActivityPageItemRespVO>> getBargainActivityPage(
-            @Valid BargainActivityPageReqVO pageVO) {
+            @Valid BargainActivityPageReqVO pageReqVO) {
         // 查询砍价活动
-        PageResult<BargainActivityDO> pageResult = bargainActivityService.getBargainActivityPage(pageVO);
+        PageResult<BargainActivityDO> pageResult = bargainActivityService.getBargainActivityPage(pageReqVO);
         if (CollUtil.isEmpty(pageResult.getList())) {
             return success(PageResult.empty(pageResult.getTotal()));
         }

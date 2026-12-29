@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurch
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseOrderDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseOrderItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseReturnItemMapper;
@@ -19,8 +20,10 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +64,8 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     @Resource
     private ErpAccountService accountService;
     @Resource
+    private ErpWarehouseService warehouseService;
+    @Resource
     private ErpStockRecordService stockRecordService;
 
     @Override
@@ -68,8 +73,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     public Long createPurchaseReturn(ErpPurchaseReturnSaveReqVO createReqVO) {
         // 1.1 校验采购订单已审核
         ErpPurchaseOrderDO purchaseOrder = purchaseOrderService.validatePurchaseOrder(createReqVO.getOrderId());
-        // 1.2 校验退货项的有效性
+        // 1.2 校验退货项的有效性，且与订单项匹配
         List<ErpPurchaseReturnItemDO> purchaseReturnItems = validatePurchaseReturnItems(createReqVO.getItems());
+        validatePurchaseReturnOrderItems(createReqVO.getOrderId(), purchaseReturnItems);
         // 1.3 校验结算账户
         accountService.validateAccount(createReqVO.getAccountId());
         // 1.4 生成退货单号，并校验唯一性
@@ -105,8 +111,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         ErpPurchaseOrderDO purchaseOrder = purchaseOrderService.validatePurchaseOrder(updateReqVO.getOrderId());
         // 1.3 校验结算账户
         accountService.validateAccount(updateReqVO.getAccountId());
-        // 1.4 校验退货项的有效性
+        // 1.4 校验退货项的有效性，且与订单项匹配
         List<ErpPurchaseReturnItemDO> purchaseReturnItems = validatePurchaseReturnItems(updateReqVO.getItems());
+        validatePurchaseReturnOrderItems(updateReqVO.getOrderId(), purchaseReturnItems);
 
         // 2.1 更新退货
         ErpPurchaseReturnDO updateObj = BeanUtils.toBean(updateReqVO, ErpPurchaseReturnDO.class)
@@ -127,7 +134,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     /**
      * 计算采购退货的合计数量与金额
      *
-     * 总金额 = 产品金额合计 + 税额合计 - 优惠金额 + 其它费用；优惠金额按优惠率计算，优惠率为空时按 0 处理
+     * 总金额 = 产品金额合计 + 税额合计 - 优惠金额 + 其它费用；优惠金额按优惠率计算；优惠率、其它费用为空时按 0 处理
      */
     private void calculateTotalPrice(ErpPurchaseReturnDO purchaseReturn, List<ErpPurchaseReturnItemDO> purchaseReturnItems) {
         purchaseReturn.setTotalCount(getSumValue(purchaseReturnItems, ErpPurchaseReturnItemDO::getCount, BigDecimal::add));
@@ -139,6 +146,10 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             purchaseReturn.setDiscountPercent(BigDecimal.ZERO);
         }
         purchaseReturn.setDiscountPrice(MoneyUtils.priceMultiplyPercent(purchaseReturn.getTotalPrice(), purchaseReturn.getDiscountPercent()));
+        // 计算其它费用后的总金额
+        if (purchaseReturn.getOtherPrice() == null) {
+            purchaseReturn.setOtherPrice(BigDecimal.ZERO);
+        }
         purchaseReturn.setTotalPrice(purchaseReturn.getTotalPrice().subtract(purchaseReturn.getDiscountPrice()).add(purchaseReturn.getOtherPrice()));
     }
 
@@ -169,6 +180,12 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         if (!approve && purchaseReturn.getRefundPrice().compareTo(BigDecimal.ZERO) > 0) {
             throw exception(PURCHASE_RETURN_PROCESS_FAIL_EXISTS_REFUND);
         }
+        // 1.4 审核时，校验采购订单仍已审核，且退货项与订单项匹配
+        List<ErpPurchaseReturnItemDO> purchaseReturnItems = purchaseReturnItemMapper.selectListByReturnId(id);
+        if (approve) {
+            purchaseOrderService.validatePurchaseOrder(purchaseReturn.getOrderId());
+            validatePurchaseReturnOrderItems(purchaseReturn.getOrderId(), purchaseReturnItems);
+        }
 
         // 2. 更新状态
         int updateCount = purchaseReturnMapper.updateByIdAndStatus(id, purchaseReturn.getStatus(),
@@ -178,7 +195,6 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         }
 
         // 3. 变更库存
-        List<ErpPurchaseReturnItemDO> purchaseReturnItems = purchaseReturnItemMapper.selectListByReturnId(id);
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.PURCHASE_RETURN.getType()
                 : ErpStockRecordBizTypeEnum.PURCHASE_RETURN_CANCEL.getType();
         purchaseReturnItems.forEach(purchaseReturnItem -> {
@@ -202,15 +218,19 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     }
 
     /**
-     * 校验退货项的产品存在且已启用，并转换为退货项列表
+     * 校验退货项的产品、仓库存在且已启用，并转换为退货项列表
      *
      * 产品单位取产品当前的单位，产品金额、税额由后端按单价、数量、税率计算
      */
-    private List<ErpPurchaseReturnItemDO> validatePurchaseReturnItems(List<ErpPurchaseReturnSaveReqVO.Item> list) {
-        // 1. 校验产品存在
+    @VisibleForTesting
+    List<ErpPurchaseReturnItemDO> validatePurchaseReturnItems(List<ErpPurchaseReturnSaveReqVO.Item> list) {
+        // 1.1 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpPurchaseReturnSaveReqVO.Item::getProductId));
         Map<Long, ErpProductDO> productMap = convertMap(productList, ErpProductDO::getId);
+        // 1.2 校验仓库存在
+        warehouseService.validateWarehouseList(convertSet(
+                list, ErpPurchaseReturnSaveReqVO.Item::getWarehouseId));
         // 2. 转化为 ErpPurchaseReturnItemDO 列表
         return convertList(list, o -> BeanUtils.toBean(o, ErpPurchaseReturnItemDO.class, item -> {
             item.setProductUnitId(productMap.get(item.getProductId()).getUnitId());
@@ -222,6 +242,15 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
                 item.setTaxPrice(MoneyUtils.priceMultiplyPercent(item.getTotalPrice(), item.getTaxPercent()));
             }
         }));
+    }
+
+    /**
+     * 校验退货项引用的订单项属于指定采购订单，且产品一致
+     */
+    @VisibleForTesting
+    void validatePurchaseReturnOrderItems(Long orderId, List<ErpPurchaseReturnItemDO> purchaseReturnItems) {
+        purchaseOrderService.validatePurchaseOrderItemList(orderId, convertList(purchaseReturnItems, item ->
+                new ErpPurchaseOrderItemDO().setId(item.getOrderItemId()).setProductId(item.getProductId())));
     }
 
     /**
@@ -239,7 +268,8 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             purchaseReturnItemMapper.insertBatch(diffList.get(0));
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
-            purchaseReturnItemMapper.updateBatch(diffList.get(1));
+            // 税率、备注可不填，清空后要把税率、税额、备注一起写成 null，避免明细保留旧值
+            diffList.get(1).forEach(purchaseReturnItemMapper::updateForSave);
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             purchaseReturnItemMapper.deleteByIds(convertList(diffList.get(2), ErpPurchaseReturnItemDO::getId));
@@ -260,19 +290,26 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         purchaseReturns.forEach(purchaseReturn -> {
-            // 2.1 删除订单
+            // 2.1 删除采购退货
             purchaseReturnMapper.deleteById(purchaseReturn.getId());
-            // 2.2 删除订单项
-            purchaseReturnItemMapper.deleteByReturnId(purchaseReturn.getId());
+            // 2.2 删除采购退货项
+            purchaseReturnItemMapper.deleteListByReturnId(purchaseReturn.getId());
 
             // 2.3 更新采购订单的退货数量
             updatePurchaseOrderReturnCount(purchaseReturn.getOrderId());
         });
     }
 
-    private ErpPurchaseReturnDO validatePurchaseReturnExists(Long id) {
+    /**
+     * 校验采购退货存在
+     *
+     * @param id 编号
+     * @return 采购退货
+     */
+    @VisibleForTesting
+    ErpPurchaseReturnDO validatePurchaseReturnExists(Long id) {
         ErpPurchaseReturnDO purchaseReturn = purchaseReturnMapper.selectById(id);
         if (purchaseReturn == null) {
             throw exception(PURCHASE_RETURN_NOT_EXISTS);
@@ -298,8 +335,6 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     public PageResult<ErpPurchaseReturnDO> getPurchaseReturnPage(ErpPurchaseReturnPageReqVO pageReqVO) {
         return purchaseReturnMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 采购退货项 ====================
 
     @Override
     public List<ErpPurchaseReturnItemDO> getPurchaseReturnItemListByReturnId(Long returnId) {

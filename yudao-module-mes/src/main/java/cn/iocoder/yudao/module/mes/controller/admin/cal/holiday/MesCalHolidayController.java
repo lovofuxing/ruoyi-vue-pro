@@ -14,7 +14,12 @@ import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,7 +45,7 @@ public class MesCalHolidayController {
     }
 
     @GetMapping("/get-by-day")
-    @Operation(summary = "根据日期获得假期设置")
+    @Operation(summary = "按日期查询假期设置")
     @Parameter(name = "day", description = "日期", required = true)
     @PreAuthorize("@ss.hasPermission('mes:cal-holiday:query')")
     public CommonResult<MesCalHolidayRespVO> getHolidayByDay(
@@ -50,7 +55,7 @@ public class MesCalHolidayController {
     }
 
     @GetMapping("/list")
-    @Operation(summary = "获得假期设置列表", description = "支持可选日期范围过滤，不传则返回全量数据")
+    @Operation(summary = "查询假期设置列表", description = "支持可选日期范围过滤，不传则返回全量数据")
     @PreAuthorize("@ss.hasPermission('mes:cal-holiday:query')")
     public CommonResult<List<MesCalHolidayRespVO>> getHolidayList(
             @RequestParam(value = "startDay", required = false)

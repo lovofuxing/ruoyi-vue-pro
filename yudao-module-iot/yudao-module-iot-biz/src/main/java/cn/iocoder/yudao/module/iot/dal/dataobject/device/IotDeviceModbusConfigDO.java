@@ -7,7 +7,10 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * IoT 设备 Modbus 连接配置 DO
@@ -63,13 +66,13 @@ public class IotDeviceModbusConfigDO extends TenantBaseDO {
     /**
      * 模式
      *
-     * @see IotModbusModeEnum
+     * 枚举 {@link IotModbusModeEnum}
      */
     private Integer mode;
     /**
      * 数据帧格式
      *
-     * @see IotModbusFrameFormatEnum
+     * 枚举 {@link IotModbusFrameFormatEnum}
      */
     private Integer frameFormat;
     /**

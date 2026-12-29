@@ -40,7 +40,10 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.AJ_PDF_IMPORT_FAILED;
@@ -134,7 +137,6 @@ public class AjPdfImporterTest {
     public void testRead_snapshotSameShapeAsBrowserImport() throws Exception {
         // 调用：导入干净的两页 PDF
         AjPdfImporter.Result result = AjPdfImporter.read(basePdf(false), "发票.pdf");
-
         // 断言：快照的 schema、名称、底图引用
         JSONObject snapshot = result.getSnapshot();
         assertEquals(2, result.getPageCount());
@@ -184,7 +186,6 @@ public class AjPdfImporterTest {
     public void testRead_activeContentRemovedFormFlattened() throws Exception {
         // 调用：导入带活动内容的 PDF
         AjPdfImporter.Result result = AjPdfImporter.read(basePdf(true), "active.pdf");
-
         // 断言：每类去掉、改动的内容各一条提示
         Map<String, Integer> warnings = new LinkedHashMap<>();
         result.getWarnings().forEach(warning -> {
@@ -263,7 +264,6 @@ public class AjPdfImporterTest {
 
         // 调用
         AjPdfImporter.Result result = AjPdfImporter.read(pdf, "af.pdf");
-
         // 断言：提示
         Map<String, Integer> warnings = new LinkedHashMap<>();
         result.getWarnings().forEach(warning -> warnings.put(warning.getCode(), warning.getCount()));
@@ -319,7 +319,6 @@ public class AjPdfImporterTest {
 
         // 调用
         AjPdfImporter.Result result = AjPdfImporter.read(pdf, "broken.pdf");
-
         // 断言：如实提示拍平失败、表单去掉，不说成已拍平；控件注释去掉
         Map<String, Integer> warnings = new LinkedHashMap<>();
         result.getWarnings().forEach(warning -> warnings.put(warning.getCode(), warning.getCount()));
@@ -346,7 +345,6 @@ public class AjPdfImporterTest {
 
         // 调用
         AjPdfImporter.Result result = AjPdfImporter.read(encrypted, null);
-
         // 断言：去掉加密并提示；文件名缺省
         assertEquals("DECRYPTED", result.getWarnings().get(0).getCode());
         assertEquals("imported.pdf", result.getSnapshot().getJSONObject("sourceDocumentRef").getString("fileName"));
@@ -360,6 +358,7 @@ public class AjPdfImporterTest {
         // 调用，并断言异常：不是 PDF
         assertServiceException(() -> AjPdfImporter.read("hello".getBytes(StandardCharsets.UTF_8), "a.pdf"),
                 AJ_PDF_IMPORT_FAILED, "不是 PDF 文件");
+
         // 调用，并断言异常：有打开密码
         byte[] encrypted;
         try (PDDocument document = Loader.loadPDF(basePdf(false))) {
@@ -369,13 +368,14 @@ public class AjPdfImporterTest {
             encrypted = out.toByteArray();
         }
         assertServiceException(() -> AjPdfImporter.read(encrypted, "a.pdf"), AJ_PDF_IMPORT_FAILED, "PDF 设置了打开密码，请先去掉密码");
+
         // 调用，并断言异常：PDF 文件头之后内容损坏，由调用方统一提示
         assertThrows(IOException.class, () -> AjPdfImporter.read("%PDF-1.7\nbroken".getBytes(StandardCharsets.UTF_8), "a.pdf"));
     }
 
     @Test
     public void testRead_rotatedOrCroppedPages_rejectedLikeBrowserImport() throws Exception {
-        // 准备：第 1 页自带裁剪框，第 2 页旋转 90°（这类底图后台导出可用，匿名分享无法渲染）
+        // 准备参数：第 1 页自带裁剪框，第 2 页旋转 90°（这类底图后台导出可用，匿名分享无法渲染）
         byte[] rotatedCropped;
         try (PDDocument document = Loader.loadPDF(basePdf(false))) {
             document.getPage(0).setCropBox(new PDRectangle(0, 0, 300, 300));
@@ -384,11 +384,12 @@ public class AjPdfImporterTest {
             document.save(out);
             rotatedCropped = out.toByteArray();
         }
+
         // 调用，并断言异常：同浏览器导入，一次列出全部不支持的页
         assertServiceException(() -> AjPdfImporter.read(rotatedCropped, "a.pdf"), AJ_PDF_IMPORT_FAILED,
                 "第 1 页的裁剪框（CropBox）与页面框不一致、第 2 页带旋转（90°），暂不支持这类底图，请先把 PDF 转正、去掉裁剪（或重新打印为 PDF）后再导入");
 
-        // 准备：旋转 -270°（等同 90°）；裁剪框与页面框一致、旋转 360° 的照常导入
+        // 准备参数：旋转 -270°（等同 90°）；裁剪框与页面框一致、旋转 360° 的照常导入
         byte[] negative;
         byte[] fullCropFullTurn;
         try (PDDocument document = Loader.loadPDF(basePdf(false))) {
@@ -402,8 +403,11 @@ public class AjPdfImporterTest {
             document.save(out);
             fullCropFullTurn = out.toByteArray();
         }
+
+        // 调用，并断言异常
         assertServiceException(() -> AjPdfImporter.read(negative, "a.pdf"), AJ_PDF_IMPORT_FAILED,
                 "第 2 页带旋转（90°），暂不支持这类底图，请先把 PDF 转正、去掉裁剪（或重新打印为 PDF）后再导入");
+        // 断言
         assertEquals(2, AjPdfImporter.read(fullCropFullTurn, "a.pdf").getPageCount());
     }
 

@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONReader;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.PostConstruct;
@@ -67,6 +68,9 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
      * 数据源执行器，按 family 索引；由 {@link #init()} 构建
      */
     private final Map<AjDataSourceTypeEnum.Family, AjDataSourceExecutor> executorMap = new EnumMap<>(AjDataSourceTypeEnum.Family.class);
+    @Resource
+    private DictDataApi dictDataApi;
+
     /**
      * 关系型连接池：修改、删除数据源后销毁
      */
@@ -78,9 +82,9 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
     @Resource
     private AjDataSetResultCache dataSetResultCache;
 
-    @Resource
-    private DictDataApi dictDataApi;
-
+    /**
+     * 按数据源族登记执行器；同一族出现两个执行器时启动失败
+     */
     @PostConstruct
     private void init() {
         executors.forEach(executor -> {
@@ -168,7 +172,14 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
         ids.forEach(id -> getSelf().deleteDataSource(id));
     }
 
-    private AjDataSourceDO validateDataSourceExists(Long id) {
+    /**
+     * 校验数据源存在
+     *
+     * @param id 数据源编号
+     * @return 数据源
+     */
+    @VisibleForTesting
+    AjDataSourceDO validateDataSourceExists(Long id) {
         AjDataSourceDO dataSource = dataSourceMapper.selectById(id);
         if (dataSource == null) {
             throw exception(AJ_DATA_SOURCE_NOT_EXISTS);
@@ -176,13 +187,26 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
         return dataSource;
     }
 
-    private void validateCodeUnique(String code) {
+    /**
+     * 校验数据源编码在当前租户未删除的数据源里唯一
+     *
+     * @param code 数据源编码
+     */
+    @VisibleForTesting
+    void validateCodeUnique(String code) {
         if (dataSourceMapper.selectByCode(code) != null) {
             throw exception(AJ_DATA_SOURCE_CODE_DUPLICATE);
         }
     }
 
-    private static AjDataSourceTypeEnum validateType(String value) {
+    /**
+     * 校验数据源类型是支持的类型
+     *
+     * @param value 数据源类型
+     * @return 数据源类型枚举
+     */
+    @VisibleForTesting
+    static AjDataSourceTypeEnum validateType(String value) {
         AjDataSourceTypeEnum type = AjDataSourceTypeEnum.of(value);
         if (type == null) {
             throw exception(AJ_DATA_SOURCE_TYPE_NOT_SUPPORTED, value);
@@ -193,7 +217,8 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
     /**
      * 校验类型在宿主字典里是否启用：字典为空或缺少该值，都按未启用处理
      */
-    private AjDataSourceTypeEnum validateTypeEnabled(AjDataSourceTypeEnum type) {
+    @VisibleForTesting
+    AjDataSourceTypeEnum validateTypeEnabled(AjDataSourceTypeEnum type) {
         List<DictDataRespDTO> dictDataList = dictDataApi.getDictDataList(AJ_DATA_SOURCE_TYPE);
         Map<AjDataSourceTypeEnum, String> enabledTypes = buildEnabledTypes(dictDataList);
         if (!enabledTypes.containsKey(type)) {
@@ -238,7 +263,7 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
         if (CollUtil.isEmpty(types)) {
             return Collections.emptyList();
         }
-        return dataSourceMapper.selectList(status, types);
+        return dataSourceMapper.selectListByStatusAndTypes(status, types);
     }
 
     @Override
@@ -251,7 +276,7 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
     }
 
     @Override
-    public void testConnection(AjDataSourceTestReqVO reqVO) {
+    public void testDataSourceConnection(AjDataSourceTestReqVO reqVO) {
         // 1.1 校验类型可用，解析连接配置；同源，只按提交的类型、配置测试，不读已保存的数据源
         AjDataSourceTypeEnum type = validateTypeEnabled(validateType(reqVO.getType()));
         JSONObject config = parseConfig(reqVO.getConfig());
@@ -319,10 +344,16 @@ public class AjDataSourceServiceImpl implements AjDataSourceService {
     /**
      * 校验连接配置：必填项、请求方式、请求头 JSON；MongoDB 的连接地址、Redis 的端口等格式，规则见各执行器
      */
-    private void validateConfig(AjDataSourceTypeEnum type, JSONObject config) {
+    @VisibleForTesting
+    void validateConfig(AjDataSourceTypeEnum type, JSONObject config) {
         getExecutor(type).validateConfig(type, config);
     }
 
+    /**
+     * 获得自身的代理对象，解决类内调用时 AOP 不生效的问题
+     *
+     * @return 自己
+     */
     private AjDataSourceServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
     }

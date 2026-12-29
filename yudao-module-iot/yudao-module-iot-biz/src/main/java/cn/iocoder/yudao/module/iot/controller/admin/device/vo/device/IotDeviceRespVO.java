@@ -47,18 +47,18 @@ public class IotDeviceRespVO {
     @Schema(description = "产品名称", example = "温湿度传感器")
     private String productName; // 只有部分接口返回，例如 getDeviceLocationList
 
-    @Schema(description = "产品标识", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "产品标识", requiredMode = Schema.RequiredMode.REQUIRED, example = "1de24640dfe")
     @ExcelProperty("产品 Key")
     private String productKey;
 
-    @Schema(description = "设备类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "设备类型，参见 IotProductDeviceTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @ExcelProperty("设备类型")
     private Integer deviceType;
 
     @Schema(description = "网关设备 ID", example = "16380")
     private Long gatewayId;
 
-    @Schema(description = "设备状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "设备状态，参见 IotDeviceStateEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @ExcelProperty(value = "设备状态", converter = DictConvert.class)
     @DictFormat(DEVICE_STATE)
     private Integer state;
@@ -75,7 +75,7 @@ public class IotDeviceRespVO {
     @ExcelProperty("设备激活时间")
     private LocalDateTime activeTime;
 
-    @Schema(description = "设备密钥，用于设备认证")
+    @Schema(description = "设备密钥，用于设备认证", example = "1a2b3c4d5e6f7890abcdef1234567890")
     @ExcelProperty("设备密钥")
     private String deviceSecret;
 

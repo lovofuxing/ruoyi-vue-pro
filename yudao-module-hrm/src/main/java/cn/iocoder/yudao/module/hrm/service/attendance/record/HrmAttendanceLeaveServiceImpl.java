@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.record.HrmAttendanceLeaveMapper;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -48,8 +49,10 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
     @Resource
     private HrmAttendanceLeaveMapper attendanceLeaveMapper;
+
     @Resource
     private HrmEmployeeService employeeService;
+
     @Resource
     private BpmProcessInstanceApi processInstanceApi;
 
@@ -84,10 +87,10 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         variables.put("endTime", reqVO.getEndTime().toString());
         variables.put("day", reqVO.getDay());
         variables.put("reason", reqVO.getReason());
-        BpmProcessInstanceCreateReqDTO processInstanceCreateReqDTO = new BpmProcessInstanceCreateReqDTO();
-        processInstanceCreateReqDTO.setProcessDefinitionKey(LEAVE_PROCESS_KEY);
-        processInstanceCreateReqDTO.setBusinessKey(String.valueOf(attendanceLeave.getId()));
-        processInstanceCreateReqDTO.setVariables(variables);
+        BpmProcessInstanceCreateReqDTO processInstanceCreateReqDTO = new BpmProcessInstanceCreateReqDTO()
+                .setProcessDefinitionKey(LEAVE_PROCESS_KEY)
+                .setBusinessKey(String.valueOf(attendanceLeave.getId()))
+                .setVariables(variables);
         String processInstanceId = processInstanceApi.createProcessInstance(userId, processInstanceCreateReqDTO);
         attendanceLeaveMapper.updateById(new HrmAttendanceLeaveDO().setId(attendanceLeave.getId())
                 .setProcessInstanceId(processInstanceId));
@@ -194,7 +197,8 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
                         .setApprovalStatus(status).setApprovalTime(LocalDateTime.now()).setApprovalReason(reason));
     }
 
-    private HrmAttendanceLeaveDO validateAttendanceLeaveExists(Long id) {
+    @VisibleForTesting
+    HrmAttendanceLeaveDO validateAttendanceLeaveExists(Long id) {
         HrmAttendanceLeaveDO attendanceLeave = attendanceLeaveMapper.selectById(id);
         if (attendanceLeave == null) {
             throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);

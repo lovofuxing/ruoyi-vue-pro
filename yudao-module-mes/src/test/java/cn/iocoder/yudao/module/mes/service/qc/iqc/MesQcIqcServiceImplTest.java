@@ -21,9 +21,12 @@ import jakarta.annotation.Resource;
 
 import java.math.BigDecimal;
 
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
+import static cn.iocoder.yudao.module.mes.enums.ErrorCodeConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.AdditionalMatchers.cmpEq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -61,7 +64,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_writeBack_arrivalNotice() {
-        // 准备数据：插入一条草稿状态的 IQC 单，来源为到货通知单
+        // mock 数据：插入一条草稿状态的 IQC 单，来源为到货通知单
         Long sourceDocId = randomLongId();
         Long sourceLineId = randomLongId();
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
@@ -77,13 +80,12 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         iqcService.finishIqc(iqc.getId());
-
         // 断言：验证状态更新为已完成
         MesQcIqcDO updatedIqc = iqcMapper.selectById(iqc.getId());
         assertEquals(MesQcStatusEnum.FINISHED.getStatus(), updatedIqc.getStatus());
-        // 断言：验证回写到货通知单（参数使用 any 避免 BigDecimal 精度问题）
+        // 断言：验证回写到货通知单（数量按数值比较，不要求小数位数一致）
         verify(arrivalNoticeService).updateArrivalNoticeWhenIqcFinish(
-                eq(sourceDocId), eq(sourceLineId), eq(iqc.getId()), any(BigDecimal.class));
+                eq(sourceDocId), eq(sourceLineId), eq(iqc.getId()), cmpEq(BigDecimal.valueOf(100)));
         // 断言：不应该调用外协入库单的回写
         verify(outsourceReceiptService, never()).updateOutsourceReceiptWhenIqcFinish(
                 anyLong(), anyLong(), anyLong(), any(), any());
@@ -91,7 +93,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_writeBack_outsourceReceipt() {
-        // 准备数据：插入一条草稿状态的 IQC 单，来源为外协入库单
+        // mock 数据：插入一条草稿状态的 IQC 单，来源为外协入库单
         Long sourceDocId = randomLongId();
         Long sourceLineId = randomLongId();
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
@@ -107,13 +109,13 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         iqcService.finishIqc(iqc.getId());
-
         // 断言：验证状态更新为已完成
         MesQcIqcDO updatedIqc = iqcMapper.selectById(iqc.getId());
         assertEquals(MesQcStatusEnum.FINISHED.getStatus(), updatedIqc.getStatus());
-        // 断言：验证回写外协入库单（参数使用 any 避免 BigDecimal 精度问题）
+        // 断言：验证回写外协入库单（数量按数值比较，不要求小数位数一致）
         verify(outsourceReceiptService).updateOutsourceReceiptWhenIqcFinish(
-                eq(sourceDocId), eq(sourceLineId), eq(iqc.getId()), any(BigDecimal.class), any(BigDecimal.class));
+                eq(sourceDocId), eq(sourceLineId), eq(iqc.getId()),
+                cmpEq(BigDecimal.valueOf(80)), cmpEq(BigDecimal.valueOf(20)));
         // 断言：不应该调用到货通知单的回写
         verify(arrivalNoticeService, never()).updateArrivalNoticeWhenIqcFinish(
                 anyLong(), anyLong(), anyLong(), any());
@@ -121,7 +123,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_writeBack_noSourceDoc() {
-        // 准备数据：sourceDocType 为空，不需要回写
+        // mock 数据：sourceDocType 为空，不需要回写
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(1);
@@ -133,7 +135,6 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         iqcService.finishIqc(iqc.getId());
-
         // 断言：验证状态更新为已完成
         MesQcIqcDO updatedIqc = iqcMapper.selectById(iqc.getId());
         assertEquals(MesQcStatusEnum.FINISHED.getStatus(), updatedIqc.getStatus());
@@ -146,7 +147,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_writeBack_sourceDocTypeDirtyData() {
-        // 准备数据：sourceDocType 非空但 sourceLineId 为空，应该抛异常
+        // mock 数据：sourceDocType 非空但 sourceLineId 为空，应该抛异常
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(1);
@@ -162,7 +163,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_writeBack_unknownSourceDocType() {
-        // 准备数据：sourceDocType 无法识别
+        // mock 数据：sourceDocType 无法识别
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(1);
@@ -178,7 +179,7 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testFinishIqc_checkResultEmpty() {
-        // 准备数据：checkResult 为空，应该报错
+        // mock 数据：checkResult 为空，应该报错
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.DRAFT.getStatus());
             o.setCheckResult(null); // 检测结论为空
@@ -186,21 +187,47 @@ public class MesQcIqcServiceImplTest extends BaseDbUnitTest {
         });
         iqcMapper.insert(iqc);
 
-        // 调用，应该抛异常（检测结论必填）
-        assertThrows(Exception.class, () -> iqcService.finishIqc(iqc.getId()));
+        // 调用，并断言异常（检测结论必填）
+        assertServiceException(() -> iqcService.finishIqc(iqc.getId()), QC_IQC_CHECK_RESULT_EMPTY);
     }
 
     @Test
     public void testFinishIqc_notDraftStatus() {
-        // 准备数据：已完成状态，不能再次完成
+        // mock 数据：已完成状态，不能再次完成
         MesQcIqcDO iqc = randomPojo(MesQcIqcDO.class, o -> {
             o.setStatus(MesQcStatusEnum.FINISHED.getStatus());
             o.setCheckResult(1);
         });
         iqcMapper.insert(iqc);
 
-        // 调用，应该抛异常（不是草稿状态）
-        assertThrows(Exception.class, () -> iqcService.finishIqc(iqc.getId()));
+        // 调用，并断言异常（不是草稿状态）
+        assertServiceException(() -> iqcService.finishIqc(iqc.getId()), QC_IQC_NOT_PREPARE);
+    }
+
+    @Test
+    public void testGetIqc_success() {
+        // mock 数据
+        MesQcIqcDO dbIqc = randomPojo(MesQcIqcDO.class);
+        iqcMapper.insert(dbIqc);
+        // 准备参数
+        Long id = dbIqc.getId();
+
+        // 调用
+        MesQcIqcDO iqc = iqcService.getIqc(id);
+        // 断言
+        assertEquals(id, iqc.getId());
+        assertEquals(dbIqc.getCode(), iqc.getCode());
+    }
+
+    @Test
+    public void testGetIqc_notExists() {
+        // 准备参数
+        Long id = randomLongId();
+
+        // 调用
+        MesQcIqcDO iqc = iqcService.getIqc(id);
+        // 断言
+        assertNull(iqc);
     }
 
 }

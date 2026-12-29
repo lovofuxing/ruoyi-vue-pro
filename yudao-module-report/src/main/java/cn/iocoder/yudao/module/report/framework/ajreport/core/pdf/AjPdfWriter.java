@@ -35,7 +35,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -441,6 +448,9 @@ public final class AjPdfWriter {
         return pageSize != null && pageSize.getDouble("height") != null ? pageSize.getDoubleValue("height") : DEFAULT_PAGE_HEIGHT;
     }
 
+    /**
+     * 表格元素的数据行数：rows 为空时为 0
+     */
     private static int rowCount(JSONObject table) {
         JSONArray rows = table.getJSONArray("rows");
         return rows != null ? rows.size() : 0;
@@ -526,12 +536,18 @@ public final class AjPdfWriter {
         return flow;
     }
 
+    /**
+     * 拼装表格超出且不能分页时的提示：页码、元素编号、数据行数与可容纳的行数，以及不能分页的原因
+     */
     private static String overflowIssue(JSONObject table, int pageNumber, double pageHeight, String reason) {
         return "第 " + pageNumber + " 页的元素 " + table.getString("id") + "（table） 有 " + rowCount(table)
                 + " 行数据，超过元素高度可容纳的 " + tableCapacity(table, table.getJSONObject("transform"), (float) pageHeight)
                 + " 行（" + reason + "，请加大表格高度或减少数据）";
     }
 
+    /**
+     * 元素的位置、尺寸是否完整：left、top、width、height 都有值
+     */
     private static boolean hasLayout(JSONObject transform) {
         return transform != null && transform.getFloat("left") != null && transform.getFloat("top") != null
                 && transform.getFloat("width") != null && transform.getFloat("height") != null;
@@ -585,6 +601,9 @@ public final class AjPdfWriter {
         return null;
     }
 
+    /**
+     * 是否为非空的集合或 Map；其它类型（含 null）都按空处理
+     */
     private static boolean isNonEmpty(Object value) {
         return (value instanceof Collection && !((Collection<?>) value).isEmpty())
                 || (value instanceof Map && !((Map<?, ?>) value).isEmpty());
@@ -897,7 +916,7 @@ public final class AjPdfWriter {
             // 2. 非底图页的背景色
             if (!excludeBase && !basePage) {
                 float[] background = color(pageMeta.getString("backgroundColor"));
-                if (background != null && !"#ffffff".equalsIgnoreCase(pageMeta.getString("backgroundColor"))) {
+                if (background != null && !StrUtil.equalsIgnoreCase("#ffffff", pageMeta.getString("backgroundColor"))) {
                     cs.setNonStrokingColor(background[0], background[1], background[2]);
                     cs.addRect(mediaBox.getLowerLeftX(), mediaBox.getLowerLeftY(), mediaBox.getWidth(), mediaBox.getHeight());
                     cs.fill();
@@ -1074,7 +1093,7 @@ public final class AjPdfWriter {
             try {
                 rendered = new PDFRenderer(base).renderImageWithDPI(sourcePageNumber - 1, dpi, ImageType.RGB);
             } catch (IOException | RuntimeException ex) {
-                log.warn("[rasterBasePage][底图第 {} 页渲染失败]", sourcePageNumber, ex);
+                log.warn("[rasterBasePage][底图第({}) 页渲染失败]", sourcePageNumber, ex);
                 throw exception(AJ_PDF_EXPORT_FAILED, "底图第 " + sourcePageNumber + " 页无法渲染");
             }
             image = JPEGFactory.createFromImage(document, rendered, PUBLIC_BASE_JPEG_QUALITY);
@@ -1141,7 +1160,7 @@ public final class AjPdfWriter {
                 }
             }
         } catch (IOException | RuntimeException ex) {
-            log.warn("[usedResourceNames][底图第 {} 页内容解析失败]", sourcePageNumber, ex);
+            log.warn("[usedResourceNames][底图第({}) 页内容解析失败]", sourcePageNumber, ex);
             throw exception(AJ_PDF_EXPORT_FAILED, "底图第 " + sourcePageNumber + " 页的内容无法解析");
         }
         return names;

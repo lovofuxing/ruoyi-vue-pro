@@ -1,12 +1,12 @@
 package cn.iocoder.yudao.module.promotion.service.article;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.promotion.controller.admin.article.vo.category.ArticleCategoryCreateReqVO;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.promotion.controller.admin.article.vo.category.ArticleCategoryPageReqVO;
-import cn.iocoder.yudao.module.promotion.controller.admin.article.vo.category.ArticleCategoryUpdateReqVO;
-import cn.iocoder.yudao.module.promotion.convert.article.ArticleCategoryConvert;
+import cn.iocoder.yudao.module.promotion.controller.admin.article.vo.category.ArticleCategorySaveReqVO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.article.ArticleCategoryDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.article.ArticleCategoryMapper;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +15,7 @@ import jakarta.annotation.Resource;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_CATEGORY_DELETE_FAIL_HAVE_ARTICLES;
 import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.ARTICLE_CATEGORY_NOT_EXISTS;
 
@@ -35,20 +36,23 @@ public class ArticleCategoryServiceImpl implements ArticleCategoryService {
     private ArticleService articleService;
 
     @Override
-    public Long createArticleCategory(ArticleCategoryCreateReqVO createReqVO) {
+    public Long createArticleCategory(ArticleCategorySaveReqVO createReqVO) {
         // 插入
-        ArticleCategoryDO category = ArticleCategoryConvert.INSTANCE.convert(createReqVO);
+        ArticleCategoryDO category = BeanUtils.toBean(createReqVO, ArticleCategoryDO.class).setId(null); // 创建时不接受指定编号
         articleCategoryMapper.insert(category);
         // 返回
         return category.getId();
     }
 
     @Override
-    public void updateArticleCategory(ArticleCategoryUpdateReqVO updateReqVO) {
+    public void updateArticleCategory(ArticleCategorySaveReqVO updateReqVO) {
         // 校验存在
+        if (updateReqVO.getId() == null) {
+            throw invalidParamException("文章分类编号不能为空");
+        }
         validateArticleCategoryExists(updateReqVO.getId());
         // 更新
-        ArticleCategoryDO updateObj = ArticleCategoryConvert.INSTANCE.convert(updateReqVO);
+        ArticleCategoryDO updateObj = BeanUtils.toBean(updateReqVO, ArticleCategoryDO.class);
         articleCategoryMapper.updateById(updateObj);
     }
 
@@ -66,7 +70,13 @@ public class ArticleCategoryServiceImpl implements ArticleCategoryService {
         articleCategoryMapper.deleteById(id);
     }
 
-    private void validateArticleCategoryExists(Long id) {
+    /**
+     * 校验文章分类是否存在
+     *
+     * @param id 文章分类编号
+     */
+    @VisibleForTesting
+    void validateArticleCategoryExists(Long id) {
         if (articleCategoryMapper.selectById(id) == null) {
             throw exception(ARTICLE_CATEGORY_NOT_EXISTS);
         }
@@ -84,7 +94,7 @@ public class ArticleCategoryServiceImpl implements ArticleCategoryService {
 
     @Override
     public List<ArticleCategoryDO> getArticleCategoryListByStatus(Integer status) {
-        return articleCategoryMapper.selectListByStatus(status);
+        return status == null ? articleCategoryMapper.selectList() : articleCategoryMapper.selectListByStatus(status);
     }
 
 }

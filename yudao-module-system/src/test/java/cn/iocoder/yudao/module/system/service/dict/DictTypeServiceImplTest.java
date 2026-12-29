@@ -43,35 +43,35 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testGetDictTypePage() {
-       // mock 数据
-       DictTypeDO dbDictType = randomPojo(DictTypeDO.class, o -> { // 等会查询到
-           o.setName("yunai");
-           o.setType("芋艿");
-           o.setStatus(CommonStatusEnum.ENABLE.getStatus());
-           o.setCreateTime(buildTime(2021, 1, 15));
-       });
-       dictTypeMapper.insert(dbDictType);
-       // 测试 name 不匹配
-       dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setName("tudou")));
-       // 测试 type 不匹配
-       dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setType("土豆")));
-       // 测试 status 不匹配
-       dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus())));
-       // 测试 createTime 不匹配
-       dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setCreateTime(buildTime(2021, 1, 1))));
-       // 准备参数
-       DictTypePageReqVO reqVO = new DictTypePageReqVO();
-       reqVO.setName("nai");
-       reqVO.setType("艿");
-       reqVO.setStatus(CommonStatusEnum.ENABLE.getStatus());
-       reqVO.setCreateTime(buildBetweenTime(2021, 1, 10, 2021, 1, 20));
+        // mock 数据
+        DictTypeDO dbDictType = randomPojo(DictTypeDO.class, o -> { // 等会查询到
+            o.setName("yunai");
+            o.setType("芋艿");
+            o.setStatus(CommonStatusEnum.ENABLE.getStatus());
+            o.setCreateTime(buildTime(2021, 1, 15));
+        });
+        dictTypeMapper.insert(dbDictType);
+        // 测试 name 不匹配
+        dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setName("tudou")));
+        // 测试 type 不匹配
+        dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setType("土豆")));
+        // 测试 status 不匹配
+        dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setStatus(CommonStatusEnum.DISABLE.getStatus())));
+        // 测试 createTime 不匹配
+        dictTypeMapper.insert(cloneIgnoreId(dbDictType, o -> o.setCreateTime(buildTime(2021, 1, 1))));
+        // 准备参数
+        DictTypePageReqVO reqVO = new DictTypePageReqVO();
+        reqVO.setName("nai");
+        reqVO.setType("艿");
+        reqVO.setStatus(CommonStatusEnum.ENABLE.getStatus());
+        reqVO.setCreateTime(buildBetweenTime(2021, 1, 10, 2021, 1, 20));
 
-       // 调用
-       PageResult<DictTypeDO> pageResult = dictTypeService.getDictTypePage(reqVO);
-       // 断言
-       assertEquals(1, pageResult.getTotal());
-       assertEquals(1, pageResult.getList().size());
-       assertPojoEquals(dbDictType, pageResult.getList().get(0));
+        // 调用
+        PageResult<DictTypeDO> pageResult = dictTypeService.getDictTypePage(reqVO);
+        // 断言
+        assertEquals(1, pageResult.getTotal());
+        assertEquals(1, pageResult.getList().size());
+        assertPojoEquals(dbDictType, pageResult.getList().get(0));
     }
 
     @Test
@@ -133,7 +133,7 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dictTypeService.updateDictType(reqVO);
-        // 校验是否更新正确
+        // 断言：校验是否更新正确
         DictTypeDO dictType = dictTypeMapper.selectById(reqVO.getId()); // 获取最新的
         assertPojoEquals(reqVO, dictType);
     }
@@ -148,7 +148,7 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         dictTypeService.deleteDictType(id);
-        // 校验数据不存在了
+        // 断言：校验数据不存在了
         assertNull(dictTypeMapper.selectById(id));
     }
 
@@ -162,7 +162,7 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         when(dictDataService.getDictDataCountByDictType(eq(dbDictType.getType()))).thenReturn(1L);
 
-        // 调用, 并断言异常
+        // 调用，并断言异常
         assertServiceException(() -> dictTypeService.deleteDictType(id), DICT_TYPE_HAS_CHILDREN);
     }
 
@@ -184,24 +184,26 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testValidateDictDataExists_success() {
+    public void testValidateDictTypeExists_success() {
         // mock 数据
         DictTypeDO dbDictType = randomDictTypeDO();
         dictTypeMapper.insert(dbDictType);// @Sql: 先插入出一条存在的数据
 
-        // 调用成功
-        dictTypeService.validateDictTypeExists(dbDictType.getId());
+        // 调用
+        DictTypeDO dictType = dictTypeService.validateDictTypeExists(dbDictType.getId());
+        // 断言
+        assertPojoEquals(dbDictType, dictType);
     }
 
     @Test
-    public void testValidateDictDataExists_notExists() {
+    public void testValidateDictTypeExists_notExists() {
         assertServiceException(() -> dictTypeService.validateDictTypeExists(randomLongId()), DICT_TYPE_NOT_EXISTS);
     }
 
     @Test
     public void testValidateDictTypeUnique_success() {
-        // 调用，成功
-        dictTypeService.validateDictTypeUnique(randomLongId(), randomString());
+        // 调用，并断言
+        assertDoesNotThrow(() -> dictTypeService.validateDictTypeUnique(randomLongId(), randomString()));
     }
 
     @Test
@@ -211,7 +213,7 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         dictTypeMapper.insert(randomDictTypeDO(o -> o.setType(type)));
 
-        // 调用，校验异常
+        // 调用，并断言异常：校验异常
         assertServiceException(() -> dictTypeService.validateDictTypeUnique(null, type),
                 DICT_TYPE_TYPE_DUPLICATE);
     }
@@ -224,15 +226,15 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         dictTypeMapper.insert(randomDictTypeDO(o -> o.setType(type)));
 
-        // 调用，校验异常
+        // 调用，并断言异常：校验异常
         assertServiceException(() -> dictTypeService.validateDictTypeUnique(id, type),
                 DICT_TYPE_TYPE_DUPLICATE);
     }
 
     @Test
-    public void testValidateDictTypNameUnique_success() {
-        // 调用，成功
-        dictTypeService.validateDictTypeNameUnique(randomLongId(), randomString());
+    public void testValidateDictTypeNameUnique_success() {
+        // 调用，并断言
+        assertDoesNotThrow(() -> dictTypeService.validateDictTypeNameUnique(randomLongId(), randomString()));
     }
 
     @Test
@@ -242,7 +244,7 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         dictTypeMapper.insert(randomDictTypeDO(o -> o.setName(name)));
 
-        // 调用，校验异常
+        // 调用，并断言异常：校验异常
         assertServiceException(() -> dictTypeService.validateDictTypeNameUnique(null, name),
                 DICT_TYPE_NAME_DUPLICATE);
     }
@@ -255,12 +257,10 @@ public class DictTypeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         dictTypeMapper.insert(randomDictTypeDO(o -> o.setName(name)));
 
-        // 调用，校验异常
+        // 调用，并断言异常：校验异常
         assertServiceException(() -> dictTypeService.validateDictTypeNameUnique(id, name),
                 DICT_TYPE_NAME_DUPLICATE);
     }
-
-    // ========== 随机对象 ==========
 
     @SafeVarargs
     private static DictTypeDO randomDictTypeDO(Consumer<DictTypeDO>... consumers) {

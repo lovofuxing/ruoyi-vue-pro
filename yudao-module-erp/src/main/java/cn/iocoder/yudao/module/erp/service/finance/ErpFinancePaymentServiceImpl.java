@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.erp.service.purchase.ErpPurchaseReturnService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -67,7 +68,7 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createFinancePayment(ErpFinancePaymentSaveReqVO createReqVO) {
-        // 1.1 校验订单项的有效性
+        // 1.1 校验付款单项的有效性
         List<ErpFinancePaymentItemDO> paymentItems = validateFinancePaymentItems(
                 createReqVO.getSupplierId(), createReqVO.getItems());
         // 1.2 校验供应商
@@ -164,7 +165,8 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
      *
      * 应付金额、业务单号取自关联单据，采购退货的应付金额记为负数
      */
-    private List<ErpFinancePaymentItemDO> validateFinancePaymentItems(
+    @VisibleForTesting
+    List<ErpFinancePaymentItemDO> validateFinancePaymentItems(
             Long supplierId,
             List<ErpFinancePaymentSaveReqVO.Item> list) {
         return convertList(list, o -> BeanUtils.toBean(o, ErpFinancePaymentItemDO.class, item -> {
@@ -238,7 +240,7 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         payments.forEach(payment -> {
             // 2.1 删除付款单
             financePaymentMapper.deleteById(payment.getId());
@@ -251,7 +253,14 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
         });
     }
 
-    private ErpFinancePaymentDO validateFinancePaymentExists(Long id) {
+    /**
+     * 校验付款单存在
+     *
+     * @param id 编号
+     * @return 付款单
+     */
+    @VisibleForTesting
+    ErpFinancePaymentDO validateFinancePaymentExists(Long id) {
         ErpFinancePaymentDO payment = financePaymentMapper.selectById(id);
         if (payment == null) {
             throw exception(FINANCE_PAYMENT_NOT_EXISTS);
@@ -268,8 +277,6 @@ public class ErpFinancePaymentServiceImpl implements ErpFinancePaymentService {
     public PageResult<ErpFinancePaymentDO> getFinancePaymentPage(ErpFinancePaymentPageReqVO pageReqVO) {
         return financePaymentMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 付款单项 ====================
 
     @Override
     public List<ErpFinancePaymentItemDO> getFinancePaymentItemListByPaymentId(Long paymentId) {

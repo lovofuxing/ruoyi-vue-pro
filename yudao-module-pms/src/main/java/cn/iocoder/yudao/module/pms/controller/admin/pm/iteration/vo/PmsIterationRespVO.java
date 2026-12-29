@@ -21,7 +21,7 @@ public class PmsIterationRespVO {
     @Schema(description = "负责人用户编号", example = "1")
     private Long ownerUserId;
 
-    @Schema(description = "迭代状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "迭代状态，参见 PmsIterationStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer status;
 
     @Schema(description = "负责人姓名", example = "芋道源码")
@@ -36,7 +36,7 @@ public class PmsIterationRespVO {
     @Schema(description = "迭代目标", example = "完成核心流程")
     private String target;
 
-    @Schema(description = "迭代描述")
+    @Schema(description = "迭代描述", example = "完成登录模块开发")
     private String description;
 
     @Schema(description = "完成时间")

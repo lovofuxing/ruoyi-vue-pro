@@ -18,7 +18,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 
@@ -121,7 +127,7 @@ public class IotDevicePropertyQuestDBDAO implements IotDevicePropertyDAO {
             }
             // 2.2.3 物理类型变化的列：与 TDengine、IoTDB 保持一致，DROP + ADD，旧列的数据不会保留
             if (!StrUtil.equalsIgnoreCase(oldType, column.getType())) {
-                log.warn("[defineProductPropertyTable][productId({}) 列({}) 类型从 {} 变为 {}，删除后重建，历史数据不保留]",
+                log.warn("[defineProductPropertyTable][productId({}) 列({}) 类型从({}) 变为({})，删除后重建，历史数据不保留]",
                         productId, column.getName(), oldType, column.getType());
                 devicePropertyMapper.dropColumn(productId, column.getName());
                 devicePropertyMapper.addColumn(productId, column);
@@ -190,6 +196,12 @@ public class IotDevicePropertyQuestDBDAO implements IotDevicePropertyDAO {
                 "请人工处理，应用不会自动修改、删除表", productId, String.valueOf(table)));
     }
 
+    /**
+     * 构建产品属性表的列：按物模型的数据类型映射为 QuestDB 数据类型；DATE 属性使用 d_ 前缀的列名
+     *
+     * @param thingModel 属性类物模型
+     * @return 列
+     */
     private static IotDevicePropertyQuestDBMapper.Column buildColumn(IotThingModelDO thingModel) {
         String dataType = thingModel.getProperty().getDataType();
         String type = TYPE_MAPPING.get(dataType);
@@ -296,6 +308,9 @@ public class IotDevicePropertyQuestDBDAO implements IotDevicePropertyDAO {
         return COLUMN_PREFIX_DATE + buildFieldName(identifier);
     }
 
+    /**
+     * 构建中立字段名：属性标识符不能作为存储列时，抛出异常
+     */
     private static String buildFieldName(String identifier) {
         if (!IotStorageFieldUtils.isPropertyFieldName(identifier)) {
             throw new IllegalArgumentException(StrUtil.format("属性标识符({}) 不能作为存储列", identifier));

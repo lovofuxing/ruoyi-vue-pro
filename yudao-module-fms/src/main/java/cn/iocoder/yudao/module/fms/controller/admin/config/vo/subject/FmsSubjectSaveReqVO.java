@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.fms.enums.common.FmsDebitCreditDirectionEnum;
 import cn.iocoder.yudao.module.fms.enums.config.FmsSubjectCategoryEnum;
 import cn.iocoder.yudao.module.fms.enums.config.FmsSubjectTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
@@ -15,11 +16,11 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * FMS 科目保存 Request VO
+ * FMS 科目新增/修改 Request VO
  *
  * @author 芋道源码
  */
-@Schema(description = "管理后台 - FMS 科目保存 Request VO")
+@Schema(description = "管理后台 - FMS 科目新增/修改 Request VO")
 @Data
 public class FmsSubjectSaveReqVO {
 
@@ -44,29 +45,29 @@ public class FmsSubjectSaveReqVO {
     @NotNull(message = "上级科目编号不能为空")
     private Long parentId;
 
-    @Schema(description = "科目类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "科目类型，参见 FmsSubjectTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "科目类型不能为空")
     @InEnum(FmsSubjectTypeEnum.class)
     private Integer type;
 
-    @Schema(description = "科目类别", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "科目类别，参见 FmsSubjectCategoryEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "科目类别不能为空")
     private Integer category;
 
-    @Schema(description = "余额方向", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "余额方向，参见 FmsDebitCreditDirectionEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "余额方向不能为空")
     @InEnum(FmsDebitCreditDirectionEnum.class)
     private Integer balanceDirection;
 
-    @Schema(description = "辅助核算类别编号数组")
+    @Schema(description = "辅助核算类别编号数组", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "辅助核算类别编号数组不能为空")
     private List<Long> auxiliaryTypeIds;
 
-    @Schema(description = "外币核算币别编号数组")
+    @Schema(description = "外币核算币别编号数组", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "外币核算币别编号数组不能为空")
     private List<Long> currencyIds;
 
-    @Schema(description = "是否启用数量核算", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否启用数量核算", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否启用数量核算不能为空")
     private Boolean quantityAccounting;
 
@@ -74,22 +75,24 @@ public class FmsSubjectSaveReqVO {
     @Size(max = 255, message = "数量单位长度不能超过 255 个字符")
     private String quantityUnit;
 
-    @Schema(description = "是否现金及现金等价物", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否现金及现金等价物", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否现金及现金等价物不能为空")
     private Boolean cash;
 
-    @Schema(description = "是否迁移上级科目历史数据")
+    @Schema(description = "是否迁移上级科目历史数据", example = "true")
     private Boolean migrateParentData;
 
     @Schema(description = "辅助核算历史数据迁移项目数组")
     private List<AuxiliaryMapping> auxiliaryMappings;
 
     @AssertTrue(message = "科目类别与科目类型不匹配")
+    @JsonIgnore
     public boolean isCategoryValid() {
         return type == null || category == null || FmsSubjectCategoryEnum.valueOf(type, category) != null;
     }
 
     @AssertTrue(message = "启用数量核算时数量单位不能为空")
+    @JsonIgnore
     public boolean isQuantityUnitValid() {
         return !Boolean.TRUE.equals(quantityAccounting) || StrUtil.isNotBlank(quantityUnit);
     }

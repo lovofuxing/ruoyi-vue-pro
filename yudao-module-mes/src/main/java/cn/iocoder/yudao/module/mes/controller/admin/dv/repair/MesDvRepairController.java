@@ -27,7 +27,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -56,7 +63,7 @@ public class MesDvRepairController {
     private AdminUserApi adminUserApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建维修工单")
+    @Operation(summary = "新增维修工单")
     @PreAuthorize("@ss.hasPermission('mes:dv-repair:create')")
     public CommonResult<Long> createRepair(@Valid @RequestBody MesDvRepairSaveReqVO createReqVO) {
         return success(repairService.createRepair(createReqVO));
@@ -80,7 +87,7 @@ public class MesDvRepairController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得维修工单")
+    @Operation(summary = "查询维修工单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:dv-repair:query')")
     public CommonResult<MesDvRepairRespVO> getRepair(@RequestParam("id") Long id) {
@@ -92,7 +99,7 @@ public class MesDvRepairController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得维修工单分页")
+    @Operation(summary = "查询维修工单分页")
     @PreAuthorize("@ss.hasPermission('mes:dv-repair:query')")
     public CommonResult<PageResult<MesDvRepairRespVO>> getRepairPage(@Valid MesDvRepairPageReqVO pageReqVO) {
         PageResult<MesDvRepairDO> pageResult = repairService.getRepairPage(pageReqVO);
@@ -144,7 +151,7 @@ public class MesDvRepairController {
         return success(true);
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesDvRepairRespVO> buildRepairRespVOList(List<MesDvRepairDO> list) {
         if (CollUtil.isEmpty(list)) {

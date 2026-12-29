@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.mes.controller.admin.wm.miscreceipt;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
@@ -18,7 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -36,14 +44,14 @@ public class MesWmMiscReceiptController {
     private MesWmMiscReceiptService miscReceiptService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建杂项入库单")
+    @Operation(summary = "新增杂项入库单")
     @PreAuthorize("@ss.hasPermission('mes:wm:misc-receipt:create')")
     public CommonResult<Long> createMiscReceipt(@Valid @RequestBody MesWmMiscReceiptSaveReqVO createReqVO) {
         return success(miscReceiptService.createMiscReceipt(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改杂项入库单")
+    @Operation(summary = "更新杂项入库单")
     @PreAuthorize("@ss.hasPermission('mes:wm:misc-receipt:update')")
     public CommonResult<Boolean> updateMiscReceipt(@Valid @RequestBody MesWmMiscReceiptSaveReqVO updateReqVO) {
         miscReceiptService.updateMiscReceipt(updateReqVO);
@@ -60,7 +68,7 @@ public class MesWmMiscReceiptController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得杂项入库单")
+    @Operation(summary = "查询杂项入库单")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm:misc-receipt:query')")
     public CommonResult<MesWmMiscReceiptRespVO> getMiscReceipt(@RequestParam("id") Long id) {
@@ -69,7 +77,7 @@ public class MesWmMiscReceiptController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得杂项入库单分页")
+    @Operation(summary = "查询杂项入库单分页")
     @PreAuthorize("@ss.hasPermission('mes:wm:misc-receipt:query')")
     public CommonResult<PageResult<MesWmMiscReceiptRespVO>> getMiscReceiptPage(@Valid MesWmMiscReceiptPageReqVO pageReqVO) {
         PageResult<MesWmMiscReceiptDO> pageResult = miscReceiptService.getMiscReceiptPage(pageReqVO);
@@ -109,7 +117,7 @@ public class MesWmMiscReceiptController {
     @ApiAccessLog(operateType = EXPORT)
     public void exportMiscReceiptExcel(@Valid MesWmMiscReceiptPageReqVO pageReqVO,
                                        HttpServletResponse response) throws IOException {
-        pageReqVO.setPageSize(Integer.MAX_VALUE);
+        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<MesWmMiscReceiptDO> list = miscReceiptService.getMiscReceiptPage(pageReqVO).getList();
         ExcelUtils.write(response, "杂项入库单.xls", "数据", MesWmMiscReceiptRespVO.class,
                 BeanUtils.toBean(list, MesWmMiscReceiptRespVO.class));

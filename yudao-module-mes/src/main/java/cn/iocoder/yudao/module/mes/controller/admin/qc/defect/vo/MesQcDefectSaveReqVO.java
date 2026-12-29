@@ -11,7 +11,7 @@ import lombok.Data;
 @Data
 public class MesQcDefectSaveReqVO {
 
-    @Schema(description = "编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @Schema(description = "编号", example = "1024")
     private Long id;
 
     @Schema(description = "缺陷编码", requiredMode = Schema.RequiredMode.REQUIRED, example = "DF001")
@@ -26,7 +26,7 @@ public class MesQcDefectSaveReqVO {
     @NotNull(message = "检测项类型不能为空")
     private Integer type;
 
-    @Schema(description = "缺陷等级", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "缺陷等级，参见 MesQcDefectLevelEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "缺陷等级不能为空")
     @InEnum(MesQcDefectLevelEnum.class)
     private Integer level;

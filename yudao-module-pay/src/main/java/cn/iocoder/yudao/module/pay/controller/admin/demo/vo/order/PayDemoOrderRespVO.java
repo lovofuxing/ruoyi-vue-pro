@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.pay.controller.admin.demo.vo.order;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
+import lombok.Data;
 
 import java.time.LocalDateTime;
 
@@ -24,7 +24,7 @@ public class PayDemoOrderRespVO {
     @Schema(description = "价格，单位：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "30381")
     private Integer price;
 
-    @Schema(description = "是否已支付", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否已支付", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean payStatus;
 
     @Schema(description = "支付订单编号", example = "16863")
@@ -33,7 +33,7 @@ public class PayDemoOrderRespVO {
     @Schema(description = "订单支付时间")
     private LocalDateTime payTime;
 
-    @Schema(description = "支付渠道", example = "alipay_qr")
+    @Schema(description = "支付渠道，参见 PayChannelEnum 枚举", example = "alipay_qr")
     private String payChannelCode;
 
     @Schema(description = "支付退款编号", example = "23366")

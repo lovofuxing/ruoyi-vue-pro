@@ -7,11 +7,11 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * FMS 凭证字保存 Request VO
+ * FMS 凭证字新增/修改 Request VO
  *
  * @author 芋道源码
  */
-@Schema(description = "管理后台 - FMS 凭证字保存 Request VO")
+@Schema(description = "管理后台 - FMS 凭证字新增/修改 Request VO")
 @Data
 public class FmsVoucherWordSaveReqVO {
 
@@ -31,7 +31,7 @@ public class FmsVoucherWordSaveReqVO {
     @Size(max = 255, message = "打印标题长度不能超过 255 个字符")
     private String printTitle;
 
-    @Schema(description = "是否默认凭证字", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否默认凭证字", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否默认凭证字不能为空")
     private Boolean defaultStatus;
 

@@ -21,7 +21,7 @@ public class IotDeviceShadowPropertyRespVO {
     @Schema(description = "属性名称", example = "温度")
     private String name;
 
-    @Schema(description = "数据类型", example = "int")
+    @Schema(description = "数据类型，参见 IotDataSpecsDataTypeEnum 枚举", example = "int")
     private String dataType;
 
     @Schema(description = "数据定义")
@@ -36,10 +36,10 @@ public class IotDeviceShadowPropertyRespVO {
     @Schema(description = "上报值")
     private Object reportedValue;
 
-    @Schema(description = "期望更新时间（epoch 秒）")
+    @Schema(description = "期望更新时间（epoch 秒）", example = "1735660800")
     private Long desiredTime;
 
-    @Schema(description = "上报更新时间（epoch 秒）")
+    @Schema(description = "上报更新时间（epoch 秒）", example = "1735660800")
     private Long reportedTime;
 
 }

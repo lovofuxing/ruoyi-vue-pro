@@ -27,10 +27,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -43,8 +47,16 @@ import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DEVICE_PROPER
  * @author 芋道源码
  */
 @Service
+@Validated
 @Slf4j
 public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
+
+    @Resource
+    private DevicePropertyRedisDAO deviceDataRedisDAO;
+    @Resource
+    private DeviceReportTimeRedisDAO deviceReportTimeRedisDAO;
+    @Resource
+    private DeviceServerIdRedisDAO deviceServerIdRedisDAO;
 
     @Resource
     private IotThingModelService thingModelService;
@@ -54,13 +66,6 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
     @Resource
     @Lazy  // 延迟加载，解决循环依赖
     private IotDeviceService deviceService;
-
-    @Resource
-    private DevicePropertyRedisDAO deviceDataRedisDAO;
-    @Resource
-    private DeviceReportTimeRedisDAO deviceReportTimeRedisDAO;
-    @Resource
-    private DeviceServerIdRedisDAO deviceServerIdRedisDAO;
 
     @Resource
     private IotDevicePropertyDAO devicePropertyDAO;
@@ -149,6 +154,14 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
         }
     }
 
+    /**
+     * 按物模型属性的数据类型转换属性值：转换不了或转换异常时，记录日志并返回 null，由调用方跳过该属性
+     *
+     * @param message    消息，只用于日志
+     * @param thingModel 物模型属性
+     * @param value      上报的属性值
+     * @return 转换后的属性值；无法转换时返回 null
+     */
     private Object convertPropertyValue(IotDeviceMessage message, IotThingModelDO thingModel, Object value) {
         String identifier = thingModel.getIdentifier();
         String dataType = thingModel.getProperty().getDataType();
@@ -173,7 +186,7 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
 
     @Override
     public List<IotDevicePropertyRespVO> getHistoryDevicePropertyList(IotDevicePropertyHistoryListReqVO listReqVO) {
-        // 1.1 校验时间范围：必须包含开始、结束两个时间；任一为空时，无法确定范围，返回空
+        // 1.1 校验时间范围：必须传开始、结束两个时间，否则报错；其中任一为空时，无法确定范围，返回空
         LocalDateTime[] times = listReqVO.getTimes();
         if (times == null || times.length != 2) {
             throw exception(DEVICE_PROPERTY_HISTORY_TIMES_INVALID);
@@ -254,7 +267,7 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
 
         // 2. 更新设备定位
         deviceService.updateDeviceLocation(device, location[0], location[1]);
-        log.info("[extractAndUpdateDeviceLocation][设备({}) 定位更新: lng={}, lat={}]",
+        log.info("[extractAndUpdateDeviceLocation][设备({}) 定位更新，经度({}) 纬度({})]",
                 device.getId(), location[0], location[1]);
     }
 
@@ -304,7 +317,7 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
         // 校验经纬度范围：经度 -180 到 180，纬度 -90 到 90
         if (longitude.compareTo(BigDecimal.valueOf(-180)) < 0 || longitude.compareTo(BigDecimal.valueOf(180)) > 0
                 || latitude.compareTo(BigDecimal.valueOf(-90)) < 0 || latitude.compareTo(BigDecimal.valueOf(90)) > 0) {
-            log.warn("[parseGeoLocation][经纬度超出有效范围: lng={}, lat={}]", longitude, latitude);
+            log.warn("[parseGeoLocation][经度({}) 纬度({}) 超出有效范围]", longitude, latitude);
             return null;
         }
         return new BigDecimal[]{longitude, latitude};

@@ -1,7 +1,5 @@
 package cn.iocoder.yudao.module.iot.service.device;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.ListUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.group.IotDeviceGroupPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.group.IotDeviceGroupSaveReqVO;
@@ -11,8 +9,6 @@ import jakarta.validation.Valid;
 import java.util.Collection;
 import java.util.List;
 
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-
 /**
  * IoT 设备分组 Service 接口
  *
@@ -21,7 +17,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface IotDeviceGroupService {
 
     /**
-     * 创建设备分组
+     * 新增设备分组
      *
      * @param createReqVO 创建信息
      * @return 编号
@@ -43,17 +39,12 @@ public interface IotDeviceGroupService {
     void deleteDeviceGroup(Long id);
 
     /**
-     * 批量校验设备分组是否存在
+     * 批量校验设备分组是否存在，且未停用
      *
      * @param ids 设备分组 ID 数组
      * @return 设备分组列表
      */
-    default List<IotDeviceGroupDO> validateDeviceGroupList(Collection<Long> ids) {
-        if (CollUtil.isEmpty(ids)) {
-            return ListUtil.empty();
-        }
-        return convertList(ids, this::validateDeviceGroupExists);
-    }
+    List<IotDeviceGroupDO> validateDeviceGroupList(Collection<Long> ids);
 
     /**
      * 校验设备分组是否存在
@@ -64,7 +55,7 @@ public interface IotDeviceGroupService {
     IotDeviceGroupDO validateDeviceGroupExists(Long id);
 
     /**
-     * 获得设备分组
+     * 查询设备分组
      *
      * @param id 编号
      * @return 设备分组
@@ -72,7 +63,7 @@ public interface IotDeviceGroupService {
     IotDeviceGroupDO getDeviceGroup(Long id);
 
     /**
-     * 获得设备分组
+     * 按名称查询设备分组
      *
      * @param name 名称
      * @return 设备分组
@@ -80,7 +71,7 @@ public interface IotDeviceGroupService {
     IotDeviceGroupDO getDeviceGroupByName(String name);
 
     /**
-     * 获得设备分组分页
+     * 查询设备分组分页
      *
      * @param pageReqVO 分页查询
      * @return 设备分组分页
@@ -88,7 +79,7 @@ public interface IotDeviceGroupService {
     PageResult<IotDeviceGroupDO> getDeviceGroupPage(IotDeviceGroupPageReqVO pageReqVO);
 
     /**
-     * 获得设备分组列表
+     * 查询指定状态的设备分组列表
      *
      * @param status 状态
      * @return 设备分组列表

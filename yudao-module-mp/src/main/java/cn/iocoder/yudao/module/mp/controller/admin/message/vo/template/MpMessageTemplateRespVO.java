@@ -18,16 +18,16 @@ public class MpMessageTemplateRespVO {
     @Schema(description = "appId", requiredMode = Schema.RequiredMode.REQUIRED, example = "wx1234567890abcdef")
     private String appId;
 
-    @Schema(description = "公众号模板ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "IjkGxO9M_mC9pE5Yl7QYJk1h0Dj2N4lC3oOp6rRsT8u")
+    @Schema(description = "公众号模板 ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "IjkGxO9M_mC9pE5Yl7QYJk1h0Dj2N4lC3oOp6rRsT8u")
     private String templateId;
 
     @Schema(description = "标题", requiredMode = Schema.RequiredMode.REQUIRED, example = "订单状态提醒")
     private String title;
 
-    @Schema(description = "模板内容", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "模板内容", requiredMode = Schema.RequiredMode.REQUIRED, example = "{{first.DATA}}\n订单号：{{keyword1.DATA}}\n{{remark.DATA}}")
     private String content;
 
-    @Schema(description = "模板示例")
+    @Schema(description = "模板示例", example = "您的订单已发货\n订单号：202612210001")
     private String example;
 
     @Schema(description = "模板所属行业的一级行业", example = "电商")

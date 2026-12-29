@@ -26,10 +26,16 @@ import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONReader;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -92,8 +98,8 @@ public class AjPrintServiceImpl implements AjPrintService {
         AjReportDO updateObj = BeanUtils.toBean(updateReqVO, AjReportDO.class, obj -> obj
                 .setId(null).setCode(null).setVersion(null).setContent(null)
                 .setDescription(updateReqVO.getRemark()));
-        if (reportMapper.updateByIdAndVersion(updateObj, updateReqVO.getId(), AjReportTypeEnum.PRINT_TYPES,
-                updateReqVO.getVersion()) == 0) {
+        if (reportMapper.updateByIdAndTypesAndVersion(updateReqVO.getId(), AjReportTypeEnum.PRINT_TYPES,
+                updateReqVO.getVersion(), updateObj) == 0) {
             throw exception(AJ_PRINT_VERSION_CONFLICT);
         }
     }
@@ -111,8 +117,8 @@ public class AjPrintServiceImpl implements AjPrintService {
         //    数据集：null 沿用原关联（null 的字段不更新），空串解除关联（写入空数组）
         AjReportDO updateObj = new AjReportDO().setContent(content)
                 .setSetCodes(reqVO.getSetCode() == null ? null : toSetCodes(reqVO.getSetCode()));
-        if (reportMapper.updateByIdAndVersion(updateObj, reqVO.getId(), AjReportTypeEnum.PRINT_TYPES,
-                reqVO.getVersion()) == 0) {
+        if (reportMapper.updateByIdAndTypesAndVersion(reqVO.getId(), AjReportTypeEnum.PRINT_TYPES,
+                reqVO.getVersion(), updateObj) == 0) {
             throw exception(AJ_PRINT_VERSION_CONFLICT);
         }
         // 返回新版本号：设计器连续保存时带上它，与数据报表、大屏的保存设计接口一致
@@ -143,7 +149,14 @@ public class AjPrintServiceImpl implements AjPrintService {
         return copy.getId();
     }
 
-    private AjReportDO validatePrintExists(Long id) {
+    /**
+     * 校验打印模板存在：只认打印类型，报表的编号按不存在处理；返回的记录包含模板内容
+     *
+     * @param id 打印模板编号，为空时按不存在处理
+     * @return 打印模板
+     */
+    @VisibleForTesting
+    AjReportDO validatePrintExists(Long id) {
         AjReportDO print = id == null ? null : reportMapper.selectWithContentById(id, AjReportTypeEnum.PRINT_TYPES);
         if (print == null) {
             throw exception(AJ_PRINT_NOT_EXISTS);
@@ -154,7 +167,8 @@ public class AjPrintServiceImpl implements AjPrintService {
     /**
      * 校验编码在当前租户未删除的报表、打印模板里唯一（打印模板与报表共用一张表、一个编码空间）
      */
-    private void validatePrintCodeUnique(String code) {
+    @VisibleForTesting
+    void validatePrintCodeUnique(String code) {
         if (reportMapper.selectMetaByCode(code) != null) {
             throw exception(AJ_PRINT_CODE_DUPLICATE);
         }
@@ -198,7 +212,8 @@ public class AjPrintServiceImpl implements AjPrintService {
 
     @Override
     public PageResult<AjReportRespVO> getPrintPage(AjReportPageReqVO pageReqVO) {
-        return BeanUtils.toBean(reportMapper.selectPage(pageReqVO, AjReportTypeEnum.PRINT_TYPES), AjReportRespVO.class);
+        PageResult<AjReportDO> pageResult = reportMapper.selectPage(pageReqVO, AjReportTypeEnum.PRINT_TYPES);
+        return BeanUtils.toBean(pageResult, AjReportRespVO.class);
     }
 
     @Override

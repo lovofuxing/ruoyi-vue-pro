@@ -17,7 +17,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Schema(description = "管理后台 - FMS 结账方案保存 Request VO")
+@Schema(description = "管理后台 - FMS 结账方案新增/修改 Request VO")
 @Data
 public class FmsClosingSchemeSaveReqVO {
 
@@ -33,7 +33,7 @@ public class FmsClosingSchemeSaveReqVO {
     @Size(max = 255, message = "方案名称长度不能超过 255 个字符")
     private String name;
 
-    @Schema(description = "是否期末结转", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否期末结转", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否期末结转不能为空")
     private Boolean periodEnd;
 
@@ -41,12 +41,12 @@ public class FmsClosingSchemeSaveReqVO {
     @NotNull(message = "来源科目不能为空")
     private Long subjectId;
 
-    @Schema(description = "取数规则", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "取数规则，参见 FmsFormulaRuleEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @NotNull(message = "取数规则不能为空")
     @InEnum(FmsFormulaRuleEnum.class)
     private Integer formulaRule;
 
-    @Schema(description = "取数时间类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "取数时间类型，参见 FmsClosingTimeTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "取数时间类型不能为空")
     @InEnum(FmsClosingTimeTypeEnum.class)
     private Integer timeType;
@@ -74,7 +74,7 @@ public class FmsClosingSchemeSaveReqVO {
         @Size(max = 500, message = "摘要长度不能超过 500 个字符")
         private String digest;
 
-        @Schema(description = "借贷方向", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @Schema(description = "借贷方向，参见 FmsDebitCreditDirectionEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "借贷方向不能为空")
         @InEnum(FmsDebitCreditDirectionEnum.class)
         private Integer direction;

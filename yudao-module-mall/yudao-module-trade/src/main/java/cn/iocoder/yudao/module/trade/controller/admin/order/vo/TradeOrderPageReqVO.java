@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -18,7 +19,7 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class TradeOrderPageReqVO extends PageParam {
 
-    @Schema(description = "订单号", example = "88888888")
+    @Schema(description = "订单流水号", example = "88888888")
     private String no;
 
     @Schema(description = "用户编号", example = "1024")
@@ -27,11 +28,11 @@ public class TradeOrderPageReqVO extends PageParam {
     @Schema(description = "用户昵称", example = "小王")
     private String userNickname;
 
-    @Schema(description = "用户手机号", example = "小王")
+    @Schema(description = "用户手机号", example = "15601691300")
     @Mobile
     private String userMobile;
 
-    @Schema(description = "配送方式", example = "1")
+    @Schema(description = "配送方式，参见 DeliveryTypeEnum 枚举", example = "1")
     private Integer deliveryType;
 
     @Schema(description = "发货物流公司编号", example = "1")
@@ -43,10 +44,10 @@ public class TradeOrderPageReqVO extends PageParam {
     @Schema(description = "自提核销码", example = "12345678")
     private String pickUpVerifyCode;
 
-    @Schema(description = "订单类型", example = "1")
+    @Schema(description = "订单类型，参见 TradeOrderTypeEnum 枚举", example = "1")
     private Integer type;
 
-    @Schema(description = "订单状态", example = "1")
+    @Schema(description = "订单状态，参见 TradeOrderStatusEnum 枚举", example = "10")
     @InEnum(value = TradeOrderStatusEnum.class, message = "订单状态必须是 {value}")
     private Integer status;
 
@@ -55,9 +56,10 @@ public class TradeOrderPageReqVO extends PageParam {
 
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    @Size(min = 2, max = 2, message = "创建时间范围格式不正确")
     private LocalDateTime[] createTime;
 
-    @Schema(description = "订单来源", example = "10")
+    @Schema(description = "订单来源，参见 TerminalEnum 枚举", example = "10")
     @InEnum(value = TerminalEnum.class, message = "订单来源 {value}")
     private Integer terminal;
 

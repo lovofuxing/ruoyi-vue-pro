@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.bpm.dal.dataobject.oa.BpmOALeaveDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.oa.BpmOALeaveMapper;
 import cn.iocoder.yudao.module.bpm.enums.task.BpmTaskStatusEnum;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -58,7 +59,7 @@ public class BpmOALeaveServiceImpl implements BpmOALeaveService {
                 .setUserId(userId).setDay(day).setStatus(BpmTaskStatusEnum.RUNNING.getStatus());
         leaveMapper.insert(leave);
 
-        // 发起 BPM 流程
+        // 发起流程实例
         Map<String, Object> processInstanceVariables = new HashMap<>();
         processInstanceVariables.put("day", day);
         String processInstanceId = processInstanceApi.createProcessInstance(userId,
@@ -121,7 +122,8 @@ public class BpmOALeaveServiceImpl implements BpmOALeaveService {
         leaveMapper.updateById(new BpmOALeaveDO().setId(id).setStatus(status));
     }
 
-    private void validateLeaveExists(Long id) {
+    @VisibleForTesting
+    void validateLeaveExists(Long id) {
         if (leaveMapper.selectById(id) == null) {
             throw exception(OA_LEAVE_NOT_EXISTS);
         }

@@ -11,7 +11,7 @@ import cn.iocoder.yudao.module.member.api.user.dto.MemberUserRespDTO;
 import cn.iocoder.yudao.module.promotion.controller.admin.kefu.vo.message.KeFuMessageListReqVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.kefu.vo.message.KeFuMessageRespVO;
 import cn.iocoder.yudao.module.promotion.controller.admin.kefu.vo.message.KeFuMessageSendReqVO;
-import cn.iocoder.yudao.module.promotion.controller.app.kefu.vo.message.AppKeFuMessagePageReqVO;
+import cn.iocoder.yudao.module.promotion.controller.app.kefu.vo.message.AppKeFuMessageListReqVO;
 import cn.iocoder.yudao.module.promotion.controller.app.kefu.vo.message.AppKeFuMessageSendReqVO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.kefu.KeFuConversationDO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.kefu.KeFuMessageDO;
@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.promotion.dal.mysql.kefu.KeFuMessageMapper;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -116,20 +117,29 @@ public class KeFuMessageServiceImpl implements KeFuMessageService {
         // 2.1 情况二：更新未读消息状态为已读
         keFuMessageMapper.updateReadStatusByIds(convertSet(messageList, KeFuMessageDO::getId),
                 new KeFuMessageDO().setReadStatus(Boolean.TRUE));
-        // 2.2 将管理员未读消息计数更新为零
+        // 2.2 会员已读只标记收到的客服消息，不清零管理员未读数，也不发送管理员已读通知
+        if (UserTypeEnum.MEMBER.getValue().equals(userType)) {
+            return;
+        }
+        // 2.3 将管理员未读消息计数更新为零
         conversationService.updateAdminUnreadMessageCountToZero(conversationId);
 
-        // 2.3 发送消息通知会员，管理员已读 -> 会员更新发送的消息状态
-        KeFuMessageDO keFuMessage = getFirst(filterList(messageList, message -> UserTypeEnum.MEMBER.getValue().equals(message.getSenderType())));
-        assert keFuMessage != null; // 断言避免警告
-        getSelf().sendAsyncMessageToMember(keFuMessage.getSenderId(), KEFU_MESSAGE_ADMIN_READ,
-                new KeFuMessageRespVO().setConversationId(keFuMessage.getConversationId()));
-        // 2.4 通知所有管理员消息已读
+        // 2.4 发送消息通知会员，管理员已读 -> 会员更新发送的消息状态
+        getSelf().sendAsyncMessageToMember(conversation.getUserId(), KEFU_MESSAGE_ADMIN_READ,
+                new KeFuMessageRespVO().setConversationId(conversationId));
+        // 2.5 通知所有管理员消息已读
         getSelf().sendAsyncMessageToAdmin(KEFU_MESSAGE_ADMIN_READ,
-                new KeFuMessageRespVO().setConversationId(keFuMessage.getConversationId()));
+                new KeFuMessageRespVO().setConversationId(conversationId));
     }
 
-    private void validateReceiverExist(Long receiverId, Integer receiverType) {
+    /**
+     * 校验接收人是否存在
+     *
+     * @param receiverId   接收人编号
+     * @param receiverType 接收人类型
+     */
+    @VisibleForTesting
+    void validateReceiverExist(Long receiverId, Integer receiverType) {
         if (UserTypeEnum.ADMIN.getValue().equals(receiverType)) {
             adminUserApi.validateUser(receiverId);
         }
@@ -138,33 +148,51 @@ public class KeFuMessageServiceImpl implements KeFuMessageService {
         }
     }
 
+    /**
+     * 异步推送 WebSocket 消息给会员
+     *
+     * @param userId      会员编号
+     * @param messageType 消息类型
+     * @param content     消息内容
+     */
     @Async
     public void sendAsyncMessageToMember(Long userId, String messageType, Object content) {
         webSocketSenderApi.sendObject(UserTypeEnum.MEMBER.getValue(), userId, messageType, content);
     }
 
+    /**
+     * 异步推送 WebSocket 消息给所有管理员
+     *
+     * @param messageType 消息类型
+     * @param content     消息内容
+     */
     @Async
     public void sendAsyncMessageToAdmin(String messageType, Object content) {
         webSocketSenderApi.sendObject(UserTypeEnum.ADMIN.getValue(), messageType, content);
     }
 
     @Override
-    public List<KeFuMessageDO> getKeFuMessageList(KeFuMessageListReqVO pageReqVO) {
-        return keFuMessageMapper.selectList(pageReqVO);
+    public List<KeFuMessageDO> getKeFuMessageList(KeFuMessageListReqVO listReqVO) {
+        return keFuMessageMapper.selectList(listReqVO);
     }
 
     @Override
-    public List<KeFuMessageDO> getKeFuMessageList(AppKeFuMessagePageReqVO pageReqVO, Long userId) {
+    public List<KeFuMessageDO> getKeFuMessageList(AppKeFuMessageListReqVO listReqVO, Long userId) {
         // 1. 获得客服会话
         KeFuConversationDO conversation = conversationService.getConversationByUserId(userId);
         if (conversation == null) {
             return Collections.emptyList();
         }
         // 2. 设置会话编号
-        pageReqVO.setConversationId(conversation.getId());
-        return keFuMessageMapper.selectList(BeanUtils.toBean(pageReqVO, KeFuMessageListReqVO.class));
+        listReqVO.setConversationId(conversation.getId());
+        return keFuMessageMapper.selectList(BeanUtils.toBean(listReqVO, KeFuMessageListReqVO.class));
     }
 
+    /**
+     * 获得自身的代理对象，解决 AOP 生效问题
+     *
+     * @return 自己
+     */
     private KeFuMessageServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
     }

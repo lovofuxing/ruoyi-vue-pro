@@ -2,8 +2,8 @@ package cn.iocoder.yudao.module.iot.enums.rule;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 
@@ -12,7 +12,7 @@ import java.util.Arrays;
  *
  * @author 芋道源码
  */
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Getter
 public enum IotSceneRuleConditionOperatorEnum implements ArrayValuable<String> {
 
@@ -48,7 +48,13 @@ public enum IotSceneRuleConditionOperatorEnum implements ArrayValuable<String> {
 
     ;
 
+    /**
+     * 操作符
+     */
     private final String operator;
+    /**
+     * Spring 表达式，用于计算条件是否满足
+     */
     private final String springExpression;
 
     public static final String[] ARRAYS = Arrays.stream(values()).map(IotSceneRuleConditionOperatorEnum::getOperator).toArray(String[]::new);

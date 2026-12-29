@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.mes.controller.admin.dv.checkplan.vo;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.mes.enums.dv.MesDvCheckPlanStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,7 +24,8 @@ public class MesDvCheckPlanPageReqVO extends PageParam {
     @Schema(description = "方案类型", example = "1")
     private Integer type;
 
-    @Schema(description = "状态", example = "0")
+    @Schema(description = "状态，参见 MesDvCheckPlanStatusEnum 枚举", example = "0")
+    @InEnum(MesDvCheckPlanStatusEnum.class)
     private Integer status;
 
     @Schema(description = "创建时间")

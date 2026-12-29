@@ -85,6 +85,9 @@ public class IotOpcUaDeviceStateTracker {
         update(config, false, true);
     }
 
+    /**
+     * 更新设备的期望状态，与已上报状态不一致时发送
+     */
     private void update(IotOpcUaDeviceConfigRespDTO config, boolean online, boolean removed) {
         if (closed || config == null) {
             return;
@@ -100,6 +103,9 @@ public class IotOpcUaDeviceStateTracker {
         trySend(config.getDeviceId(), state);
     }
 
+    /**
+     * 期望状态与已上报状态不一致、且没有在途发送时，提交到 worker 发送状态消息；失败时安排重试，成功后再比较一次
+     */
     private void trySend(Long deviceId, DeviceState state) {
         // 1. 已经一致，或正在发送（发送完成后再比较一次）
         if (state.sending) {
@@ -134,10 +140,10 @@ public class IotOpcUaDeviceStateTracker {
             if (ar.succeeded()) {
                 state.reported = online;
                 state.failed = false;
-                log.info("[trySend][设备 {} 已{}]", deviceId, online ? "上线" : "下线");
+                log.info("[trySend][设备({}) 状态变为({})]", deviceId, online ? "上线" : "下线");
             } else {
                 state.failed = true;
-                log.warn("[trySend][设备 {} {}消息发送失败，{} ms 后重试]", deviceId, online ? "上线" : "下线",
+                log.warn("[trySend][设备({}) 状态({}) 消息发送失败，重试间隔({}) ms]", deviceId, online ? "上线" : "下线",
                         retryIntervalMillis, ar.cause());
                 scheduleRetry();
                 return;
@@ -147,6 +153,9 @@ public class IotOpcUaDeviceStateTracker {
         });
     }
 
+    /**
+     * 安排一次重试：到期后重新发送所有发送失败的设备状态；已有重试定时器时不重复安排
+     */
     private void scheduleRetry() {
         if (retryTimerId != null || closed) {
             return;
@@ -191,6 +200,9 @@ public class IotOpcUaDeviceStateTracker {
         states.clear();
     }
 
+    /**
+     * 设备的状态跟踪信息
+     */
     private static class DeviceState {
 
         private IotOpcUaDeviceConfigRespDTO config;

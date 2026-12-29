@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.trade.controller.app.cart.vo;
 
-import cn.iocoder.yudao.module.trade.controller.app.base.sku.AppProductSkuBaseRespVO;
+import cn.iocoder.yudao.module.trade.controller.app.base.vo.sku.AppProductSkuBaseRespVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -13,11 +13,13 @@ public class AppCartDetailRespVO {
     /**
      * 商品分组数组
      */
+    @Schema(description = "商品分组数组")
     private List<ItemGroup> itemGroups;
 
     /**
      * 费用
      */
+    @Schema(description = "费用")
     private Order order;
 
     @Schema(description = "商品分组") // 多个商品，参加同一个活动，从而形成分组
@@ -27,10 +29,12 @@ public class AppCartDetailRespVO {
         /**
          * 商品数组
          */
+        @Schema(description = "商品数组")
         private List<Sku> items;
         /**
          * 营销活动，订单级别
          */
+        @Schema(description = "营销活动，订单级别")
         private Promotion promotion;
 
     }
@@ -42,6 +46,7 @@ public class AppCartDetailRespVO {
         /**
          * SPU 信息
          */
+        @Schema(description = "SPU 信息")
         private AppProductSkuBaseRespVO spu;
 
         // ========== 购物车相关的字段 ==========
@@ -72,6 +77,7 @@ public class AppCartDetailRespVO {
         /**
          * 营销活动，商品级别
          */
+        @Schema(description = "营销活动，商品级别")
         private Promotion promotion;
 
     }
@@ -99,11 +105,11 @@ public class AppCartDetailRespVO {
     @Data
     public static class Promotion {
 
-        @Schema(description = "营销编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024") // 营销活动的编号、优惠劵的编号
+        @Schema(description = "营销编号，营销活动的编号或优惠券的编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
         private Long id;
         @Schema(description = "营销名字", requiredMode = Schema.RequiredMode.REQUIRED, example = "xx 活动")
         private String name;
-        @Schema(description = "营销类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @Schema(description = "营销类型，参见 PromotionTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         private Integer type;
 
         // ========== 匹配情况 ==========

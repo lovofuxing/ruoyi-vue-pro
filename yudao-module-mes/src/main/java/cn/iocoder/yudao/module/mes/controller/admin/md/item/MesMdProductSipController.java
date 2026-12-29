@@ -15,7 +15,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -31,7 +38,7 @@ public class MesMdProductSipController {
     private MesMdProductSipService productSipService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建产品SIP")
+    @Operation(summary = "新增产品SIP")
     @PreAuthorize("@ss.hasPermission('mes:md-item:create')")
     public CommonResult<Long> createProductSip(@Valid @RequestBody MesMdProductSipSaveReqVO createReqVO) {
         return success(productSipService.createProductSip(createReqVO));
@@ -55,7 +62,7 @@ public class MesMdProductSipController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得产品SIP")
+    @Operation(summary = "查询产品SIP")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:md-item:query')")
     public CommonResult<MesMdProductSipRespVO> getProductSip(@RequestParam("id") Long id) {
@@ -64,7 +71,7 @@ public class MesMdProductSipController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得产品SIP分页")
+    @Operation(summary = "查询产品SIP分页")
     @PreAuthorize("@ss.hasPermission('mes:md-item:query')")
     public CommonResult<PageResult<MesMdProductSipRespVO>> getProductSipPage(@Valid MesMdProductSipPageReqVO pageReqVO) {
         PageResult<MesMdProductSipDO> pageResult = productSipService.getProductSipPage(pageReqVO);
@@ -73,7 +80,7 @@ public class MesMdProductSipController {
     }
 
     @GetMapping("/list-by-item-id")
-    @Operation(summary = "根据物料产品编号，获得产品SIP列表")
+    @Operation(summary = "按物料产品编号查询产品SIP列表")
     @Parameter(name = "itemId", description = "物料产品编号", required = true, example = "69")
     @PreAuthorize("@ss.hasPermission('mes:md-item:query')")
     public CommonResult<List<MesMdProductSipRespVO>> getProductSipListByItemId(

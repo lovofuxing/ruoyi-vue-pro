@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.mes.controller.admin.md.unitmeasure;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
-import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -20,7 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -39,7 +45,7 @@ public class MesMdUnitMeasureController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建计量单位")
+    @Operation(summary = "新增计量单位")
     @PreAuthorize("@ss.hasPermission('mes:md-unit-measure:create')")
     public CommonResult<Long> createUnitMeasure(@Valid @RequestBody MesMdUnitMeasureSaveReqVO createReqVO) {
         return success(unitMeasureService.createUnitMeasure(createReqVO));
@@ -63,7 +69,7 @@ public class MesMdUnitMeasureController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得计量单位")
+    @Operation(summary = "查询计量单位")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:md-unit-measure:query')")
     public CommonResult<MesMdUnitMeasureRespVO> getUnitMeasure(@RequestParam("id") Long id) {
@@ -72,7 +78,7 @@ public class MesMdUnitMeasureController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得计量单位分页")
+    @Operation(summary = "查询计量单位分页")
     @PreAuthorize("@ss.hasPermission('mes:md-unit-measure:query')")
     public CommonResult<PageResult<MesMdUnitMeasureRespVO>> getUnitMeasurePage(@Valid MesMdUnitMeasurePageReqVO pageReqVO) {
         PageResult<MesMdUnitMeasureDO> pageResult = unitMeasureService.getUnitMeasurePage(pageReqVO);
@@ -80,13 +86,13 @@ public class MesMdUnitMeasureController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得计量单位精简列表", description = "只包含被开启的单位，主要用于前端的下拉选项")
-    public CommonResult<List<MesMdUnitMeasureRespVO>> getUnitMeasureSimpleList() {
-        List<MesMdUnitMeasureDO> list = unitMeasureService.getUnitMeasureListByStatus(CommonStatusEnum.ENABLE.getStatus());
+    @Operation(summary = "查询计量单位精简列表", description = "包含启用和停用的单位，主要用于前端的下拉选项")
+    public CommonResult<List<MesMdUnitMeasureRespVO>> getSimpleUnitMeasureList() {
+        List<MesMdUnitMeasureDO> list = unitMeasureService.getUnitMeasureListByStatus(null);
         return success(convertList(list, unit -> new MesMdUnitMeasureRespVO()
                 .setId(unit.getId()).setCode(unit.getCode()).setName(unit.getName())
                 .setPrimaryFlag(unit.getPrimaryFlag()).setPrimaryId(unit.getPrimaryId())
-                .setChangeRate(unit.getChangeRate()).setRemark(unit.getRemark())));
+                .setChangeRate(unit.getChangeRate()).setRemark(unit.getRemark()).setStatus(unit.getStatus())));
     }
 
     @GetMapping("/export-excel")

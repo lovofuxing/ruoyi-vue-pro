@@ -25,7 +25,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -54,14 +61,14 @@ public class MesWmReturnVendorDetailController {
     private MesWmWarehouseAreaService areaService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建供应商退货明细")
+    @Operation(summary = "新增供应商退货明细")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-vendor:create')")
     public CommonResult<Long> createReturnVendorDetail(@Valid @RequestBody MesWmReturnVendorDetailSaveReqVO createReqVO) {
         return success(returnVendorDetailService.createReturnVendorDetail(createReqVO));
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改供应商退货明细")
+    @Operation(summary = "更新供应商退货明细")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-vendor:update')")
     public CommonResult<Boolean> updateReturnVendorDetail(@Valid @RequestBody MesWmReturnVendorDetailSaveReqVO updateReqVO) {
         returnVendorDetailService.updateReturnVendorDetail(updateReqVO);
@@ -78,7 +85,7 @@ public class MesWmReturnVendorDetailController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得供应商退货明细")
+    @Operation(summary = "查询供应商退货明细")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-vendor:query')")
     public CommonResult<MesWmReturnVendorDetailRespVO> getReturnVendorDetail(@RequestParam("id") Long id) {
@@ -90,7 +97,7 @@ public class MesWmReturnVendorDetailController {
     }
 
     @GetMapping("/list-by-line")
-    @Operation(summary = "获得供应商退货明细列表（按行编号）")
+    @Operation(summary = "查询供应商退货明细列表（按行编号）")
     @Parameter(name = "lineId", description = "行编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-return-vendor:query')")
     public CommonResult<List<MesWmReturnVendorDetailRespVO>> getReturnVendorDetailListByLineId(
@@ -99,7 +106,7 @@ public class MesWmReturnVendorDetailController {
         return success(buildRespVOList(list));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmReturnVendorDetailRespVO> buildRespVOList(List<MesWmReturnVendorDetailDO> list) {
         if (CollUtil.isEmpty(list)) {

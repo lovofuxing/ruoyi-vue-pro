@@ -38,6 +38,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -57,7 +58,14 @@ import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
@@ -342,7 +350,8 @@ public class AjDashboardServiceImpl implements AjDashboardService {
      * @param report     报表，不存在时为 null
      * @param reportCode 报表编码，用于错误提示
      */
-    private static void validateDashboardReport(AjReportDO report, String reportCode) {
+    @VisibleForTesting
+    static void validateDashboardReport(AjReportDO report, String reportCode) {
         if (report == null) {
             throw exception(AJ_REPORT_NOT_EXISTS);
         }
@@ -364,6 +373,13 @@ public class AjDashboardServiceImpl implements AjDashboardService {
         return AjShareSecurityUtils.executeAsShare(() -> getChartDataList(reqVO, SHARE_MAX_TIMELINE_POINTS));
     }
 
+    /**
+     * 获得图表数据：按数据集取全部数据后补全时间轴
+     *
+     * @param reqVO 取数请求
+     * @param maxPoints 最多补全的时间点数，见 {@link #buildTimeLine}
+     * @return 图表数据
+     */
     private List<Map<String, Object>> getChartDataList(AjDashboardGetDataReqVO reqVO, int maxPoints) {
         PageResult<JSONObject> page = dataSetService.getDataSetDataPage(reqVO.getSetCode(), reqVO.getContextData());
         List<Map<String, Object>> data = new ArrayList<>(page.getList());
@@ -390,7 +406,8 @@ public class AjDashboardServiceImpl implements AjDashboardService {
      *
      * @return 当前用户是否有大屏设计权限
      */
-    private boolean validateChartDataAccess(AjDashboardGetDataReqVO reqVO) {
+    @VisibleForTesting
+    boolean validateChartDataAccess(AjDashboardGetDataReqVO reqVO) {
         if (StrUtil.isBlank(reqVO.getReportCode())) {
             throw exception(AJ_PARAM_REQUIRED, "报表编码");
         }
@@ -403,6 +420,12 @@ public class AjDashboardServiceImpl implements AjDashboardService {
         return design;
     }
 
+    /**
+     * 获得表格组件的分页数据：不做可见范围、取数参数的校验，由调用方先完成
+     *
+     * @param reqVO 取数请求，图表类型必须是表格
+     * @return 分页数据
+     */
     private PageResult<Map<String, Object>> getChartDataPage0(AjDashboardGetDataReqVO reqVO) {
         // 1. 只有表格组件分页：其余图表要按全部数据整形、补全时间轴，只取一页会画出不完整的图
         if (ObjUtil.notEqual(TABLE_CHART_TYPE, reqVO.getChartType())) {
@@ -474,7 +497,7 @@ public class AjDashboardServiceImpl implements AjDashboardService {
         List<Map<String, Object>> result = new ArrayList<>();
         for (String point : points) {
             List<Map<String, Object>> rows = minuteRows != null ? minuteRows.get(point)
-                    : filterList(data, row -> Objects.equals(StrUtil.toStringOrNull(row.get(field)), point));
+                    : filterList(data, row -> ObjUtil.equals(StrUtil.toStringOrNull(row.get(field)), point));
             if (CollUtil.isNotEmpty(rows)) {
                 result.addAll(rows);
                 continue;
@@ -628,7 +651,7 @@ public class AjDashboardServiceImpl implements AjDashboardService {
             byte[] content = FileUtil.readBytes(zipFile);
 
             // 3. 累加下载次数
-            reportService.increaseDownloadCount(reportCode);
+            reportService.updateReportDownloadCountIncr(reportCode);
 
             // 4. 记录操作日志上下文
             LogRecordContext.putVariable("report", report);
@@ -668,7 +691,7 @@ public class AjDashboardServiceImpl implements AjDashboardService {
             return address;
         }
         return exported.computeIfAbsent(address, key -> {
-            byte[] content = AjDashboardImageUtils.read(key, MAX_ENTRY_BYTES);
+            byte[] content = AjDashboardImageUtils.read(fileApi, key, MAX_ENTRY_BYTES);
             String ext = detectImageExt(content);
             if (ext == null || totalBytes.get() + content.length > MAX_TOTAL_BYTES) {
                 return key;
@@ -716,7 +739,7 @@ public class AjDashboardServiceImpl implements AjDashboardService {
                 if (!securityFrameworkService.hasPermission(AJ_DATA_SET_CREATE)) {
                     throw exception(AJ_DASHBOARD_IMPORT_PERMISSION_DENIED, AJ_DATA_SET_CREATE);
                 }
-                if (dataSetService.containsDataSetDefinitionScript(dataSetDefinitions)
+                if (dataSetService.hasDataSetDefinitionScript(dataSetDefinitions)
                         && !securityFrameworkService.hasPermission(AJ_DATA_SET_SCRIPT)) {
                     throw exception(AJ_DASHBOARD_IMPORT_PERMISSION_DENIED, AJ_DATA_SET_SCRIPT);
                 }

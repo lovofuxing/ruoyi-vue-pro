@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +58,8 @@ public class PmsKnowledgeContentPermissionServiceImpl implements PmsKnowledgeCon
     private PmsKnowledgeContentPermissionMapper permissionMapper;
     @Resource
     private PmsKnowledgeContentPermissionMemberMapper permissionMemberMapper;
+    @Resource
+    private PmsKnowledgeLibraryMemberMapper libraryMemberMapper;
 
     @Resource
     @Lazy // 延迟加载，避免循环依赖
@@ -64,8 +67,6 @@ public class PmsKnowledgeContentPermissionServiceImpl implements PmsKnowledgeCon
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private PmsKnowledgeDocumentService documentService;
-    @Resource
-    private PmsKnowledgeLibraryMemberMapper libraryMemberMapper;
     @Resource
     private PmsKnowledgeLibraryMemberService libraryMemberService;
 
@@ -285,7 +286,7 @@ public class PmsKnowledgeContentPermissionServiceImpl implements PmsKnowledgeCon
             }
         }
 
-        // 3. 库管理员、本人和部门的显式权限优先于公开权限
+        // 3. 库管理员、本人或部门的协作权限、公开权限，满足任一即可读
         Set<Long> readablePermissionIds = new LinkedHashSet<>();
         for (PmsKnowledgeContentPermissionDO permission : permissions) {
             if (adminLibraryIds.contains(permission.getLibraryId())
@@ -412,7 +413,8 @@ public class PmsKnowledgeContentPermissionServiceImpl implements PmsKnowledgeCon
      * @param permissionId 内容权限编号
      * @return 内容权限
      */
-    private PmsKnowledgeContentPermissionDO validatePermissionExists(Long permissionId) {
+    @VisibleForTesting
+    PmsKnowledgeContentPermissionDO validatePermissionExists(Long permissionId) {
         PmsKnowledgeContentPermissionDO permission = permissionMapper.selectById(permissionId);
         if (permission == null) {
             throw exception(KNOWLEDGE_CONTENT_PERMISSION_NOT_EXISTS);

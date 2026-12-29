@@ -12,7 +12,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -29,18 +33,18 @@ public class MpMessageController {
     private MpMessageService mpMessageService;
 
     @GetMapping("/page")
-    @Operation(summary = "获得公众号消息分页")
+    @Operation(summary = "查询公众号消息分页")
     @PreAuthorize("@ss.hasPermission('mp:message:query')")
-    public CommonResult<PageResult<MpMessageRespVO>> getMessagePage(@Valid MpMessagePageReqVO pageVO) {
-        PageResult<MpMessageDO> pageResult = mpMessageService.getMessagePage(pageVO);
+    public CommonResult<PageResult<MpMessageRespVO>> getMessagePage(@Valid MpMessagePageReqVO pageReqVO) {
+        PageResult<MpMessageDO> pageResult = mpMessageService.getMessagePage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, MpMessageRespVO.class));
     }
 
     @PostMapping("/send")
     @Operation(summary = "给粉丝发送消息")
     @PreAuthorize("@ss.hasPermission('mp:message:send')")
-    public CommonResult<MpMessageRespVO> sendMessage(@Valid @RequestBody MpMessageSendReqVO reqVO) {
-        MpMessageDO message = mpMessageService.sendKefuMessage(reqVO);
+    public CommonResult<MpMessageRespVO> sendMessage(@Valid @RequestBody MpMessageSendReqVO sendReqVO) {
+        MpMessageDO message = mpMessageService.sendKefuMessage(sendReqVO);
         return success(BeanUtils.toBean(message, MpMessageRespVO.class));
     }
 

@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.infra.dal.mysql.db.DataSourceConfigMapper;
 import com.baomidou.dynamic.datasource.creator.DataSourceProperty;
 import com.baomidou.dynamic.datasource.spring.boot.autoconfigure.DynamicDataSourceProperties;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -35,6 +36,7 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
 
     @Override
     public Long createDataSourceConfig(DataSourceConfigSaveReqVO createReqVO) {
+        // 校验数据源连接
         DataSourceConfigDO config = BeanUtils.toBean(createReqVO, DataSourceConfigDO.class);
         validateConnectionOK(config);
 
@@ -48,6 +50,7 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
     public void updateDataSourceConfig(DataSourceConfigSaveReqVO updateReqVO) {
         // 校验存在
         validateDataSourceConfigExists(updateReqVO.getId());
+        // 校验数据源连接
         DataSourceConfigDO updateObj = BeanUtils.toBean(updateReqVO, DataSourceConfigDO.class);
         validateConnectionOK(updateObj);
 
@@ -68,7 +71,13 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
         dataSourceConfigMapper.deleteByIds(ids);
     }
 
-    private void validateDataSourceConfigExists(Long id) {
+    /**
+     * 校验数据源配置存在
+     *
+     * @param id 数据源配置编号
+     */
+    @VisibleForTesting
+    void validateDataSourceConfigExists(Long id) {
         if (dataSourceConfigMapper.selectById(id) == null) {
             throw exception(DATA_SOURCE_CONFIG_NOT_EXISTS);
         }
@@ -92,7 +101,13 @@ public class DataSourceConfigServiceImpl implements DataSourceConfigService {
         return result;
     }
 
-    private void validateConnectionOK(DataSourceConfigDO config) {
+    /**
+     * 校验数据源可以连接，连接失败时抛出 DATA_SOURCE_CONFIG_NOT_OK
+     *
+     * @param config 数据源配置
+     */
+    @VisibleForTesting
+    void validateConnectionOK(DataSourceConfigDO config) {
         boolean success = JdbcUtils.isConnectionOK(config.getUrl(), config.getUsername(), config.getPassword());
         if (!success) {
             throw exception(DATA_SOURCE_CONFIG_NOT_OK);

@@ -27,7 +27,7 @@ public class FmsProfitLossSettingsSaveReqVO {
     @Size(max = 500, message = "凭证摘要长度不能超过 500 个字符")
     private String digest;
 
-    @Schema(description = "结转凭证类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
+    @Schema(description = "结转凭证类型，参见 FmsClosingVoucherTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
     @NotNull(message = "结转凭证类型不能为空")
     @InEnum(FmsClosingVoucherTypeEnum.class)
     private Integer voucherType;
@@ -47,7 +47,7 @@ public class FmsProfitLossSettingsSaveReqVO {
     @NotNull(message = "其他损益结转科目不能为空")
     private Long otherClosingSubjectId;
 
-    @Schema(description = "是否按余额反向结转", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否按余额反向结转", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "结转方式不能为空")
     private Boolean reverseBalance;
 

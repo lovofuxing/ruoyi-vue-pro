@@ -33,7 +33,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -66,7 +71,7 @@ public class MesWmMaterialStockController {
     private MesMdVendorService vendorService;
 
     @GetMapping("/get")
-    @Operation(summary = "获得库存记录")
+    @Operation(summary = "查询库存台账")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:wm-material-stock:query')")
     public CommonResult<MesWmMaterialStockRespVO> getMaterialStock(@RequestParam("id") Long id) {
@@ -78,7 +83,7 @@ public class MesWmMaterialStockController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得库存台账分页")
+    @Operation(summary = "查询库存台账分页")
     @PreAuthorize("@ss.hasPermission('mes:wm-material-stock:query')")
     public CommonResult<PageResult<MesWmMaterialStockRespVO>> getMaterialStockPage(
             @Valid MesWmMaterialStockPageReqVO pageReqVO) {
@@ -107,7 +112,7 @@ public class MesWmMaterialStockController {
                 buildRespVOList(pageResult.getList()));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesWmMaterialStockRespVO> buildRespVOList(List<MesWmMaterialStockDO> list) {
         if (CollUtil.isEmpty(list)) {

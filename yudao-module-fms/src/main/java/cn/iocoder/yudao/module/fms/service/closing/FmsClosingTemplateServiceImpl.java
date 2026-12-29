@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.fms.service.closing;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.fms.controller.admin.closing.vo.FmsClosingTemplateRespVO;
 import cn.iocoder.yudao.module.fms.controller.admin.closing.vo.FmsClosingTemplateSaveReqVO;
@@ -15,6 +16,7 @@ import cn.iocoder.yudao.module.fms.enums.common.FmsDebitCreditDirectionEnum;
 import cn.iocoder.yudao.module.fms.service.config.FmsAccountSetService;
 import cn.iocoder.yudao.module.fms.service.config.FmsFinanceParameterService;
 import cn.iocoder.yudao.module.fms.service.config.FmsSubjectService;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -176,7 +178,8 @@ public class FmsClosingTemplateServiceImpl implements FmsClosingTemplateService 
      * @param id 模板编号
      * @return 结账模板
      */
-    private FmsClosingTemplateDO validateClosingTemplateExists(Long accountSetId, Long id) {
+    @VisibleForTesting
+    FmsClosingTemplateDO validateClosingTemplateExists(Long accountSetId, Long id) {
         FmsClosingTemplateDO template = closingTemplateMapper.selectByIdAndAccountSetId(id, accountSetId);
         if (template == null) {
             throw exception(CLOSING_TEMPLATE_NOT_EXISTS);
@@ -191,7 +194,8 @@ public class FmsClosingTemplateServiceImpl implements FmsClosingTemplateService 
      * @param userId 用户编号
      * @return 科目编号到科目的 Map
      */
-    private Map<Long, FmsSubjectDO> validateClosingTemplate(
+    @VisibleForTesting
+    Map<Long, FmsSubjectDO> validateClosingTemplate(
             FmsClosingTemplateSaveReqVO saveReqVO, Long userId) {
         // 1. 校验来源科目和规则科目存在且为末级科目
         List<FmsSubjectDO> subjects = subjectService.getSubjectList(saveReqVO.getAccountSetId(), null, userId);
@@ -214,8 +218,8 @@ public class FmsClosingTemplateServiceImpl implements FmsClosingTemplateService 
         BigDecimal creditRatio = sumBigDecimal(filterList(saveReqVO.getSubjects(), rule -> Objects.equals(
                 rule.getDirection(), FmsDebitCreditDirectionEnum.CREDIT.getType())),
                 FmsClosingTemplateSaveReqVO.SubjectRule::getAmountRatio);
-        if (debitRatio.compareTo(BigDecimal.valueOf(100)) != 0
-                || creditRatio.compareTo(BigDecimal.valueOf(100)) != 0) {
+        if (debitRatio.compareTo(NumberUtils.ONE_HUNDRED) != 0
+                || creditRatio.compareTo(NumberUtils.ONE_HUNDRED) != 0) {
             throw exception(CLOSING_SCHEME_RATIO_INVALID);
         }
         return subjectMap;
@@ -293,7 +297,8 @@ public class FmsClosingTemplateServiceImpl implements FmsClosingTemplateService 
      *
      * @param presets 预置模板数组
      */
-    private void validatePresets(List<Preset> presets) {
+    @VisibleForTesting
+    void validatePresets(List<Preset> presets) {
         // 1. 校验预置编码唯一
         if (CollUtil.isEmpty(presets) || convertSet(presets, Preset::getCode).size() != presets.size()) {
             throw exception(CLOSING_TEMPLATE_PRESET_INVALID);
@@ -316,15 +321,15 @@ public class FmsClosingTemplateServiceImpl implements FmsClosingTemplateService 
                     entry.getDirection(), FmsDebitCreditDirectionEnum.DEBIT.name())), Preset.Entry::getAmountRatio);
             BigDecimal creditRatio = sumBigDecimal(filterList(preset.getEntries(), entry -> Objects.equals(
                     entry.getDirection(), FmsDebitCreditDirectionEnum.CREDIT.name())), Preset.Entry::getAmountRatio);
-            if (debitRatio.compareTo(BigDecimal.valueOf(100)) != 0
-                    || creditRatio.compareTo(BigDecimal.valueOf(100)) != 0) {
+            if (debitRatio.compareTo(NumberUtils.ONE_HUNDRED) != 0
+                    || creditRatio.compareTo(NumberUtils.ONE_HUNDRED) != 0) {
                 throw exception(CLOSING_TEMPLATE_PRESET_INVALID);
             }
         }
     }
 
     @Data
-    private static class Preset {
+    static class Preset {
 
         /**
          * 预置编码

@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.crm.service.customer;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -12,7 +11,13 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessTransferReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contact.vo.CrmContactTransferReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract.CrmContractTransferReqVO;
-import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.*;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerImportExcelVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerImportReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerImportRespVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerLockReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerPageReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerSaveReqVO;
+import cn.iocoder.yudao.module.crm.controller.admin.customer.vo.customer.CrmCustomerTransferReqVO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.business.CrmBusinessDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.contact.CrmContactDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.contract.CrmContractDO;
@@ -35,6 +40,7 @@ import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionCreateReqB
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.google.common.annotations.VisibleForTesting;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -46,7 +52,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
@@ -131,7 +142,6 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
             success = CRM_CUSTOMER_UPDATE_SUCCESS)
     @CrmPermission(bizType = CrmBizTypeEnum.CRM_CUSTOMER, bizId = "#updateReqVO.id", level = CrmPermissionLevelEnum.WRITE)
     public void updateCustomer(CrmCustomerSaveReqVO updateReqVO) {
-        Assert.notNull(updateReqVO.getId(), "客户编号不能为空");
         updateReqVO.setOwnerUserId(null);  // 更新的时候，要把 updateReqVO 负责人设置为空，避免修改
         // 1. 校验存在
         CrmCustomerDO oldCustomer = validateCustomerExists(updateReqVO.getId());
@@ -219,7 +229,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
         customerMapper.updateById(new CrmCustomerDO().setId(reqVO.getId())
                 .setOwnerUserId(reqVO.getNewOwnerUserId()).setOwnerTime(LocalDateTime.now()));
 
-        // 2.3 同时转移
+        // 2.3 同时转移联系人、商机、合同
         if (CollUtil.isNotEmpty(reqVO.getToBizTypes())) {
             transfer(reqVO, userId);
         }
@@ -297,13 +307,13 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
     @Override
     public CrmCustomerImportRespVO importCustomerList(List<CrmCustomerImportExcelVO> importCustomers,
                                                       CrmCustomerImportReqVO importReqVO) {
-        // 校验非空
+        // 1. 校验非空
         importCustomers = filterList(importCustomers, item -> Objects.nonNull(item.getName()));
         if (CollUtil.isEmpty(importCustomers)) {
             throw exception(CUSTOMER_IMPORT_LIST_IS_EMPTY);
         }
 
-        // 逐条处理
+        // 2. 逐条处理
         CrmCustomerImportRespVO respVO = CrmCustomerImportRespVO.builder().createCustomerNames(new ArrayList<>())
                 .updateCustomerNames(new ArrayList<>()).failureCustomerNames(new LinkedHashMap<>()).build();
         importCustomers.forEach(importCustomer -> {
@@ -444,7 +454,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
         if (poolConfig == null || !poolConfig.getEnabled()) {
             return 0;
         }
-        // 1. 获得需要放到的客户列表
+        // 1. 查询需要放入公海的客户列表
         List<CrmCustomerDO> customerList = customerMapper.selectListByAutoPool(poolConfig);
         // 2. 逐个放入公海
         int count = 0;
@@ -474,8 +484,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
         ownerRecordService.createOwnerRecord(new CrmOwnerRecordCreateReqBO().setBizType(CrmBizTypeEnum.CRM_CUSTOMER.getType())
                 .setBizId(customer.getId()).setPreOwnerUserId(customer.getOwnerUserId()).setPostOwnerUserId(null));
 
-        // 2. 联系人的负责人，也要设置为 null。因为：因为领取后，负责人也要关联过来，这块和 receiveCustomer 是对应的
-        contactService.updateContactOwnerUserIdByCustomerId(customer.getId(), null);
+        // 2. 联系人的负责人，也要设置为 null。因为领取后，负责人也要关联过来，这块和 receiveCustomer 是对应的
+        contactService.updateContactListOwnerUserIdByCustomerId(customer.getId(), null);
 
         // 3. 删除负责人数据权限
         // 注意：需要放在 contactService 后面，不然【客户】数据权限已经被删除，无法操作！
@@ -519,14 +529,14 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
     }
 
     @Override
-    public PageResult<CrmCustomerDO> getPutPoolRemindCustomerPage(CrmCustomerPageReqVO pageVO, Long userId) {
+    public PageResult<CrmCustomerDO> getPutPoolRemindCustomerPage(CrmCustomerPageReqVO pageReqVO, Long userId) {
         CrmCustomerPoolConfigDO poolConfig = customerPoolConfigService.getCustomerPoolConfig();
         if (ObjUtil.isNull(poolConfig)
                 || Boolean.FALSE.equals(poolConfig.getEnabled())
                 || Boolean.FALSE.equals(poolConfig.getNotifyEnabled())) {
             return PageResult.empty();
         }
-        return customerMapper.selectPutPoolRemindCustomerPage(pageVO, poolConfig, userId);
+        return customerMapper.selectPutPoolRemindPage(pageReqVO, poolConfig, userId);
     }
 
     @Override
@@ -537,11 +547,11 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
                 || Boolean.FALSE.equals(poolConfig.getNotifyEnabled())) {
             return 0L;
         }
-        CrmCustomerPageReqVO pageVO = new CrmCustomerPageReqVO()
+        CrmCustomerPageReqVO pageReqVO = new CrmCustomerPageReqVO()
                 .setPool(null)
                 .setContactStatus(CrmCustomerPageReqVO.CONTACT_TODAY)
                 .setSceneType(CrmSceneTypeEnum.OWNER.getType());
-        return customerMapper.selectPutPoolRemindCustomerCount(pageVO, poolConfig, userId);
+        return customerMapper.selectCountByPutPoolRemind(pageReqVO, poolConfig, userId);
     }
 
     @Override
@@ -561,7 +571,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      *
      * @param importCustomer 导入的客户
      */
-    private void validateCustomerForCreate(CrmCustomerImportExcelVO importCustomer) {
+    @VisibleForTesting
+    void validateCustomerForCreate(CrmCustomerImportExcelVO importCustomer) {
         // 校验客户名称不能为空
         if (StrUtil.isEmptyIfStr(importCustomer.getName())) {
             throw exception(CUSTOMER_CREATE_NAME_NOT_NULL);
@@ -573,7 +584,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      *
      * @param id 客户编号
      */
-    private void validateCustomerReference(Long id) {
+    @VisibleForTesting
+    void validateCustomerReference(Long id) {
         if (contactService.getContactCountByCustomerId(id) > 0) {
             throw exception(CUSTOMER_DELETE_FAIL_HAVE_REFERENCE, CrmBizTypeEnum.CRM_CONTACT.getName());
         }
@@ -588,7 +600,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
     /**
      * 校验客户是否存在
      *
-     * @param id 客户 id
+     * @param id 客户编号
      */
     @Override
     public void validateCustomer(Long id) {
@@ -601,7 +613,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      * @param customer 客户
      * @param pool     是否放入公海；true - 放入公海，要求有负责人；false - 领取、分配，要求没有负责人
      */
-    private void validateCustomerOwnerExists(CrmCustomerDO customer, Boolean pool) {
+    @VisibleForTesting
+    void validateCustomerOwnerExists(CrmCustomerDO customer, Boolean pool) {
         if (customer == null) { // 防御一下
             throw exception(CUSTOMER_NOT_EXISTS);
         }
@@ -621,7 +634,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      * @param id 客户编号
      * @return 客户
      */
-    private CrmCustomerDO validateCustomerExists(Long id) {
+    @VisibleForTesting
+    CrmCustomerDO validateCustomerExists(Long id) {
         CrmCustomerDO customerDO = customerMapper.selectById(id);
         if (customerDO == null) {
             throw exception(CUSTOMER_NOT_EXISTS);
@@ -635,7 +649,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      * @param customer 客户
      * @param pool     是否放入公海，决定锁定时的错误提示
      */
-    private void validateCustomerIsLocked(CrmCustomerDO customer, Boolean pool) {
+    @VisibleForTesting
+    void validateCustomerIsLocked(CrmCustomerDO customer, Boolean pool) {
         if (customer.getLockStatus()) {
             throw exception(pool ? CUSTOMER_LOCKED_PUT_POOL_FAIL : CUSTOMER_LOCKED, customer.getName());
         }
@@ -646,7 +661,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      *
      * @param customer 客户
      */
-    private void validateCustomerDeal(CrmCustomerDO customer) {
+    @VisibleForTesting
+    void validateCustomerDeal(CrmCustomerDO customer) {
         if (customer.getDealStatus()) {
             throw exception(CUSTOMER_ALREADY_DEAL);
         }
@@ -658,7 +674,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      * @param userId   用户编号
      * @param newCount 附加数量
      */
-    private void validateCustomerExceedOwnerLimit(Long userId, int newCount) {
+    @VisibleForTesting
+    void validateCustomerExceedOwnerLimit(Long userId, int newCount) {
         List<CrmCustomerLimitConfigDO> limitConfigs = customerLimitConfigService.getCustomerLimitConfigListByTypeAndUserId(
                 CUSTOMER_OWNER_LIMIT.getType(), userId);
         if (CollUtil.isEmpty(limitConfigs)) {
@@ -679,7 +696,8 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
      *
      * @param userId 用户编号
      */
-    private void validateCustomerExceedLockLimit(Long userId) {
+    @VisibleForTesting
+    void validateCustomerExceedLockLimit(Long userId) {
         List<CrmCustomerLimitConfigDO> limitConfigs = customerLimitConfigService.getCustomerLimitConfigListByTypeAndUserId(
                 CUSTOMER_LOCK_LIMIT.getType(), userId);
         if (CollUtil.isEmpty(limitConfigs)) {
@@ -687,7 +705,6 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
         }
         Long lockCount = customerMapper.selectCountByLockStatusAndOwnerUserId(true, userId);
         Integer maxCount = CollectionUtils.getMaxValue(limitConfigs, CrmCustomerLimitConfigDO::getMaxCount);
-        assert maxCount != null;
         if (lockCount >= maxCount) {
             throw exception(CUSTOMER_LOCK_EXCEED_LIMIT);
         }

@@ -38,7 +38,7 @@ public class AppAfterSaleLogController {
     private AfterSaleLogService afterSaleLogService;
 
     @GetMapping("/list")
-    @Operation(summary = "获得售后日志列表")
+    @Operation(summary = "查询售后日志列表")
     @Parameter(name = "afterSaleId", description = "售后编号", required = true, example = "1")
     public CommonResult<List<AppAfterSaleLogRespVO>> getAfterSaleLogList(
             @RequestParam("afterSaleId") Long afterSaleId) {
@@ -47,7 +47,7 @@ public class AppAfterSaleLogController {
         if (afterSale == null) {
             throw exception(AFTER_SALE_NOT_FOUND);
         }
-        List<AfterSaleLogDO> logs = afterSaleLogService.getAfterSaleLogList(afterSaleId);
+        List<AfterSaleLogDO> logs = afterSaleLogService.getAfterSaleLogListByAfterSaleId(afterSaleId);
         return success(BeanUtils.toBean(logs, AppAfterSaleLogRespVO.class));
     }
 

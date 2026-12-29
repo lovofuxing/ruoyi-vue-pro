@@ -5,7 +5,10 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
@@ -82,7 +85,7 @@ public class ErpPurchaseOrderItemDO extends BaseDO {
      */
     private BigDecimal inCount;
 
-    // ========== 采购退货（出库）） ==========
+    // ========== 采购退货（出库） ==========
     /**
      * 采购退货数量
      */

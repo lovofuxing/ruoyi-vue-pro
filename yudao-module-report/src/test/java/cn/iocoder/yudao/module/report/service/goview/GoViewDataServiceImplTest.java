@@ -97,8 +97,6 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         h2Connection.close();
     }
 
-    // ========== getDataBySQL ==========
-
     @Test
     @SuppressWarnings("unchecked")
     public void testGetDataBySQL_mysql() throws SQLException {
@@ -182,11 +180,13 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         when(jdbcTemplate.execute(anyString(), any(PreparedStatementCallback.class))).thenThrow(queryFailure);
         when(jdbcTemplate.execute(any(StatementCallback.class))).thenThrow(resetFailure);
 
-        // 调用，并断言：抛出原始的查询异常，复原的异常作为 suppressed
+        // 调用，并断言异常：抛出原始的查询异常，复原的异常作为 suppressed
         QueryTimeoutException exception = assertThrows(QueryTimeoutException.class,
                 () -> goViewDataService.getDataBySQL("SELECT id FROM system_users"));
+        // 断言
         assertSame(queryFailure, exception);
         assertArrayEquals(new Throwable[]{resetFailure}, exception.getSuppressed());
+        // 断言
         verify(transactionManager).rollback(transactionStatus);
     }
 
@@ -200,9 +200,10 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         when(jdbcTemplate.execute(anyString(), any(PreparedStatementCallback.class))).thenThrow(queryError);
         mockResetSelectLimit();
 
-        // 调用，并断言：抛出原始的 Error
+        // 调用，并断言异常：抛出原始的 Error
         AssertionError exception = assertThrows(AssertionError.class,
                 () -> goViewDataService.getDataBySQL("SELECT id FROM system_users"));
+        // 断言
         assertSame(queryError, exception);
         // 断言：仍复原 SQL_SELECT_LIMIT，并回滚
         InOrder inOrder = inOrder(resetStatement, transactionManager);
@@ -220,10 +221,12 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         mockQuery("SELECT 1 AS \"id\"");
         when(jdbcTemplate.execute(any(StatementCallback.class))).thenThrow(resetFailure);
 
-        // 调用，并断言：仍然抛出复原的异常，不返回结果
+        // 调用，并断言异常：仍然抛出复原的异常，不返回结果
         DataAccessResourceFailureException exception = assertThrows(DataAccessResourceFailureException.class,
                 () -> goViewDataService.getDataBySQL("SELECT id FROM system_users"));
+        // 断言
         assertSame(resetFailure, exception);
+        // 断言
         verify(transactionManager).rollback(transactionStatus);
     }
 
@@ -248,7 +251,7 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         mockQuery("SELECT X AS \"id\" FROM SYSTEM_RANGE(1, " + (MAX_ROWS + 1) + ")");
         mockResetSelectLimit();
 
-        // 调用，并断言：超过最大行数时报错，不截断返回
+        // 调用，并断言异常：超过最大行数时报错，不截断返回
         assertServiceException(() -> goViewDataService.getDataBySQL("SELECT id FROM system_users"),
                 GO_VIEW_SQL_ROWS_EXCEED, MAX_ROWS);
         // 断言：报错时，也复原 SQL_SELECT_LIMIT，并回滚
@@ -262,7 +265,7 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         // mock 方法
         mockTransaction(productName);
 
-        // 调用，并断言：不支持
+        // 调用，并断言异常：不支持
         assertServiceException(() -> goViewDataService.getDataBySQL("SELECT 1"), GO_VIEW_SQL_DB_NOT_SUPPORTED, productName);
         // 断言：不执行任何语句，并回滚
         verifyNoStatementExecuted();
@@ -274,7 +277,7 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         // mock 方法
         mockTransaction("MySQL");
 
-        // 调用，并断言：校验不通过
+        // 调用，并断言异常：校验不通过
         assertInvalidSql(() -> goViewDataService.getDataBySQL("DELETE FROM system_users"));
         // 断言：不执行任何语句，并回滚
         verifyNoStatementExecuted();
@@ -286,12 +289,11 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         // 准备参数：在 dynamic-datasource 的本地事务中
         TransactionContext.bind("test-xid");
 
-        // 调用，并断言：拒绝，且不开启事务
+        // 调用，并断言异常：拒绝，且不开启事务
         assertServiceException(() -> goViewDataService.getDataBySQL("SELECT 1"), GO_VIEW_SQL_TRANSACTION_NOT_SUPPORTED);
+        // 断言
         verifyNoInteractions(transactionManager, jdbcTemplate);
     }
-
-    // ========== validateSql ==========
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -371,7 +373,6 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
             "SELECT SUM(1) OVER (ROWS BETWEEN SLEEP(1) PRECEDING AND CURRENT ROW) FROM system_users"
     })
     public void testValidateSql_mysqlInvalid(String sql) {
-        // 调用，并断言
         assertInvalidSql(() -> validateSql(sql, DbType.mysql));
     }
 
@@ -422,16 +423,15 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
             "SELECT \"pg_catalog\".\"pg_advisory_lock\"(1)"
     })
     public void testValidateSql_postgreSQLInvalid(String sql) {
-        // 调用，并断言
         assertInvalidSql(() -> validateSql(sql, DbType.postgresql));
     }
 
     @Test
     public void testValidateSql_maxLength() {
-        // 准备参数：字符串字面量使 SQL 总长恰好达到上限
+        // 字符串字面量使 SQL 总长恰好达到上限
         String sql = "SELECT '" + StrUtil.repeat('a', MAX_SQL_LENGTH - "SELECT ''".length()) + "'";
 
-        // 调用，并断言：两种数据库语法均允许达到上限的 SQL
+        // 两种数据库语法均允许达到上限的 SQL
         assertDoesNotThrow(() -> validateSql(sql, DbType.mysql));
         assertDoesNotThrow(() -> validateSql(sql, DbType.postgresql));
     }
@@ -441,7 +441,7 @@ public class GoViewDataServiceImplTest extends BaseMockitoUnitTest {
         // 准备参数
         String sql = "SELECT '" + StrUtil.repeat('a', MAX_SQL_LENGTH - "SELECT ''".length() + 1) + "'";
 
-        // 调用，并断言
+        // 调用，并断言异常
         assertServiceException(() -> validateSql(sql, DbType.mysql), GO_VIEW_SQL_INVALID, "长度不能超过 " + MAX_SQL_LENGTH);
     }
 

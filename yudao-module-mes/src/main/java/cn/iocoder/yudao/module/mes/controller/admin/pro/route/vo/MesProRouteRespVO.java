@@ -24,15 +24,15 @@ public class MesProRouteRespVO {
     @ExcelProperty("工艺路线名称")
     private String name;
 
-    @Schema(description = "工艺路线说明")
+    @Schema(description = "工艺路线说明", example = "电机装配标准工艺路线")
     @ExcelProperty("工艺路线说明")
     private String description;
 
-    @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
     @ExcelProperty("状态")
     private Integer status;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "测试备注")
     @ExcelProperty("备注")
     private String remark;
 

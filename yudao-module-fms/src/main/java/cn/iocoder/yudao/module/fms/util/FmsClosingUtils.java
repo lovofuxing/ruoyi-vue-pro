@@ -93,7 +93,7 @@ public final class FmsClosingUtils {
     /**
      * 把树形科目余额按先序遍历扁平化成「科目编号 → 余额」
      *
-     * 结果保持遍历顺序；科目编号重复时后遍历到的余额覆盖先前的值，位置仍是首次出现的位置
+     * 结果保持遍历顺序；辅助核算组合节点与所属科目的科目编号相同，重复时保留先遍历到的科目合计
      *
      * @param balances 树形科目余额
      * @return 科目编号到余额的 Map
@@ -104,10 +104,16 @@ public final class FmsClosingUtils {
         return result;
     }
 
+    /**
+     * 递归把科目余额及其子节点按先序写入 result
+     *
+     * @param balances 当前层级的科目余额
+     * @param result 科目编号到余额的 Map
+     */
     private static void flattenBalances(List<FmsLedgerSubjectBalanceRespVO> balances,
             Map<Long, FmsLedgerSubjectBalanceRespVO> result) {
         for (FmsLedgerSubjectBalanceRespVO balance : balances) {
-            result.put(balance.getSubjectId(), balance);
+            result.putIfAbsent(balance.getSubjectId(), balance);
             flattenBalances(balance.getChildren(), result);
         }
     }

@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehouseImportExcelVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehousePageReqVO;
@@ -23,7 +24,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -44,7 +52,7 @@ public class ErpWarehouseController {
     private ErpWarehouseService warehouseService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建仓库")
+    @Operation(summary = "新增仓库")
     @PreAuthorize("@ss.hasPermission('erp:warehouse:create')")
     public CommonResult<Long> createWarehouse(@Valid @RequestBody ErpWarehouseSaveReqVO createReqVO) {
         return success(warehouseService.createWarehouse(createReqVO));
@@ -62,8 +70,9 @@ public class ErpWarehouseController {
     @Operation(summary = "更新仓库默认状态")
     @Parameters({
             @Parameter(name = "id", description = "编号", required = true),
-            @Parameter(name = "status", description = "状态", required = true)
+            @Parameter(name = "defaultStatus", description = "是否默认", required = true)
     })
+    @PreAuthorize("@ss.hasPermission('erp:warehouse:update')")
     public CommonResult<Boolean> updateWarehouseDefaultStatus(@RequestParam("id") Long id,
                                                               @RequestParam("defaultStatus") Boolean defaultStatus) {
         warehouseService.updateWarehouseDefaultStatus(id, defaultStatus);
@@ -80,7 +89,7 @@ public class ErpWarehouseController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得仓库")
+    @Operation(summary = "查询仓库")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('erp:warehouse:query')")
     public CommonResult<ErpWarehouseRespVO> getWarehouse(@RequestParam("id") Long id) {
@@ -89,7 +98,7 @@ public class ErpWarehouseController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得仓库分页")
+    @Operation(summary = "查询仓库分页")
     @PreAuthorize("@ss.hasPermission('erp:warehouse:query')")
     public CommonResult<PageResult<ErpWarehouseRespVO>> getWarehousePage(@Valid ErpWarehousePageReqVO pageReqVO) {
         PageResult<ErpWarehouseDO> pageResult = warehouseService.getWarehousePage(pageReqVO);
@@ -97,11 +106,14 @@ public class ErpWarehouseController {
     }
 
     @GetMapping("/simple-list")
-    @Operation(summary = "获得仓库精简列表", description = "只包含被开启的仓库，主要用于前端的下拉选项")
-    public CommonResult<List<ErpWarehouseRespVO>> getWarehouseSimpleList() {
-        List<ErpWarehouseDO> list = warehouseService.getWarehouseListByStatus(CommonStatusEnum.ENABLE.getStatus());
+    @Operation(summary = "查询仓库精简列表", description = "默认包含启用和停用的仓库，可按状态筛选，主要用于前端的下拉选项")
+    @Parameter(name = "status", description = "状态，参见 CommonStatusEnum 枚举，不传时返回全部", example = "0")
+    public CommonResult<List<ErpWarehouseRespVO>> getSimpleWarehouseList(
+            @RequestParam(value = "status", required = false) @InEnum(CommonStatusEnum.class) Integer status) {
+        List<ErpWarehouseDO> list = warehouseService.getWarehouseListByStatus(status);
         return success(convertList(list, warehouse -> new ErpWarehouseRespVO().setId(warehouse.getId())
-                .setName(warehouse.getName()).setDefaultStatus(warehouse.getDefaultStatus())));
+                .setName(warehouse.getName()).setDefaultStatus(warehouse.getDefaultStatus())
+                .setStatus(warehouse.getStatus())));
     }
 
     @GetMapping("/export-excel")
@@ -118,7 +130,7 @@ public class ErpWarehouseController {
     }
 
     @GetMapping("/get-import-template")
-    @Operation(summary = "获得仓库导入模板")
+    @Operation(summary = "下载仓库导入模板")
     public void importTemplate(HttpServletResponse response) throws IOException {
         // 手动创建导入 demo；是否默认同一时间只允许一个仓库为 true
         List<ErpWarehouseImportExcelVO> list = Arrays.asList(

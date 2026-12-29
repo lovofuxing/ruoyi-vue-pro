@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -93,7 +94,7 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         // 2.1 更新调拨单
         ErpStockMoveDO updateObj = BeanUtils.toBean(updateReqVO, ErpStockMoveDO.class, in -> in
                 .setTotalCount(getSumValue(stockMoveItems, ErpStockMoveItemDO::getCount, BigDecimal::add))
-                .setTotalPrice(getSumValue(stockMoveItems, ErpStockMoveItemDO::getTotalPrice, BigDecimal::add)));
+                .setTotalPrice(getSumValue(stockMoveItems, ErpStockMoveItemDO::getTotalPrice, BigDecimal::add, BigDecimal.ZERO)));
         stockMoveMapper.updateById(updateObj);
         // 2.2 更新调拨单项
         updateStockMoveItemList(updateReqVO.getId(), stockMoveItems);
@@ -140,7 +141,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
      *
      * 产品单位取产品当前的单位，合计金额由后端按单价、数量计算
      */
-    private List<ErpStockMoveItemDO> validateStockMoveItems(List<ErpStockMoveSaveReqVO.Item> list) {
+    @VisibleForTesting
+    List<ErpStockMoveItemDO> validateStockMoveItems(List<ErpStockMoveSaveReqVO.Item> list) {
         // 1.1 校验产品存在
         List<ErpProductDO> productList = productService.validateProductList(
                 convertSet(list, ErpStockMoveSaveReqVO.Item::getProductId));
@@ -190,16 +192,23 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
             }
         });
 
-        // 2. 遍历删除，并记录操作日志
+        // 2. 遍历删除
         stockMoves.forEach(stockMove -> {
             // 2.1 删除调拨单
             stockMoveMapper.deleteById(stockMove.getId());
             // 2.2 删除调拨单项
-            stockMoveItemMapper.deleteByMoveId(stockMove.getId());
+            stockMoveItemMapper.deleteListByMoveId(stockMove.getId());
         });
     }
 
-    private ErpStockMoveDO validateStockMoveExists(Long id) {
+    /**
+     * 校验库存调拨单存在
+     *
+     * @param id 编号
+     * @return 库存调拨单
+     */
+    @VisibleForTesting
+    ErpStockMoveDO validateStockMoveExists(Long id) {
         ErpStockMoveDO stockMove = stockMoveMapper.selectById(id);
         if (stockMove == null) {
             throw exception(STOCK_MOVE_NOT_EXISTS);
@@ -216,8 +225,6 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
     public PageResult<ErpStockMoveDO> getStockMovePage(ErpStockMovePageReqVO pageReqVO) {
         return stockMoveMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 调拨项 ====================
 
     @Override
     public List<ErpStockMoveItemDO> getStockMoveItemListByMoveId(Long moveId) {

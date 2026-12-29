@@ -4,7 +4,10 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -28,6 +31,8 @@ public class CombinationProductDO extends BaseDO {
     private Long id;
     /**
      * 拼团活动编号
+     *
+     * 关联 {@link CombinationActivityDO#getId()}
      */
     private Long activityId;
     /**
@@ -39,7 +44,7 @@ public class CombinationProductDO extends BaseDO {
      */
     private Long skuId;
     /**
-     * 拼团价格，单位分
+     * 拼团价格，单位：分
      */
     private Integer combinationPrice;
 

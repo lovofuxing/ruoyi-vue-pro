@@ -48,6 +48,7 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
     public Long createProductUnit(ErpProductUnitSaveReqVO createReqVO) {
         // 1. 校验名字唯一
         validateProductUnitNameUnique(null, createReqVO.getName());
+
         // 2. 插入
         ErpProductUnitDO unit = BeanUtils.toBean(createReqVO, ErpProductUnitDO.class);
         productUnitMapper.insert(unit);
@@ -65,6 +66,12 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
         productUnitMapper.updateById(updateObj);
     }
 
+    /**
+     * 校验产品单位名称唯一
+     *
+     * @param id 产品单位编号，新增时为空
+     * @param name 产品单位名称
+     */
     @VisibleForTesting
     void validateProductUnitNameUnique(Long id, String name) {
         ErpProductUnitDO unit = productUnitMapper.selectByName(name);
@@ -92,7 +99,13 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
         productUnitMapper.deleteById(id);
     }
 
-    private void validateProductUnitExists(Long id) {
+    /**
+     * 校验产品单位存在
+     *
+     * @param id 编号
+     */
+    @VisibleForTesting
+    void validateProductUnitExists(Long id) {
         if (productUnitMapper.selectById(id) == null) {
             throw exception(PRODUCT_UNIT_NOT_EXISTS);
         }
@@ -110,7 +123,7 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
 
     @Override
     public List<ErpProductUnitDO> getProductUnitListByStatus(Integer status) {
-        return productUnitMapper.selectListByStatus(status);
+        return status == null ? productUnitMapper.selectList() : productUnitMapper.selectListByStatus(status);
     }
 
     @Override
@@ -125,9 +138,9 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ErpImportRespVO importProductUnitList(List<ErpProductUnitImportExcelVO> importList, boolean updateSupport) {
+    public ErpImportRespVO importProductUnitList(List<ErpProductUnitImportExcelVO> importUnits, boolean updateSupport) {
         // 1. 参数校验
-        if (CollUtil.isEmpty(importList)) {
+        if (CollUtil.isEmpty(importUnits)) {
             throw exception(ERP_IMPORT_LIST_IS_EMPTY);
         }
 
@@ -135,8 +148,8 @@ public class ErpProductUnitServiceImpl implements ErpProductUnitService {
         ErpImportRespVO respVO = ErpImportRespVO.builder()
                 .createNames(new ArrayList<>()).updateNames(new ArrayList<>())
                 .failureNames(new LinkedHashMap<>()).build();
-        for (int i = 0; i < importList.size(); i++) {
-            ErpProductUnitImportExcelVO item = importList.get(i);
+        for (int i = 0; i < importUnits.size(); i++) {
+            ErpProductUnitImportExcelVO item = importUnits.get(i);
             String name = StrUtil.trimToEmpty(item.getName());
             String key = StrUtil.isNotBlank(name) ? name : "第" + (i + 1) + "行";
             try {

@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
  *
  * @author 芋道源码
  */
-
 @Slf4j
 public class IotHttpDownstreamSubscriber extends AbstractIotProtocolDownstreamSubscriber {
 
@@ -21,7 +20,7 @@ public class IotHttpDownstreamSubscriber extends AbstractIotProtocolDownstreamSu
 
     @Override
     protected void handleMessage(IotDeviceMessage message) {
-        log.info("[handleMessage][IoT 网关 HTTP 协议不支持下行消息，忽略消息：{}]", message);
+        log.info("[handleMessage][IoT 网关 HTTP 协议不支持下行消息，忽略消息({})]", message);
     }
 
 }

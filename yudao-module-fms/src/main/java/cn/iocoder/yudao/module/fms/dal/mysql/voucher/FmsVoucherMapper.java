@@ -21,6 +21,9 @@ import java.util.List;
 @Mapper
 public interface FmsVoucherMapper extends BaseMapperX<FmsVoucherDO> {
 
+    /**
+     * 更新凭证的审核状态和审核人，审核人为 null 时显式清空
+     */
     default void updateReviewStatusById(Long id, Integer status, Long reviewerUserId) {
         update(new LambdaUpdateWrapper<FmsVoucherDO>()
                 .eq(FmsVoucherDO::getId, id)
@@ -55,7 +58,10 @@ public interface FmsVoucherMapper extends BaseMapperX<FmsVoucherDO> {
                 .lt(FmsVoucherDO::getVoucherTime, endTime));
     }
 
-    default FmsVoucherDO selectLastByPeriod(Long accountSetId, Long voucherWordId, LocalDateTime monthBeginTime,
+    /**
+     * 查询凭证字在 [monthBeginTime, nextMonthBeginTime) 内凭证号最大的凭证
+     */
+    default FmsVoucherDO selectLastByAccountSetIdAndVoucherWordIdAndVoucherTimeBetween(Long accountSetId, Long voucherWordId, LocalDateTime monthBeginTime,
             LocalDateTime nextMonthBeginTime) {
         return selectLastOne(new LambdaQueryWrapperX<FmsVoucherDO>()
                 .eq(FmsVoucherDO::getAccountSetId, accountSetId)
@@ -86,7 +92,7 @@ public interface FmsVoucherMapper extends BaseMapperX<FmsVoucherDO> {
     /**
      * 查询指定会计期间和起始号码后的待整理凭证：按凭证字分组，并根据整理方式按日期或凭证号优先排序
      */
-    default List<FmsVoucherDO> selectListForTidy(Long accountSetId, LocalDateTime monthBeginTime,
+    default List<FmsVoucherDO> selectListByAccountSetIdForTidy(Long accountSetId, LocalDateTime monthBeginTime,
             LocalDateTime nextMonthBeginTime, Long voucherWordId, Integer startNumber, Integer type) {
         LambdaQueryWrapperX<FmsVoucherDO> query = new LambdaQueryWrapperX<>();
         query.eq(FmsVoucherDO::getAccountSetId, accountSetId);
@@ -108,7 +114,7 @@ public interface FmsVoucherMapper extends BaseMapperX<FmsVoucherDO> {
     /**
      * 查询指定会计期间内目标号码到原凭证号码之间的凭证：按凭证号、日期和编号升序，供移动时稳定顺延中间凭证
      */
-    default List<FmsVoucherDO> selectListForMove(Long accountSetId, Long voucherWordId,
+    default List<FmsVoucherDO> selectListByAccountSetIdForMove(Long accountSetId, Long voucherWordId,
             LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime,
             Integer targetNumber, Integer sourceNumber) {
         LambdaQueryWrapperX<FmsVoucherDO> query = new LambdaQueryWrapperX<>();

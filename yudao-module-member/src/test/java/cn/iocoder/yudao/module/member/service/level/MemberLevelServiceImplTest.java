@@ -3,9 +3,8 @@ package cn.iocoder.yudao.module.member.service.level;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
-import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelCreateReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelListReqVO;
-import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelUpdateReqVO;
+import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelSaveReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateLevelReqVO;
 import cn.iocoder.yudao.module.member.dal.dataobject.level.MemberLevelDO;
 import cn.iocoder.yudao.module.member.dal.dataobject.level.MemberLevelRecordDO;
@@ -62,8 +61,9 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testCreateLevel_success() {
-        // 准备参数
-        MemberLevelCreateReqVO reqVO = randomPojo(MemberLevelCreateReqVO.class, o -> {
+        // 准备参数（带上编号，创建时不使用）
+        MemberLevelSaveReqVO reqVO = randomPojo(MemberLevelSaveReqVO.class, o -> {
+            o.setId(Long.MAX_VALUE);
             o.setDiscountPercent(randomInt());
             o.setIcon(randomURL());
             o.setBackgroundUrl(randomURL());
@@ -74,8 +74,9 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
         Long levelId = levelService.createLevel(reqVO);
         // 断言
         assertNotNull(levelId);
+        assertNotEquals(reqVO.getId(), levelId);
         MemberLevelDO level = memberlevelMapper.selectById(levelId);
-        assertPojoEquals(reqVO, level);
+        assertPojoEquals(reqVO, level, "id");
     }
 
     @Test
@@ -84,7 +85,7 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
         MemberLevelDO dbLevel = randomPojo(MemberLevelDO.class);
         memberlevelMapper.insert(dbLevel);// @Sql: 先插入出一条存在的数据
         // 准备参数
-        MemberLevelUpdateReqVO reqVO = randomPojo(MemberLevelUpdateReqVO.class, o -> {
+        MemberLevelSaveReqVO reqVO = randomPojo(MemberLevelSaveReqVO.class, o -> {
             o.setId(dbLevel.getId()); // 设置更新的 ID
             // 以下要保持一致
             o.setName(dbLevel.getName());
@@ -107,7 +108,7 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testUpdateLevel_notExists() {
         // 准备参数
-        MemberLevelUpdateReqVO reqVO = randomPojo(MemberLevelUpdateReqVO.class);
+        MemberLevelSaveReqVO reqVO = randomPojo(MemberLevelSaveReqVO.class);
 
         // 调用，并断言异常
         assertServiceException(() -> levelService.updateLevel(reqVO), LEVEL_NOT_EXISTS);
@@ -234,6 +235,7 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常
         assertServiceException(() -> levelService.validateExperienceOutRange(list, null, level + 1, experience - 1), LEVEL_EXPERIENCE_MIN, name, level);
+
         // 调用，并断言异常
         assertServiceException(() -> levelService.validateExperienceOutRange(list, null, level - 1, experience + 1), LEVEL_EXPERIENCE_MAX, name, level);
     }
@@ -255,6 +257,7 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常
         assertServiceException(() -> levelService.validateExperienceOutRange(list, id, level + 1, experience - 1), LEVEL_EXPERIENCE_MIN, name, level);
+
         // 调用，并断言异常
         assertServiceException(() -> levelService.validateExperienceOutRange(list, id, level - 1, experience + 1), LEVEL_EXPERIENCE_MAX, name, level);
     }
@@ -274,8 +277,6 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
         // 断言：等级没有被删除
         assertNotNull(memberlevelMapper.selectById(id));
     }
-
-    // ========== addExperience ==========
 
     @Test
     public void testAddExperience_levelUp() {
@@ -344,8 +345,6 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
         // 断言：经验为 0 时不做任何处理
         verifyNoInteractions(memberUserService, memberExperienceRecordService, memberLevelRecordService);
     }
-
-    // ========== updateUserLevel ==========
 
     @Test
     public void testUpdateUserLevel_success() {
@@ -437,7 +436,23 @@ public class MemberLevelServiceImplTest extends BaseDbUnitTest {
         verify(memberUserService, never()).updateUserLevel(any(), any(), any());
     }
 
-    // ========== 随机对象 ==========
+    @Test
+    public void testUpdateUserLevel_levelDisabled() {
+        // mock 数据（等级已停用）
+        MemberLevelDO level = insertLevel(2, 200, CommonStatusEnum.DISABLE.getStatus());
+        // mock 方法（用户：90 经验，还没有等级）
+        MemberUserDO user = new MemberUserDO().setId(randomLongId()).setExperience(90);
+        when(memberUserService.getUser(eq(user.getId()))).thenReturn(user);
+        // 准备参数
+        MemberUserUpdateLevelReqVO reqVO = new MemberUserUpdateLevelReqVO().setId(user.getId())
+                .setLevelId(level.getId()).setReason("推广需要");
+
+        // 调用，并断言异常
+        assertServiceException(() -> levelService.updateUserLevel(reqVO), LEVEL_IS_DISABLE, level.getName());
+        // 断言：不产生记录，也不改用户
+        verifyNoInteractions(memberLevelRecordService, memberExperienceRecordService);
+        verify(memberUserService, never()).updateUserLevel(any(), any(), any());
+    }
 
     private MemberLevelDO insertLevel(Integer level, Integer experience, Integer status) {
         MemberLevelDO levelDO = randomLevelDO(o -> o.setLevel(level).setExperience(experience).setStatus(status));

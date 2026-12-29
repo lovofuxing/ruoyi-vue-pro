@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemDefectTypeEnum;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemPriorityEnum;
 import cn.iocoder.yudao.module.pms.enums.pm.workitem.PmsWorkItemTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -27,7 +28,7 @@ public class PmsWorkItemSaveReqVO {
     @NotNull(message = "项目编号不能为空")
     private Long projectId;
 
-    @Schema(description = "工作项类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
+    @Schema(description = "工作项类型，参见 PmsWorkItemTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     @NotNull(message = "工作项类型不能为空")
     @InEnum(PmsWorkItemTypeEnum.class)
     private Integer type;
@@ -41,7 +42,7 @@ public class PmsWorkItemSaveReqVO {
     @Size(max = 5000, message = "工作项描述不能超过 5000 个字符")
     private String description;
 
-    @Schema(description = "优先级", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
+    @Schema(description = "优先级，参见 PmsWorkItemPriorityEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
     @NotNull(message = "优先级不能为空")
     @InEnum(PmsWorkItemPriorityEnum.class)
     private Integer priority;
@@ -61,7 +62,7 @@ public class PmsWorkItemSaveReqVO {
     @Schema(description = "关联需求编号", example = "1024")
     private Long relatedRequirementId;
 
-    @Schema(description = "缺陷类型", example = "1")
+    @Schema(description = "缺陷类型，参见 PmsWorkItemDefectTypeEnum 枚举", example = "1")
     @InEnum(PmsWorkItemDefectTypeEnum.class)
     private Integer defectType;
 
@@ -75,7 +76,7 @@ public class PmsWorkItemSaveReqVO {
     @Min(value = 0, message = "预估工时不能小于 0")
     private Integer estimatedHours;
 
-    @Schema(description = "完成进度", example = "50")
+    @Schema(description = "完成进度", requiredMode = Schema.RequiredMode.REQUIRED, example = "50")
     @NotNull(message = "完成进度不能为空")
     @Min(value = 0, message = "完成进度不能小于 0")
     @Max(value = 100, message = "完成进度不能大于 100")
@@ -100,11 +101,13 @@ public class PmsWorkItemSaveReqVO {
     private Integer remainingHours;
 
     @AssertTrue(message = "工作项结束时间必须晚于开始时间")
+    @JsonIgnore
     public boolean isTimeValid() {
         return startTime == null || endTime == null || startTime.isBefore(endTime);
     }
 
     @AssertTrue(message = "填写剩余工时时必须同时填写实际投入工时")
+    @JsonIgnore
     public boolean isWorkLogValid() {
         return remainingHours == null || actualHours != null;
     }

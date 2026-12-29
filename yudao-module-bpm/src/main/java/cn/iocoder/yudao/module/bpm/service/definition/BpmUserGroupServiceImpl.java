@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.group.BpmUserG
 import cn.iocoder.yudao.module.bpm.dal.dataobject.definition.BpmUserGroupDO;
 import cn.iocoder.yudao.module.bpm.dal.mysql.definition.BpmUserGroupMapper;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -52,12 +53,13 @@ public class BpmUserGroupServiceImpl implements BpmUserGroupService {
     @Override
     public void deleteUserGroup(Long id) {
         // 校验存在
-        this.validateUserGroupExists(id);
+        validateUserGroupExists(id);
         // 删除
         userGroupMapper.deleteById(id);
     }
 
-    private void validateUserGroupExists(Long id) {
+    @VisibleForTesting
+    void validateUserGroupExists(Long id) {
         if (userGroupMapper.selectById(id) == null) {
             throw exception(USER_GROUP_NOT_EXISTS);
         }
@@ -98,7 +100,7 @@ public class BpmUserGroupServiceImpl implements BpmUserGroupService {
             if (userGroup == null) {
                 throw exception(USER_GROUP_NOT_EXISTS);
             }
-            if (!CommonStatusEnum.isEnable(userGroup.getStatus())) {
+            if (CommonStatusEnum.isDisable(userGroup.getStatus())) {
                 throw exception(USER_GROUP_IS_DISABLE, userGroup.getName());
             }
         });

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.product.service.comment;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.member.api.user.MemberUserApi;
 import cn.iocoder.yudao.module.member.api.user.dto.MemberUserRespDTO;
 import cn.iocoder.yudao.module.product.api.comment.dto.ProductCommentCreateReqDTO;
@@ -9,7 +10,6 @@ import cn.iocoder.yudao.module.product.controller.admin.comment.vo.ProductCommen
 import cn.iocoder.yudao.module.product.controller.admin.comment.vo.ProductCommentReplyReqVO;
 import cn.iocoder.yudao.module.product.controller.admin.comment.vo.ProductCommentUpdateVisibleReqVO;
 import cn.iocoder.yudao.module.product.controller.app.comment.vo.AppCommentPageReqVO;
-import cn.iocoder.yudao.module.product.convert.comment.ProductCommentConvert;
 import cn.iocoder.yudao.module.product.dal.dataobject.comment.ProductCommentDO;
 import cn.iocoder.yudao.module.product.dal.dataobject.sku.ProductSkuDO;
 import cn.iocoder.yudao.module.product.dal.dataobject.spu.ProductSpuDO;
@@ -17,10 +17,12 @@ import cn.iocoder.yudao.module.product.dal.mysql.comment.ProductCommentMapper;
 import cn.iocoder.yudao.module.product.service.sku.ProductSkuService;
 import cn.iocoder.yudao.module.product.service.spu.ProductSpuService;
 import jakarta.annotation.Resource;
-import org.springframework.context.annotation.Lazy;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -40,9 +42,7 @@ public class ProductCommentServiceImpl implements ProductCommentService {
 
     @Resource
     private ProductSpuService productSpuService;
-
     @Resource
-    @Lazy
     private ProductSkuService productSkuService;
 
     @Resource
@@ -56,7 +56,7 @@ public class ProductCommentServiceImpl implements ProductCommentService {
         ProductSpuDO spu = validateSpu(sku.getSpuId());
 
         // 创建评论
-        ProductCommentDO comment = ProductCommentConvert.INSTANCE.convert(createReqVO, spu, sku);
+        ProductCommentDO comment = buildComment(createReqVO, spu, sku);
         productCommentMapper.insert(comment);
     }
 
@@ -67,30 +67,98 @@ public class ProductCommentServiceImpl implements ProductCommentService {
         // 校验 SPU
         ProductSpuDO spu = validateSpu(sku.getSpuId());
         // 校验评论
-        validateCommentExists(createReqDTO.getUserId(), createReqDTO.getOrderItemId());
+        validateOrderItemNotCommented(createReqDTO.getUserId(), createReqDTO.getOrderItemId());
         // 获取用户详细信息
         MemberUserRespDTO user = memberUserApi.getUser(createReqDTO.getUserId());
 
         // 创建评论
-        ProductCommentDO comment = ProductCommentConvert.INSTANCE.convert(createReqDTO, spu, sku, user);
+        ProductCommentDO comment = buildComment(createReqDTO, spu, sku, user);
         productCommentMapper.insert(comment);
         return comment.getId();
     }
 
     /**
-     * 判断当前订单的当前商品用户是否评价过
+     * 构建会员提交的商品评价
+     *
+     * @param createReqDTO 评价创建信息
+     * @param spu          商品 SPU
+     * @param sku          商品 SKU
+     * @param user         会员，为空时不填充会员信息
+     * @return 商品评价
+     */
+    private ProductCommentDO buildComment(ProductCommentCreateReqDTO createReqDTO,
+                                          ProductSpuDO spu, ProductSkuDO sku, MemberUserRespDTO user) {
+        ProductCommentDO comment = BeanUtils.toBean(createReqDTO, ProductCommentDO.class)
+                .setScores(calculateScores(createReqDTO.getDescriptionScores(), createReqDTO.getBenefitScores()));
+        if (user != null) {
+            comment.setUserId(user.getId()).setUserNickname(user.getNickname()).setUserAvatar(user.getAvatar());
+        }
+        if (spu != null) {
+            comment.setSpuId(spu.getId()).setSpuName(spu.getName());
+        }
+        if (sku != null) {
+            comment.setSkuPicUrl(sku.getPicUrl()).setSkuProperties(sku.getProperties());
+        }
+        return comment;
+    }
+
+    /**
+     * 构建管理后台添加的虚拟评价
+     *
+     * @param createReq 评价创建信息
+     * @param spu       商品 SPU
+     * @param sku       商品 SKU
+     * @return 商品评价
+     */
+    private ProductCommentDO buildComment(ProductCommentCreateReqVO createReq, ProductSpuDO spu, ProductSkuDO sku) {
+        // 管理后台添加的是虚拟评价，不关联会员和订单，userId 固定为 0：https://github.com/YunaiV/ruoyi-vue-pro/issues/1277
+        ProductCommentDO comment = BeanUtils.toBean(createReq, ProductCommentDO.class)
+                .setVisible(true).setUserId(0L).setAnonymous(false)
+                .setScores(calculateScores(createReq.getDescriptionScores(), createReq.getBenefitScores()));
+        if (spu != null) {
+            comment.setSpuId(spu.getId()).setSpuName(spu.getName());
+        }
+        if (sku != null) {
+            comment.setSkuPicUrl(sku.getPicUrl()).setSkuProperties(sku.getProperties());
+        }
+        return comment;
+    }
+
+    /**
+     * 计算评价的综合评分：（商品评星 + 服务评星） / 2，向下取整
+     *
+     * @param descriptionScores 商品评星
+     * @param benefitScores     服务评星
+     * @return 综合评分
+     */
+    private Integer calculateScores(Integer descriptionScores, Integer benefitScores) {
+        BigDecimal sumScore = new BigDecimal(descriptionScores + benefitScores);
+        BigDecimal divide = sumScore.divide(BigDecimal.valueOf(2L), 0, RoundingMode.DOWN);
+        return divide.intValue();
+    }
+
+    /**
+     * 校验用户是否已评价过该订单项，评价过时抛出异常
      *
      * @param userId      用户编号
      * @param orderItemId 订单项编号
      */
-    private void validateCommentExists(Long userId, Long orderItemId) {
+    @VisibleForTesting
+    void validateOrderItemNotCommented(Long userId, Long orderItemId) {
         ProductCommentDO exist = productCommentMapper.selectByUserIdAndOrderItemId(userId, orderItemId);
         if (exist != null) {
             throw exception(COMMENT_ORDER_EXISTS);
         }
     }
 
-    private ProductSkuDO validateSku(Long skuId) {
+    /**
+     * 校验商品 SKU 是否存在，包含已删除的 SKU
+     *
+     * @param skuId SKU 编号
+     * @return 商品 SKU
+     */
+    @VisibleForTesting
+    ProductSkuDO validateSku(Long skuId) {
         ProductSkuDO sku = productSkuService.getSku(skuId, true);
         if (sku == null) {
             throw exception(SKU_NOT_EXISTS);
@@ -98,7 +166,14 @@ public class ProductCommentServiceImpl implements ProductCommentService {
         return sku;
     }
 
-    private ProductSpuDO validateSpu(Long spuId) {
+    /**
+     * 校验商品 SPU 是否存在，包含已删除的 SPU
+     *
+     * @param spuId SPU 编号
+     * @return 商品 SPU
+     */
+    @VisibleForTesting
+    ProductSpuDO validateSpu(Long spuId) {
         ProductSpuDO spu = productSpuService.getSpu(spuId, true);
         if (null == spu) {
             throw exception(SPU_NOT_EXISTS);
@@ -117,16 +192,23 @@ public class ProductCommentServiceImpl implements ProductCommentService {
     }
 
     @Override
-    public void replyComment(ProductCommentReplyReqVO replyVO, Long userId) {
+    public void replyComment(ProductCommentReplyReqVO replyReqVO, Long userId) {
         // 校验评论是否存在
-        validateCommentExists(replyVO.getId());
+        validateCommentExists(replyReqVO.getId());
         // 回复评论
-        productCommentMapper.updateById(new ProductCommentDO().setId(replyVO.getId())
+        productCommentMapper.updateById(new ProductCommentDO().setId(replyReqVO.getId())
                 .setReplyTime(LocalDateTime.now()).setReplyUserId(userId)
-                .setReplyStatus(Boolean.TRUE).setReplyContent(replyVO.getReplyContent()));
+                .setReplyStatus(Boolean.TRUE).setReplyContent(replyReqVO.getReplyContent()));
     }
 
-    private ProductCommentDO validateCommentExists(Long id) {
+    /**
+     * 校验商品评价是否存在
+     *
+     * @param id 评价编号
+     * @return 商品评价
+     */
+    @VisibleForTesting
+    ProductCommentDO validateCommentExists(Long id) {
         ProductCommentDO productComment = productCommentMapper.selectById(id);
         if (productComment == null) {
             throw exception(COMMENT_NOT_EXISTS);
@@ -135,8 +217,8 @@ public class ProductCommentServiceImpl implements ProductCommentService {
     }
 
     @Override
-    public PageResult<ProductCommentDO> getCommentPage(AppCommentPageReqVO pageVO, Boolean visible) {
-        return productCommentMapper.selectPage(pageVO, visible);
+    public PageResult<ProductCommentDO> getCommentPage(AppCommentPageReqVO pageReqVO, Boolean visible) {
+        return productCommentMapper.selectPage(pageReqVO, visible);
     }
 
     @Override

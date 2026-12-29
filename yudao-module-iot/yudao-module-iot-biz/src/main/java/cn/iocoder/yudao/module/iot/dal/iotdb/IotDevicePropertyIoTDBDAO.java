@@ -18,7 +18,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 
@@ -116,7 +122,7 @@ public class IotDevicePropertyIoTDBDAO implements IotDevicePropertyDAO {
             }
             // 2.2.3 物理类型变化的列：IoTDB 不支持修改列类型，只能 DROP + ADD，旧列的数据不会保留
             if (!StrUtil.equalsIgnoreCase(oldType, column.getType())) {
-                log.warn("[defineProductPropertyTable][productId({}) 列({}) 类型从 {} 变为 {}，删除后重建，历史数据不保留]",
+                log.warn("[defineProductPropertyTable][productId({}) 列({}) 类型从({}) 变为({})，删除后重建，历史数据不保留]",
                         productId, column.getName(), oldType, column.getType());
                 devicePropertyMapper.dropColumn(productId, column.getName());
                 devicePropertyMapper.addColumn(productId, column);
@@ -152,6 +158,12 @@ public class IotDevicePropertyIoTDBDAO implements IotDevicePropertyDAO {
         return userColumns;
     }
 
+    /**
+     * 构建产品属性表的列：按物模型的数据类型映射为 IoTDB 数据类型，不支持的数据类型抛出异常
+     *
+     * @param thingModels 属性类物模型列表
+     * @return 列列表
+     */
     private List<IotDevicePropertyIoTDBMapper.Column> buildColumnList(List<IotThingModelDO> thingModels) {
         return convertList(thingModels, thingModel -> {
             String type = TYPE_MAPPING.get(thingModel.getProperty().getDataType());

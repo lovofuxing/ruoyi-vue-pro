@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 @ExcelIgnoreUnannotated
 public class FmsLedgerGeneralRespVO {
 
-    @Schema(description = "行类型", example = "2")
+    @Schema(description = "行类型：1 期初余额，3 本期合计，4 本年累计", example = "3")
     private Integer rowType;
 
     @Schema(description = "科目编号", example = "1024")
@@ -34,11 +34,11 @@ public class FmsLedgerGeneralRespVO {
     @ExcelProperty("摘要")
     private String digest;
 
-    @Schema(description = "借方金额")
+    @Schema(description = "借方金额", example = "205.00")
     @ExcelProperty("借方")
     private BigDecimal debitAmount;
 
-    @Schema(description = "贷方金额")
+    @Schema(description = "贷方金额", example = "205.00")
     @ExcelProperty("贷方")
     private BigDecimal creditAmount;
 
@@ -46,7 +46,7 @@ public class FmsLedgerGeneralRespVO {
     @ExcelProperty("方向")
     private String balanceDirection;
 
-    @Schema(description = "余额")
+    @Schema(description = "余额", example = "100.00")
     @ExcelProperty("余额")
     private BigDecimal balance;
 

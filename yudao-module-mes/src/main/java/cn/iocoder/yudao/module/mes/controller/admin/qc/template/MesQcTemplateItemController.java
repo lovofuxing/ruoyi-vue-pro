@@ -19,7 +19,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,7 +50,7 @@ public class MesQcTemplateItemController {
     private MesMdUnitMeasureService unitMeasureService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建质检方案-产品关联")
+    @Operation(summary = "新增质检方案-产品关联")
     @PreAuthorize("@ss.hasPermission('mes:qc-template:create')")
     public CommonResult<Long> createTemplateItem(@Valid @RequestBody MesQcTemplateItemSaveReqVO createReqVO) {
         return success(templateItemService.createTemplateItem(createReqVO));
@@ -67,7 +74,7 @@ public class MesQcTemplateItemController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得质检方案-产品关联")
+    @Operation(summary = "查询质检方案-产品关联")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('mes:qc-template:query')")
     public CommonResult<MesQcTemplateItemRespVO> getTemplateItem(@RequestParam("id") Long id) {
@@ -76,7 +83,7 @@ public class MesQcTemplateItemController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得质检方案-产品关联分页")
+    @Operation(summary = "查询质检方案-产品关联分页")
     @PreAuthorize("@ss.hasPermission('mes:qc-template:query')")
     public CommonResult<PageResult<MesQcTemplateItemRespVO>> getTemplateItemPage(
             @Valid MesQcTemplateItemPageReqVO pageReqVO) {
@@ -84,7 +91,7 @@ public class MesQcTemplateItemController {
         return success(new PageResult<>(buildItemRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
-    // ==================== 拼接 VO ====================
+    // ========== VO 拼装 ==========
 
     private List<MesQcTemplateItemRespVO> buildItemRespVOList(List<MesQcTemplateItemDO> list) {
         if (list.isEmpty()) {
