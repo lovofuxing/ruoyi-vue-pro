@@ -58,3 +58,7 @@ application-my.yaml
 /output
 /.playwright-cli
 /.playwright-mcp
+
+# Local issue mirror
+/.scratch/
+/tools/__pycache__/
