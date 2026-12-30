@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""PR 契约检查：票号锚点 + 六节正文 + 目标分支 + 非 Draft。
+"""PR 契约检查：GitHub Issue 引用 + 六节正文 + 目标分支 + 非 Draft。
 退出码 0=通过，1=不合规。仅用标准库。
 """
+import argparse
+import json
 import os
 import re
+import subprocess
 import sys
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--verify-issue", action="store_true", help="通过 GitHub CLI 确认引用的 Issue 存在")
+args = parser.parse_args()
 
 BODY = os.environ.get("PR_BODY") or ""
 DRAFT = (os.environ.get("PR_DRAFT") or "").strip().lower() == "true"
@@ -14,11 +21,37 @@ ALLOWED_BASE = (os.environ.get("ALLOWED_BASE") or "").strip()
 REQUIRED = ["Summary", "Why", "Approach", "How I Tested", "Rollback Plan", "Out of Scope"]
 errors = []
 
-# 路由头必须是读者可见的前两行：先去掉 HTML 注释，再看前两条非空行
+# 首个可见行指定一个主任务。其余相关任务可在正文中引用。
 VISIBLE = re.sub(r"<!--.*?-->", "", BODY, flags=re.S)
-LINES = [ln.strip() for ln in VISIBLE.splitlines() if ln.strip()]
-ANCHOR_LINE = LINES[0] if LINES else ""
-AUTHOR_LINE = LINES[1] if len(LINES) > 1 else ""
+ANCHOR_LINE = next((line.strip() for line in VISIBLE.splitlines() if line.strip()), "")
+REPO = r"[a-z0-9][a-z0-9-]*/[a-z0-9_.-]+"
+ISSUE_REF = re.compile(
+    r"(?:refs|close[sd]?|fix(?:es|ed)?|resolve[sd]?)[ \t]+"
+    rf"(?:(?P<repo>{REPO})?#|https://github\.com/(?P<url_repo>{REPO})/issues/)"
+    r"(?P<number>[1-9][0-9]*)",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def verify_issue(repo, number):
+    if not repo:
+        return "校验本仓库的 Issue 时需要设置 GITHUB_REPOSITORY。"
+    try:
+        result = subprocess.run(
+            ["gh", "api", "--hostname", "github.com", f"repos/{repo}/issues/{number}"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if result.returncode:
+            return f"无法读取 {repo}#{number}，请检查任务是否存在、读取权限和 GitHub 连接。"
+        issue = json.loads(result.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return "无法完成 GitHub Issue 校验，请检查 GitHub CLI 和网络后重试。"
+    # GitHub 的 Issues API 也会返回同编号的拉取请求。
+    if not isinstance(issue, dict) or str(issue.get("number")) != number:
+        return "GitHub 返回的 Issue 与引用的编号不一致，请核对任务链接。"
+    if "pull_request" in issue:
+        return f"{repo}#{number} 是 PR，请改为关联 GitHub Issue。"
+    return None
 
 
 def clean(text: str) -> str:
@@ -33,11 +66,14 @@ if DRAFT:
 if ALLOWED_BASE and BASE_REF != ALLOWED_BASE:
     errors.append(f"目标分支必须是 `{ALLOWED_BASE}`，当前是 `{BASE_REF}`")
 
-if not re.search(r"^Originating Multica issue:.*\(mention://issue/[0-9a-fA-F-]{36}\)", ANCHOR_LINE):
-    errors.append("缺少票号锚点行（须为正文第一行）：`Originating Multica issue: [ALTA-N](mention://issue/<36位uuid>)`")
-
-if not re.search(r"^Original author:.*\(mention://agent/[0-9a-fA-F-]{36}\)", AUTHOR_LINE):
-    errors.append("缺少原作者行（须为正文第二行）：`Original author: [@名字](mention://agent/<36位uuid>)`")
+ref = ISSUE_REF.fullmatch(ANCHOR_LINE)
+if not ref:
+    errors.append("正文首个可见行请填写 GitHub Issue 引用，例如 `Refs #123` 或 `Closes owner/repo#123`。")
+elif args.verify_issue:
+    repository = ref["repo"] or ref["url_repo"] or os.environ.get("GITHUB_REPOSITORY")
+    error = verify_issue(repository, ref["number"])
+    if error:
+        errors.append(error)
 
 found = []
 for name in REQUIRED:
@@ -83,4 +119,4 @@ if errors:
         print(f"- {e}")
     sys.exit(1)
 
-print("PR 契约通过：锚点 + 六节 + 分支 + 非 Draft 全部合规")
+print("PR 契约通过，GitHub Issue 引用、六节正文、目标分支和 PR 状态符合要求。")

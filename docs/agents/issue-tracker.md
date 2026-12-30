@@ -11,6 +11,18 @@
 
 手动执行 `python3 tools/issue_sync.py sync` 会同步全部任务，**包括发布所有新增本地任务和待发评论**。每次 `sync` 都会补建 [任务分类](triage-labels.md) 中缺失的标签，也可单独运行 `python3 tools/issue_sync.py labels`。需要相应 GitHub 权限。
 
+## 在 PR 中关联任务
+
+在 PR 正文的首个可见行填写一个主任务。使用同步后回填的 GitHub Issue 编号，文件名里的序号仅用于本地排序。其他相关任务可在 `Why` 中补充。
+
+- `Refs #42` 引用本仓库的任务，合并后保持原状态。
+- `Refs owner/repo#42` 或 `Refs https://github.com/owner/repo/issues/42` 引用其他仓库的任务。跨仓库联调时，两个 PR 可引用同一个主任务。
+- `Closes #42`、`Fixes #42`、`Resolves #42` 可在合并到默认分支后自动关闭任务。需要自动关闭时，先按约定同步关闭原因。合并后执行 `pull` 更新本地状态。
+
+模板中的 `Refs #N` 需要替换。CI 使用只读权限确认任务存在，引用 PR 编号或无法读取任务时检查失败。请按模板顺序填写六节正文，在 `How I Tested` 中提供测试命令、截图或链接，并将 PR 设为 Ready for review。
+
+本地可用 `PR_BODY="$(cat pr.md)" python3 .github/scripts/pr-contract-check.py` 检查正文格式。加上 `--verify-issue` 可通过已登录的 GitHub CLI 核对任务，本仓库的简写引用还需设置 `GITHUB_REPOSITORY=lovofuxing/ruoyi-vue-pro`。
+
 ## 新建文件
 
 ```markdown

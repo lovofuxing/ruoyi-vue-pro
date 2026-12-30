@@ -1,18 +1,17 @@
 <!--
-顶部两行是票↔PR 的唯一锚点，必须保留并把占位符换成真实值。
-票 uuid 用 `multica issue get <ALTA-N> --output json` 的 id 字段取。
-六节一节不许空；某节确实不适用写「N/A + 理由」。
-一律开 Ready for review，禁开 Draft。目标分支：后端 master-jdk25 / 前端 master。
+将下方首个可见行的 N 换成真实的 GitHub Issue 编号。跨仓库可写 Refs owner/repo#123。
+Refs 只引用任务。需要合并到默认分支后自动关闭任务时，用 Closes #123。
+下方六节按顺序填写。不适用的部分写 N/A 并说明原因。
+目标分支为 `master-jdk25`，请以 Ready for review 状态提交。
 -->
 
-Originating Multica issue: [ALTA-N](mention://issue/<票uuid>)
-Original author: [@你的名字](mention://agent/<你的agent-uuid>)
+Refs #N
 
 ## Summary
 <!-- 合并后用户/接口可见的状态变化。一到三句。不写实现细节、不列文件名。 -->
 
 ## Why
-<!-- 为什么要改：用户痛点或业务约束。必须引票号。 -->
+<!-- 为什么要改：用户痛点或业务约束。可补充相关 GitHub Issue 链接。 -->
 
 ## Approach
 <!-- 触及哪些模块（目录级）；关键设计选择与否掉的方案及原因；本次不做、留给后续票的项。 -->
