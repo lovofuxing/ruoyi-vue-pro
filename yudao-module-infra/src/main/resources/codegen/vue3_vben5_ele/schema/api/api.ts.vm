@@ -1,3 +1,4 @@
+#set ($dollarSign = '$')
 ## Vben5 三个应用的 schema、general 共用本 API 模板
 ## 日期时间字段（Date、LocalDateTime）的类型：默认 Date。表单直接 v-model 绑定 antd、antdv-next 的 DatePicker（值为 Dayjs | string）时，
 ## 由各自模板在 #parse 本模板前设置新增、修改的日期时间字段类型：$formDateTsType 用于主表，$subFormDateTsType 用于子表
@@ -249,7 +250,7 @@ export function get${subSimpleClassName}Page(params: PageParam & { ${subJoinColu
 /** 查询${subTable.classComment}列表 */
 export function get${subSimpleClassName}ListBy${SubJoinColumnName}(${subJoinColumn.javaField}: ${subJoinTsType}) {
   return requestClient.get<${subSimpleClassName}[]>(
-    `${baseURL}/${subSimpleClassName_strikeCase}/list-by-${subJoinColumn_strikeCase}?${subJoinColumn.javaField}=${${subJoinColumn.javaField}}`,
+    `${baseURL}/${subSimpleClassName_strikeCase}/list-by-${subJoinColumn_strikeCase}?${subJoinColumn.javaField}=${dollarSign}{${subJoinColumn.javaField}}`,
   );
 }
 #else
@@ -257,7 +258,7 @@ export function get${subSimpleClassName}ListBy${SubJoinColumnName}(${subJoinColu
 /** 查询${subTable.classComment} */
 export function get${subSimpleClassName}By${SubJoinColumnName}(${subJoinColumn.javaField}: ${subJoinTsType}) {
   return requestClient.get<null | ${subSimpleClassName}>(
-    `${baseURL}/${subSimpleClassName_strikeCase}/get-by-${subJoinColumn_strikeCase}?${subJoinColumn.javaField}=${${subJoinColumn.javaField}}`,
+    `${baseURL}/${subSimpleClassName_strikeCase}/get-by-${subJoinColumn_strikeCase}?${subJoinColumn.javaField}=${dollarSign}{${subJoinColumn.javaField}}`,
   );
 }
 #end
