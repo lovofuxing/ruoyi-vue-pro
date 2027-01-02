@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PR 契约检查：GitHub Issue 引用 + 六节正文 + 目标分支 + 非 Draft。
+"""PR 契约检查：GitHub Issue 引用 + 六节正文 + 目标分支（Draft 与 Ready 均可）。
 退出码 0=通过，1=不合规。仅用标准库。
 """
 import argparse
@@ -14,7 +14,6 @@ parser.add_argument("--verify-issue", action="store_true", help="通过 GitHub C
 args = parser.parse_args()
 
 BODY = os.environ.get("PR_BODY") or ""
-DRAFT = (os.environ.get("PR_DRAFT") or "").strip().lower() == "true"
 BASE_REF = (os.environ.get("BASE_REF") or "").strip()
 ALLOWED_BASE = (os.environ.get("ALLOWED_BASE") or "").strip()
 
@@ -59,9 +58,6 @@ def clean(text: str) -> str:
     text = re.sub(r"^##\s+.*$", "", text, flags=re.M)
     return text.strip()
 
-
-if DRAFT:
-    errors.append("禁开 Draft：请 `gh pr ready <N>` 后再推")
 
 if ALLOWED_BASE and BASE_REF != ALLOWED_BASE:
     errors.append(f"目标分支必须是 `{ALLOWED_BASE}`，当前是 `{BASE_REF}`")
@@ -119,4 +115,4 @@ if errors:
         print(f"- {e}")
     sys.exit(1)
 
-print("PR 契约通过，GitHub Issue 引用、六节正文、目标分支和 PR 状态符合要求。")
+print("PR 契约通过，GitHub Issue 引用、六节正文和目标分支符合要求（Draft 与 Ready 均可）。")
