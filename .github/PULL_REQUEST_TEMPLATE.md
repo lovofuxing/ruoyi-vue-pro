@@ -2,7 +2,7 @@
 将下方首个可见行的 N 换成真实的 GitHub Issue 编号。跨仓库可写 Refs owner/repo#123。
 Refs 只引用任务。需要合并到默认分支后自动关闭任务时，用 Closes #123。
 下方六节按顺序填写。不适用的部分写 N/A 并说明原因。
-目标分支为 `master-jdk25`，请以 Ready for review 状态提交。
+目标分支为 `master-jdk25`，Draft 或 Ready for review 状态均可提交；契约检查在两种状态下都会运行。
 -->
 
 Refs #N

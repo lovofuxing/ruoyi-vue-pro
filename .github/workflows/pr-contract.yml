@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PR_BODY: ${{ github.event.pull_request.body }}
-      PR_DRAFT: ${{ github.event.pull_request.draft }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       ALLOWED_BASE: master-jdk25
     steps:

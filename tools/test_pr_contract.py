@@ -69,8 +69,13 @@ class ContractTests(unittest.TestCase):
             with self.subTest(ref=ref):
                 self.check(BODY.replace("Refs #42", ref), 1)
 
+    def test_draft_and_ready_both_allowed(self):
+        self.check(BODY, 0, PR_DRAFT="true")
+        self.check(BODY, 0, PR_DRAFT="false")
+        self.check(BODY, 0)
+        self.check(BODY.replace("## Why", "## Other"), 1, PR_DRAFT="true")
+
     def test_existing_contract(self):
-        self.check(BODY, 1, PR_DRAFT="true")
         self.check(BODY, 1, BASE_REF="other")
         self.check(BODY.replace("## Why", "## Other"), 1)
         self.check(BODY.replace("Show a notice", "<!-- empty -->"), 1)
